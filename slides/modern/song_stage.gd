@@ -1,7 +1,7 @@
 extends Control
 ## The artist-mode screen: the handbill frame, the mode's device (left) and instructions (right), the artist
 ## video in the 16:9 window, and the players along the bottom. The window shows the mode's instructions
-## until the ball returns to play, then the video.
+## until the ball returns to play, then the video. Between songs it is the house band's: see house().
 
 const GOLD := Color("#ffcf5a")
 const CREAM := Color("#f6e7c8")
@@ -15,10 +15,17 @@ const DEVICES := ["hurry_up", "ladder", "build_and_collect", "roving_shot", "juk
 	"party_time", "order_up", "request_night", "dance_floor", "hit_me"]
 const RUNGS := [0.828, 0.655, 0.479, 0.300]  # ladder rungs, bottom to top, as a share of the panel height
 const COUNTS := {2: "RUNG", 4: "HITS", 5: "JACKPOTS", 8: "REQUESTS", 10: "HITS"}
+## Outside the songs the house band plays in the side panels and the club in the window; each ball brings the next.
+const BAND := [["bass", "sax"], ["piano", "singer"], ["drums", "trumpet"], ["guitar", "trombone"]]
+const STILLS := ["band", "club", "piano", "sax", "singer"]
 
 var rye: Font = load("res://fonts/modern/Rye-Regular.ttf")
 var oswald: Font = load("res://fonts/modern/Oswald-Variable.ttf")
 var slot := 0
+var is_song := false  # an artist mode has the stage; otherwise the house band does
+var still: TextureRect  # the club, in the window between songs
+var right_art: TextureRect
+var side: Control
 var video_slot: Control  # the HUD puts the artist video here, under the frame
 var intro: Control
 var intro_artist: Label
@@ -103,6 +110,9 @@ func _init() -> void:
 	video_slot = put(self, ColorRect.new(), WINDOW)
 	(video_slot as ColorRect).color = Color.BLACK
 	video_slot.clip_contents = true
+	still = put(video_slot, TextureRect.new(), Rect2(Vector2.ZERO, WINDOW.size)) as TextureRect
+	still.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	still.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	_build_intro()
 	var frame := put(self, TextureRect.new(), Rect2(0, 0, 1280, 720)) as TextureRect
 	frame.texture = load("res://images/modern/stage/frame.png")
@@ -110,6 +120,9 @@ func _init() -> void:
 	device = put(self, TextureRect.new(), LEFT)
 	device.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	device.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	right_art = put(self, TextureRect.new(), RIGHT) as TextureRect
+	right_art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	right_art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	tags = put(self, Control.new(), LEFT)
 	for i in 4:
 		rung_tags.append(tag(tags, 15))
@@ -130,7 +143,7 @@ func _init() -> void:
 	var ticket := put(self, Panel.new(), Rect2(570, 671, 140, 30)) as Panel
 	ticket.add_theme_stylebox_override("panel", box(CREAM, OX, 2))
 	ball_label = put(self, label("", 21, OX, rye), Rect2(570, 671, 140, 30))
-	visible = false
+	house(0)
 
 
 func _build_intro() -> void:
@@ -153,7 +166,7 @@ func _build_intro() -> void:
 func _build_side() -> void:
 	var r := RIGHT
 	var w := r.size.x
-	var side := put(self, Control.new(), r)
+	side = put(self, Control.new(), r)
 	put(side, label("NOW PLAYING", 13, OX), Rect2(0, 4, w, 18))
 	side_artist = put(side, label("", 20, OX, rye), Rect2(0, 22, w, 28))
 	side_song = put(side, label("", 14, OX), Rect2(0, 50, w, 20))
@@ -196,8 +209,11 @@ func open(info: Dictionary) -> void:
 	device.visible = true
 	intro_left_ms = float(info.get("ms", 8000))
 	intro.visible = true
+	is_song = true
+	right_art.visible = false
+	side.visible = true
+	still.visible = false
 	set_status("", 0, 0)
-	visible = true
 
 
 func end_intro() -> bool:
@@ -209,8 +225,28 @@ func end_intro() -> bool:
 
 
 func close() -> void:
-	visible = false
 	intro.visible = false
+	house(turn)
+
+
+var turn := 0
+
+
+func house(n: int) -> void:
+	## The house band's turn n: two musicians either side of the club, and no mode on the stage.
+	turn = n
+	is_song = false
+	slot = 0
+	intro.visible = false
+	side.visible = false
+	var pair: Array = BAND[posmod(n, BAND.size())]
+	device.texture = load("res://images/modern/stage/musician_L_%s.jpg" % pair[0])
+	device.visible = true
+	right_art.texture = load("res://images/modern/stage/musician_R_%s.jpg" % pair[1])
+	right_art.visible = true
+	still.texture = load("res://images/modern/stage/house_%s.jpg" % STILLS[posmod(n, STILLS.size())])
+	still.visible = true
+	set_status("", 0, 0)
 
 
 func tick(delta: float) -> void:
@@ -274,7 +310,7 @@ func set_players(scores: Array, active: int, ball: int, statuses: Array) -> void
 		slot_values[i].add_theme_font_size_override("font_size", 34 if playing else 26)
 		slot_values[i].add_theme_color_override("font_color", GOLD if not playing or i + 1 == active else CREAM)
 		slot_rings[i].visible = playing and i + 1 == active
-	ball_label.text = "BALL %d" % ball
+	ball_label.text = "BALL %d" % ball if ball > 0 else ""
 
 
 static func commas(n: int) -> String:

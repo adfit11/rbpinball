@@ -1,0 +1,3 @@
+- [x] House-band musician panels and club stills in images/modern/stage
+- [x] SongStage.house() between songs; HUD cards, overlays and selector as handbills
+- [x] Splash and last-call pages on the handbill frame
