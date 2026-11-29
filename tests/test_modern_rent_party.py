@@ -106,6 +106,30 @@ class TestModernRentParty(ModernTestCase):
         self.release_switch_and_run("s_subway_lock_10", 5)
         self.assertEventNotCalled("modern_subway_unexplained_ball")
 
+    def test_ball_passing_through_the_subway_is_not_a_lock(self):
+        self.start_modern()
+        counts = []
+        self.machine.events.add_handler("player_modern_locked_balls", lambda value=0, **kwargs: counts.append(value))
+        self.give_nickel()
+        self.shoot_crater(2)
+        self.hit_and_release_switch("s_subway_lock_10")
+        self.advance_time_and_run(4)
+        self.assertEqual(self.lock.balls, 1)  # held in the subway while the record is picked
+        self.assertEqual(self.player.modern_locked_balls, 0)
+        self.assertEqual(set(counts) - {0}, set())
+
+    def test_second_ball_passing_a_real_lock_still_counts_one(self):
+        self.start_modern()
+        self.light_lock()
+        self.lock_ball()
+        self.assertEqual(self.player.modern_locked_balls, 1)
+        self.give_nickel()
+        self.shoot_crater(2)
+        self.hit_and_release_switch("s_subway_lock_10")
+        self.advance_time_and_run(4)
+        self.assertEqual(self.lock.balls, 2)
+        self.assertEqual(self.player.modern_locked_balls, 1)
+
     def test_a_lock_puts_the_lock_out(self):
         self.start_modern()
         self.light_lock()

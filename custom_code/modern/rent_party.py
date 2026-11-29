@@ -43,7 +43,8 @@ class ModernRentParty(Mode):
 
     @property
     def locked_balls(self):
-        return self.machine.ball_devices[LOCK_DEVICE].balls
+        """Balls truly locked; a ball only passing through the subway (to the jukebox or back out) is not one."""
+        return min(len(self.lock_owners), self.machine.ball_devices[LOCK_DEVICE].balls)
 
     def _update_locks(self, **kwargs):
         if self.machine.game and self.machine.game.player:
