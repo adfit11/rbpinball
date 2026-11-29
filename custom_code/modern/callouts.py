@@ -91,7 +91,7 @@ class ModernCallouts(Mode):
                 self.last_lock_hint = self.machine.clock.get_time()
                 self._callout("mc_lock_hint")
                 return
-            pool = random.choice([p for p in self.pools if p.startswith("regulars_")] or [None])
+            pool = random.choice([p for p in self.pools if p.startswith("regulars_") and "_prompt_" not in p] or [None])
             if pool:
                 self._callout(pool)
 

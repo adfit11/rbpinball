@@ -259,6 +259,18 @@ class TestLockHint(ModernTestCase):
         self.assertEqual(pools[0], "mc_lock_hint")
         self.assertTrue(pools[1].startswith("regulars_"))  # at most one nudge per LOCK_HINT_GAP_MS
 
+    def test_quips_never_call_a_round_shot(self):
+        self.start_modern()
+        self.player.modern_lock_lit = 1
+        callouts, pools = self.quiet_pools()
+        with patch("custom_code.modern.callouts.random.random", return_value=0):
+            for _ in range(40):
+                callouts.last_spoken -= 60
+                callouts._quip()
+        self.advance_time_and_run(.1)
+        self.assertTrue(pools)
+        self.assertFalse([p for p in pools if "_prompt_" in p])
+
     def test_no_nudge_once_the_lock_is_lit(self):
         self.start_modern()
         self.player.modern_lock_lit = 1
