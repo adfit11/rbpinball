@@ -66,6 +66,20 @@ class GuardedSubwayKicker(PulseCoilEjector):
         self.machine.clock.loop.create_task(super().eject_one_ball(False, 1, 1))
         return True
 
+    def blind_kick(self):
+        """Fire once without switch evidence: a ball can rest on the kicker without closing its switch."""
+        self._observe()
+        if self.state != "ready":
+            return False
+        self.state = "waiting_for_clear"
+        self.deadline = self.machine.clock.get_time() + self.TIMEOUT
+        self.clear_since = None
+        self.ball_device.log.warning("Subway kicker: firing without a ball on its switch")
+        self.machine.events.post("subway_kicker_blind_kick")
+        self.config["eject_coil"].pulse()
+        self._observe()
+        return True
+
     def ball_search(self, phase, iteration):
         del phase, iteration
         return False
