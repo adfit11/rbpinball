@@ -399,6 +399,70 @@ class TestSubwayEjectorMpf(MpfGameTestCase):
             self.assertEqual(release.call_count, 1 + SubwayStartupClear.RELEASE_RETRIES)
             self.assertEqual(startup.reason, "Released ball did not reach the kicker")
 
+    def test_startup_kicks_out_a_ball_resting_unseen_on_the_kicker(self):
+        self.machine.modes["attract"].subway_startup.stop()  # this test drives its own startup clear
+        controller = self.machine.switch_controller
+        lock = self.machine.switches["s_subway_lock_10"]
+        kicker = self.machine.switches["s_subway_kicker_0"]
+        original = type(controller).is_active
+        state = {"lock": True}
+
+        def is_active(switch, *args, **kwargs):
+            if switch is lock:
+                return state["lock"]
+            if switch is kicker:
+                return False
+            return original(controller, switch, *args, **kwargs)
+
+        release_coil, kicker_coil = self.machine.coils["c_subway_lock"], self.machine.coils["c_subway_kicker"]
+        startup = SubwayStartupClear(self.machine)
+        with patch.object(type(controller), "is_active", side_effect=is_active), \
+                patch.object(release_coil, "pulse", wraps=release_coil.pulse) as release, \
+                patch.object(kicker_coil, "pulse", wraps=kicker_coil.pulse) as kick:
+            self.assertTrue(startup.start())
+            self.advance_time_and_run(1.2)
+            self.assertEqual(release.call_count, 1)
+            state["lock"] = False  # the ball rolls off the lock and stops short of the kicker switch
+            self.advance_time_and_run(6)
+            self.assertEqual(kick.call_count, 1)
+            self.assertNotEqual(startup.status, "failed")
+            released = release.call_count
+            state["lock"] = True  # a second ball settles on the lock before the first is home
+            self.advance_time_and_run(5)
+            self.assertEqual(release.call_count, released)
+            self.post_event("balldevice_bd_outhole_ball_eject_success")  # the kicked ball drained home
+            self.advance_time_and_run(2)
+            self.assertEqual(release.call_count, released + 1)
+            self.assertEqual(kick.call_count, 1)
+
+    def test_startup_fails_if_a_blind_kicked_ball_never_comes_home(self):
+        self.machine.modes["attract"].subway_startup.stop()
+        controller = self.machine.switch_controller
+        lock = self.machine.switches["s_subway_lock_10"]
+        kicker = self.machine.switches["s_subway_kicker_0"]
+        original = type(controller).is_active
+        state = {"lock": True}
+
+        def is_active(switch, *args, **kwargs):
+            if switch is lock:
+                return state["lock"]
+            if switch is kicker:
+                return False
+            return original(controller, switch, *args, **kwargs)
+
+        kicker_coil = self.machine.coils["c_subway_kicker"]
+        startup = SubwayStartupClear(self.machine)
+        with patch.object(type(controller), "is_active", side_effect=is_active), \
+                patch.object(kicker_coil, "pulse", wraps=kicker_coil.pulse) as kick:
+            startup.start()
+            self.advance_time_and_run(1.2)
+            state["lock"] = False
+            self.advance_time_and_run(6)
+            self.assertEqual(kick.call_count, 1)
+            self.advance_time_and_run(61)
+            self.assertEqual(startup.status, "failed")
+            self.assertIn("did not return", startup.reason)
+
     def test_startup_retries_a_missed_release_with_two_balls_queued(self):
         self.machine.modes["attract"].subway_startup.stop()  # this test drives its own startup clear
         controller = self.machine.switch_controller
@@ -469,6 +533,81 @@ class TestSubwayEjectorMpf(MpfGameTestCase):
             self.assertGreaterEqual(release.call_count, 2)
             self.assertEventCalled("subway_startup_release_retry")
             self.assertEqual(startup.status, "running")
+
+    def released_ball_rests_unseen_on_the_kicker(self, game):
+        """The cabinet at 17:41: the release moved the ball off switch 10, but switch 0 never closed."""
+        self.machine.modes["attract"].subway_startup.stop()
+        controller = self.machine.switch_controller
+        lock = self.machine.switches["s_subway_lock_10"]
+        kicker = self.machine.switches["s_subway_kicker_0"]
+        original = type(controller).is_active
+        state = {"lock": True}
+
+        def is_active(switch, *args, **kwargs):
+            if switch is lock:
+                return state["lock"]
+            if switch is kicker:
+                return False
+            return original(controller, switch, *args, **kwargs)
+
+        ejector = self.machine.ball_devices["bd_classic_subway_lock"].ejector
+        release_coil, kicker_coil = self.machine.coils["c_subway_lock"], self.machine.coils["c_subway_kicker"]
+        self.mock_event("subway_kicker_blind_kick")
+        with patch.object(type(controller), "is_active", side_effect=is_active), \
+                patch.object(self.machine, "game", Mock() if game else None), \
+                patch.object(release_coil, "pulse", wraps=release_coil.pulse) as release, \
+                patch.object(kicker_coil, "pulse", wraps=kicker_coil.pulse) as kick:
+            self.advance_time_and_run(.6)
+            self.machine.clock.loop.create_task(ejector.eject_one_ball(False, 1, 1))
+            self.advance_time_and_run(.05)
+            state["lock"] = False
+            self.advance_time_and_run(1.0)
+            self.assertEqual(release.call_count, 1)  # a ball normally arrives in about 0.5 s
+            self.advance_time_and_run(1.0)
+            self.assertEqual(release.call_count, 2)  # missed after 1.5 s: shake it onto the switch
+            self.assertEqual(kick.call_count, 0)
+            self.advance_time_and_run(2.0)
+            self.assertEqual(kick.call_count, 1)  # missed again: fire the kicker blind
+            self.assertEventCalled("subway_kicker_blind_kick", 1)
+            self.advance_time_and_run(10)
+            self.assertEqual(release.call_count, 2)
+            self.assertEqual(kick.call_count, 1)
+            self.assertEqual(ejector.guard.state, "ready")
+
+    def test_a_ball_shaken_onto_the_kicker_switch_is_kicked_normally(self):
+        self.machine.modes["attract"].subway_startup.stop()
+        controller = self.machine.switch_controller
+        lock = self.machine.switches["s_subway_lock_10"]
+        original = type(controller).is_active
+        state = {"lock": True}
+
+        def is_active(switch, *args, **kwargs):
+            return state["lock"] if switch is lock else original(controller, switch, *args, **kwargs)
+
+        ejector = self.machine.ball_devices["bd_classic_subway_lock"].ejector
+        release_coil = self.machine.coils["c_subway_lock"]
+        self.mock_event("subway_kicker_blind_kick")
+        with patch.object(type(controller), "is_active", side_effect=is_active), \
+                patch.object(self.machine, "game", Mock()), \
+                patch.object(release_coil, "pulse", wraps=release_coil.pulse) as release:
+            self.advance_time_and_run(.6)
+            self.machine.clock.loop.create_task(ejector.eject_one_ball(False, 1, 1))
+            self.advance_time_and_run(.05)
+            state["lock"] = False
+            self.advance_time_and_run(2.1)
+            self.assertEqual(release.call_count, 2)
+            self.hit_switch_and_run("s_subway_kicker_0", .4)  # the cabinet: it lands 0.35 s after the shake
+            self.release_switch_and_run("s_subway_kicker_0", 1)
+            self.advance_time_and_run(5)
+            self.assertEventNotCalled("subway_kicker_blind_kick")
+            self.assertEqual(release.call_count, 2)
+            self.assertEqual(ejector.guard.state, "ready")
+
+    def test_a_ball_resting_unseen_on_the_kicker_at_startup_is_kicked_out(self):
+        self.released_ball_rests_unseen_on_the_kicker(game=False)
+
+    def test_a_ball_resting_unseen_on_the_kicker_mid_game_is_kicked_out(self):
+        self.released_ball_rests_unseen_on_the_kicker(game=True)
 
     def test_startup_stops_if_ball_never_reaches_trough(self):
         controller = self.machine.switch_controller
