@@ -426,10 +426,42 @@ class TestSubwayEjectorMpf(MpfGameTestCase):
             self.advance_time_and_run(6)
             self.assertEqual(kick.call_count, 1)
             self.assertNotEqual(startup.status, "failed")
-            self.post_event("balldevice_bd_outhole_ball_eject_success")  # it drained back home
-            self.advance_time_and_run(10)
+            released = release.call_count
+            state["lock"] = True  # a second ball settles on the lock before the first is home
+            self.advance_time_and_run(5)
+            self.assertEqual(release.call_count, released)
+            self.post_event("balldevice_bd_outhole_ball_eject_success")  # the kicked ball drained home
+            self.advance_time_and_run(2)
+            self.assertEqual(release.call_count, released + 1)
             self.assertEqual(kick.call_count, 1)
-            self.assertLessEqual(release.call_count, 2)
+
+    def test_startup_fails_if_a_blind_kicked_ball_never_comes_home(self):
+        self.machine.modes["attract"].subway_startup.stop()
+        controller = self.machine.switch_controller
+        lock = self.machine.switches["s_subway_lock_10"]
+        kicker = self.machine.switches["s_subway_kicker_0"]
+        original = type(controller).is_active
+        state = {"lock": True}
+
+        def is_active(switch, *args, **kwargs):
+            if switch is lock:
+                return state["lock"]
+            if switch is kicker:
+                return False
+            return original(controller, switch, *args, **kwargs)
+
+        kicker_coil = self.machine.coils["c_subway_kicker"]
+        startup = SubwayStartupClear(self.machine)
+        with patch.object(type(controller), "is_active", side_effect=is_active), \
+                patch.object(kicker_coil, "pulse", wraps=kicker_coil.pulse) as kick:
+            startup.start()
+            self.advance_time_and_run(1.2)
+            state["lock"] = False
+            self.advance_time_and_run(6)
+            self.assertEqual(kick.call_count, 1)
+            self.advance_time_and_run(61)
+            self.assertEqual(startup.status, "failed")
+            self.assertIn("did not return", startup.reason)
 
     def test_startup_retries_a_missed_release_with_two_balls_queued(self):
         self.machine.modes["attract"].subway_startup.stop()  # this test drives its own startup clear
