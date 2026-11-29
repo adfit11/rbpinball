@@ -69,6 +69,15 @@ class TestModernStack(ModernTestCase):
         self.assertEventCalled("modern_location_hit", 1)
 
 
+    def test_a_spin_soon_after_the_last_is_the_same_bandstand_visit(self):
+        self.start_modern()
+        self.mock_event("modern_location_hit")
+        self.spin()
+        self.advance_time_and_run(settings.BANDSTAND_QUIET_MS / 1000 - .15)
+        self.spin()  # it starts inside the quiet window, though it is confirmed after it
+        self.assertEventCalled("modern_location_hit", 1)
+
+
 class TestModernNickels(ModernTestCase):
 
     def test_skill_shot_is_called_and_hunt_waits_for_first_switch(self):

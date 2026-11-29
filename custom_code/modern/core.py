@@ -115,12 +115,13 @@ class ModernCore(Mode):
             if len(self._spin_pulses) < settings.SPIN_CONFIRM_PULSES:
                 return
         turns = len(self._spin_pulses) or 1
+        started = self._spin_pulses[0] if self._spin_pulses else now
         self._spin_pulses.clear()
         self._spin_at = now
         for _ in range(turns):
             award(self.machine, settings.SCORE_SPIN, "spinner")
             self.machine.events.post("modern_spin")
-        if now - self._last_spin >= settings.BANDSTAND_QUIET_MS / 1000:
+        if started - self._last_spin >= settings.BANDSTAND_QUIET_MS / 1000:
             self.location_hit("bandstand")
         self._last_spin = now
 
