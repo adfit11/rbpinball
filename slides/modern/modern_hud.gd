@@ -32,7 +32,6 @@ var card_detail: Label
 var lock_chip: PanelContainer
 var lock_pips: Pips
 var lock_state: Label
-var caption: Label
 var song_live := false
 var song_artist := ""
 var task_title_text := ""
@@ -58,7 +57,7 @@ var voice: AudioStreamPlayer
 var artist_video: VideoStreamPlayer  # muted performer loop behind the HUD while a song is live
 var artist_clips := PackedStringArray()
 var artist_clip_last := -1
-var voice_queue: Array = []  # [caption, file] lines waiting for the current voice to finish
+var voice_queue: Array = []  # voice files waiting for the current voice to finish
 var voice_started_ms := -VOICE_CUT_MS
 const Playlist := preload("res://slides/playlist.gd")
 var house_band := Playlist.new(Playlist.HOUSE_BAND_PREFIX, Playlist.HOUSE_BAND_COUNT)
@@ -101,8 +100,8 @@ var stage: SongStage  # the artist-mode screen: handbill frame, device, instruct
 var pending_video := ""  # the song's video waits until the stage's instructions are read
 
 const EVENTS := [
-	"modern_splash_show", "modern_splash_hide", "modern_nickel_directed", "modern_nickel_refused",
-	"modern_nickel_awarded", "modern_jukebox_no_nickel", "modern_selector_opened",
+	"modern_splash_show", "modern_splash_hide",
+	"modern_nickel_awarded", "modern_selector_opened", "modern_song_completed",
 	"modern_selector_highlight", "modern_artist_chosen", "modern_selector_closed", "modern_song_started",
 	"modern_song_ended", "modern_song_paused", "modern_song_resumed", "modern_voice",
 	"modern_select_progress", "modern_drop_the_needle", "modern_ball_saver_ready", "modern_ball_saved",
@@ -271,8 +270,6 @@ func _build() -> void:
 	lock_state = _label("", 28)
 	lock_box.add_child(lock_state)
 	_place(lock_chip, 440, 530, 0, 0)
-
-	caption = _place(_label("", 26, CREAM), 90, 640, 1100, 40)
 
 	select_ring = ProgressBar.new()
 	select_ring.show_percentage = false
@@ -495,7 +492,6 @@ func _process(delta: float) -> void:
 	_dial_process(delta)
 	if stage.visible:
 		stage.tick(delta)
-		stage.caption.text = caption.text
 		hurry_root.visible = false
 		stage.device.visible = not dial_root.visible
 		if stage.slot == 1 and hurry_secs.text != "":
@@ -892,6 +888,14 @@ func _play_artist_pick() -> void:
 		music.play()
 
 
+func _play_applause() -> void:
+	var stream := _load_audio("res://sounds/modern_sfx/applause.mp3")
+	if stream:
+		effects.stream = stream
+		effects.volume_db = 0.0
+		effects.play()
+
+
 func _play_rent_party_build_up() -> void:
 	_fade_out_music(0.5)
 	var stream := _load_audio("res://sounds/modern_sfx/rent_party_build_up.mp3")
@@ -1093,9 +1097,7 @@ func _voice_done() -> void:
 	if voice_queue.is_empty():
 		_set_duck(false)
 		return
-	var next: Array = voice_queue.pop_front()
-	caption.text = next[0]
-	_say(next[1])
+	_say(str(voice_queue.pop_front()))
 
 
 func _set_duck(on: bool) -> void:
@@ -1112,19 +1114,11 @@ func _on_event(payload: Dictionary = {}) -> void:
 			show_overlay("WELCOME TO THE JUKE JOINT",
 				"Hit the club staff to earn a NICKEL. Shoot a lit crater to play the JUKEBOX. " +
 				"Every song is a mode. Complete the top drop bank to light a lock for RENT PARTY multiball.\nPress START to skip.", 5800, TEAL)
-		"modern_nickel_directed":
-			caption.text = "Shoot the %s  (%d / %d)" % [payload.get("location_name", ""), int(payload.get("progress", 0)), int(payload.get("cost", 1))]
-		"modern_nickel_refused":
-			caption.text = "Not here! Try %s" % payload.get("target", "")
 		"modern_nickel_awarded":
 			show_overlay("NICKEL!", "+%s  •  Shoot a lit crater" % MPF.util.comma_sep(int(payload.get("points", 0))), 1500)
-			caption.text = "Shoot a lit crater to play the jukebox"
 		"modern_floor_nickel":
 			show_overlay("NICKEL ON THE FLOOR!", "", 1200)
-		"modern_jukebox_no_nickel":
-			caption.text = "The jukebox needs a nickel"
 		"modern_selector_opened":
-			caption.text = ""  # the nickel hunt's direction no longer applies
 			_show_selector(payload)
 			_play_artist_pick()
 		"modern_selector_highlight":
@@ -1160,6 +1154,8 @@ func _on_event(payload: Dictionary = {}) -> void:
 			song_elapsed_ms = 0.0
 			song_clock_live = true
 			_end_stage_intro()
+		"modern_song_completed":
+			_play_applause()
 		"modern_song_intro":
 			_open_stage(payload)
 		"modern_song_ended":
@@ -1186,13 +1182,11 @@ func _on_event(payload: Dictionary = {}) -> void:
 			music.stream_paused = false
 			artist_video.paused = false
 		"modern_voice":
-			var line := "%s: \"%s\"" % [payload.get("speaker", ""), payload.get("text", "")]
 			var just_started := Time.get_ticks_msec() - voice_started_ms < VOICE_CUT_MS
 			if voice.playing and (payload.get("queue", false) or just_started):
-				voice_queue.append([line, str(payload.get("file", ""))])
+				voice_queue.append(str(payload.get("file", "")))
 			else:
 				voice_queue.clear()
-				caption.text = line
 				_say(str(payload.get("file", "")))
 		"modern_select_progress":
 			var p := float(payload.get("progress", 0))

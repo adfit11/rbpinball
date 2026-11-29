@@ -47,8 +47,8 @@ class ModernHoles(Mode):
         self.machine.events.post("modern_ball_held", hole=hole)
         spoke = self._nickel_hunt_spoke()
         self.machine.modes["modern"].location_hit(hole)
-        song = song_mode_running(self.machine)  # a lit extra ball or special waits for the song to end
-        if hole == "kitchen" and self.player.modern_extra_ball_lit and not song:
+        song = song_mode_running(self.machine)  # a lit special waits for the song to end; an extra ball never waits
+        if hole == "kitchen" and self.player.modern_extra_ball_lit:
             self.player.modern_extra_ball_lit = 0
             self.player.modern_extra_balls_earned += 1
             self.machine.events.post("modern_award_extra_ball")

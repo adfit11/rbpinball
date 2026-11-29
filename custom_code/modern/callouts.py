@@ -47,6 +47,7 @@ class ModernCallouts(Mode):
         _, self.pools = load_script()
         self.last = {}
         self.last_spoken = self.machine.clock.get_time()
+        self.last_lock_hint = self.last_spoken
         self.add_mode_event_handler("modern_callout", self._callout)
         self.add_mode_event_handler("tilt_warning", self._callout, pool="mc_tilt_warning")
         self.add_mode_event_handler("tilt", self._callout, pool="mc_tilt")
@@ -75,6 +76,21 @@ class ModernCallouts(Mode):
             return
         quiet = (self.machine.clock.get_time() - self.last_spoken) * 1000
         if quiet >= settings.QUIP_GAP_MS and random.random() < settings.QUIP_CHANCE:
+            if self._lock_hint_due():
+                self.last_lock_hint = self.machine.clock.get_time()
+                self._callout("mc_lock_hint")
+                return
             pool = random.choice([p for p in self.pools if p.startswith("regulars_")] or [None])
             if pool:
                 self._callout(pool)
+
+    def _lock_hint_due(self):
+        """The lock is still to be lit, and nothing else (a song or Rent Party) owns the playfield."""
+        from custom_code.modern.jukebox import song_mode_running
+        player = self.machine.game.player
+        party = self.machine.modes["modern_rent_party"] if "modern_rent_party" in self.machine.modes else None
+        if not party or not party.active or party.multiball or party.building:
+            return False
+        if player.modern_lock_lit or party.locked_balls >= settings.LOCKS_FOR_MULTIBALL or song_mode_running(self.machine):
+            return False
+        return (self.machine.clock.get_time() - self.last_lock_hint) * 1000 >= settings.LOCK_HINT_GAP_MS

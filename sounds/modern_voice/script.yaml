@@ -101,6 +101,7 @@ characters:
       mode_request_night: ["Request night! Take every request in the house!", "Everybody's got a request tonight!"]
       mode_dance_floor: ["Pack that dance floor!", "Get those dancers moving!"]
       mode_hit_me: ["Hit me! Stop that dial!", "Spin it and hit it!"]
+      lock_hint: ["Knock down that top bank and open up the back room!", "Top drop targets, baby! Clear 'em all to light the lock!", "Want a rent party? Drop every one of those top targets!", "The back room is waiting, cat. Knock down the top bank!"]
       lock_lit: ["Top bank is down! The back room is open!", "Lock is lit! Shoot a lit crater!"]
       ball_locked: ["Ball locked! Ball locked! One more in the back room!", "Woo! That ball is locked up tight! Keep 'em coming!", "Ball locked, baby! The back room is filling up!"]
       rent_party_build_up: ["Ladies and gentlemen, the back room is full! The whole block is coming! Get ready, get ready... it's a rent party!", "Hold on to your hats! The back room is packed, the band is warming up, and here it comes... rent party!"]

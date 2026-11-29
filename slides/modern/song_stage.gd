@@ -44,7 +44,6 @@ var slot_labels: Array = []
 var slot_values: Array = []
 var slot_rings: Array = []
 var ball_label: Label
-var caption: Label
 
 
 func label(text: String, size: int, color: Color, font: Font = null, wrap := false) -> Label:
@@ -131,11 +130,6 @@ func _init() -> void:
 	var ticket := put(self, Panel.new(), Rect2(570, 671, 140, 30)) as Panel
 	ticket.add_theme_stylebox_override("panel", box(CREAM, OX, 2))
 	ball_label = put(self, label("", 21, OX, rye), Rect2(570, 671, 140, 30))
-	caption = put(self, label("", 19, CREAM), Rect2(WINDOW.position.x + 10, WINDOW.end.y - 40, WINDOW.size.x - 20, 34))
-	caption.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.9))
-	caption.add_theme_constant_override("shadow_offset_x", 2)
-	caption.add_theme_constant_override("shadow_offset_y", 2)
-	caption.autowrap_mode = TextServer.AUTOWRAP_WORD
 	visible = false
 
 
@@ -217,11 +211,9 @@ func end_intro() -> bool:
 func close() -> void:
 	visible = false
 	intro.visible = false
-	caption.text = ""
 
 
 func tick(delta: float) -> void:
-	caption.visible = not intro.visible
 	if intro.visible:
 		intro_left_ms = max(0.0, intro_left_ms - delta * 1000.0)
 		intro_count.text = "THE BALL COMES BACK IN %d" % int(ceil(intro_left_ms / 1000.0)) if intro_left_ms > 0 else "HERE IT COMES!"

@@ -1,5 +1,7 @@
 """Modern top-bank lock, Gate Crasher locks and Rent Party multiball."""
 
+from unittest.mock import patch
+
 from custom_code.modern import settings as S
 from tests.modern_helpers import ModernTestCase
 
@@ -212,3 +214,32 @@ class TestModernRentParty(ModernTestCase):
         self.advance_time_and_run(10)
         self.assertBallNumber(2)
         self.assertEqual(self.machine.playfield.balls, 1)
+
+
+class TestLockHint(ModernTestCase):
+    def quiet_pools(self):
+        callouts = self.machine.modes["modern_callouts"]
+        pools = []
+        self.machine.events.add_handler("modern_voice", lambda pool=None, **kwargs: pools.append(pool))
+        callouts.last_spoken = callouts.last_lock_hint = self.machine.clock.get_time() - 60
+        return callouts, pools
+
+    def test_mc_nudges_toward_the_top_bank_when_quiet(self):
+        self.start_modern()
+        callouts, pools = self.quiet_pools()
+        with patch("custom_code.modern.callouts.random.random", return_value=0):
+            callouts._quip()
+            callouts.last_spoken -= 60
+            callouts._quip()
+            self.advance_time_and_run(.1)
+        self.assertEqual(pools[0], "mc_lock_hint")
+        self.assertTrue(pools[1].startswith("regulars_"))  # at most one nudge per LOCK_HINT_GAP_MS
+
+    def test_no_nudge_once_the_lock_is_lit(self):
+        self.start_modern()
+        self.player.modern_lock_lit = 1
+        callouts, pools = self.quiet_pools()
+        with patch("custom_code.modern.callouts.random.random", return_value=0):
+            callouts._quip()
+            self.advance_time_and_run(.1)
+        self.assertNotIn("mc_lock_hint", pools)
