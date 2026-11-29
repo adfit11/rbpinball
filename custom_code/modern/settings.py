@@ -34,6 +34,7 @@ NICKEL_COSTS = (1, 2, 3, 4, 5)
 # Input
 SELECT_SWITCH = "s_green_button_right_56"
 TAP_SWITCH = "s_green_button_right_56"
+BACK_DOOR_SWITCH = "s_kicking_target_26"  # the one penalty: it costs the shots made toward the next nickel
 SELECT_HOLD_MS = 2000
 SONG_READ_MS = 8000  # the jukebox holds the ball (and the record crackles) while the instructions are read
 SONG_START_MS = 4000  # the artist's song starts this long after the pick, over the crackle

@@ -550,14 +550,44 @@ class TestModernBallFeatures(ModernTestCase):
         self.assertEventCalled("modern_drop_the_needle")
         self.assertFalse(targets.cascading)
 
-    def test_kicking_target_is_a_plain_switch(self):
+    def _hunt_with_progress(self, progress):
         self.start_modern()
+        nickels = self.machine.modes["modern_nickels"]
+        self.player.modern_nickel_step = 3  # a 4-shot nickel
+        self.player.modern_nickel_cost = nickels.cost()
+        self.player.modern_nickel_progress = progress
+        nickels._show()
         self.mock_event("modern_location_hit")
+        self.mock_event("modern_nickel_lost")
+        self.mock_event("modern_voice")
+
+    def test_back_door_costs_the_shots_toward_the_next_nickel(self):
+        self._hunt_with_progress(2)
+        target = self.player.modern_nickel_target
         start = self.player.score
-        self.hit_and_release_switch("s_kicking_target_26")
+        self.hit_and_release_switch(settings.BACK_DOOR_SWITCH)
         self.advance_time_and_run(.1)
+        self.assertEventCalledWith("modern_nickel_lost", lost=2, cost=4)
+        self.assertEventCalled("modern_voice")
         self.assertEventNotCalled("modern_location_hit")
-        self.assertEqual(self.player.score - start, settings.SCORE_SWITCH)
+        self.assertEqual(self.player.modern_nickel_progress, 0)
+        self.assertEqual(self.player.modern_nickel_target, target)
+        self.assertEqual(self.player.score, start)
+
+    def test_back_door_with_nothing_to_lose_is_quiet(self):
+        self._hunt_with_progress(0)
+        self.hit_and_release_switch(settings.BACK_DOOR_SWITCH)
+        self.advance_time_and_run(.1)
+        self.assertEventNotCalled("modern_nickel_lost")
+        self.assertEventNotCalled("modern_voice")
+
+    def test_back_door_does_nothing_during_a_song(self):
+        self._hunt_with_progress(2)
+        self.machine.modes["modern_nickels"]._suspend()
+        self.hit_and_release_switch(settings.BACK_DOOR_SWITCH)
+        self.advance_time_and_run(.1)
+        self.assertEventNotCalled("modern_nickel_lost")
+        self.assertEqual(self.player.modern_nickel_progress, 2)
 
     def test_completing_the_right_bank_raises_standing_ovation(self):
         self.start_modern()

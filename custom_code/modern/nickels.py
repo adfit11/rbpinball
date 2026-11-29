@@ -18,6 +18,7 @@ class ModernNickels(Mode):
         self.player.modern_nickel_cost = self.cost()
         self.add_mode_event_handler("modern_location_hit", self._location_hit)
         self.add_mode_event_handler("modern_floor_nickel", self._floor_nickel)
+        self.add_mode_event_handler("modern_back_door", self._back_door)
         self.add_mode_event_handler("modern_nickel_spent", self._spent)
         self.add_mode_event_handler("modern_extra_ball_lit", self._extra_ball_lit)
         for event in ("modern_song_started", "multiball_modern_rent_party_started"):
@@ -119,6 +120,16 @@ class ModernNickels(Mode):
             self.player.modern_nickel_cycle += 1
         self.player.modern_nickel_cost = self.cost()
         self._give_nickel(value, location)
+
+    def _back_door(self, **kwargs):
+        """Big Otis turns the player away at the back door: the shots toward the next nickel are lost."""
+        lost = self.player.modern_nickel_progress
+        if not self.hunting() or not lost:
+            return
+        self.player.modern_nickel_progress = 0
+        self.machine.events.post("modern_callout", pool="doorman_back_door")
+        self.machine.events.post("modern_nickel_lost", lost=lost, cost=self.cost())
+        self._show()
 
     def _floor_nickel(self, **kwargs):
         if self.player.modern_nickel:

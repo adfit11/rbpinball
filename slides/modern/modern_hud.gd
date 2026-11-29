@@ -110,7 +110,7 @@ const EVENTS := [
 	"modern_overlay", "modern_mode_status", "modern_task", "ball_will_end", "modern_floor_nickel", "game_ending", "ball_started",
 	"modern_pot_spin", "modern_rent_party_build_up", "modern_rent_party_started", "modern_song_shot", "modern_jackpot", "modern_super_jackpot_lit", "modern_super_jackpot", "modern_rent_party_ended",
 	"modern_hurry_up_started", "modern_hurry_up_ended", "modern_hit_me_dial", "modern_song_clock_started",
-	"modern_song_intro",
+	"modern_song_intro", "modern_nickel_lost",
 ]
 
 
@@ -896,6 +896,14 @@ func _play_applause() -> void:
 		effects.play()
 
 
+func _play_back_door() -> void:
+	var stream := _load_audio("res://sounds/modern_sfx/back_door.mp3")
+	if stream:
+		effects.stream = stream
+		effects.volume_db = 0.0
+		effects.play()
+
+
 func _play_rent_party_build_up() -> void:
 	_fade_out_music(0.5)
 	var stream := _load_audio("res://sounds/modern_sfx/rent_party_build_up.mp3")
@@ -1118,6 +1126,12 @@ func _on_event(payload: Dictionary = {}) -> void:
 			show_overlay("NICKEL!", "+%s  •  Shoot a lit crater" % MPF.util.comma_sep(int(payload.get("points", 0))), 1500)
 		"modern_floor_nickel":
 			show_overlay("NICKEL ON THE FLOOR!", "", 1200)
+		"modern_nickel_lost":
+			_play_back_door()
+			flash_screen(RED, 1)
+			var lost := int(payload.get("lost", 0))
+			show_overlay("THE BACK DOOR!", "Big Otis turned you away  •  %d of %d nickel shot%s lost" % [
+				lost, int(payload.get("cost", 1)), "" if lost == 1 else "s"], 2200, RED)
 		"modern_selector_opened":
 			_show_selector(payload)
 			_play_artist_pick()

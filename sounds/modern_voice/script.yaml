@@ -66,6 +66,7 @@ characters:
     voice: {model: en_US-ryan-high, length_scale: 1.15}
     pools:
       gate_crasher: ["Hey! Those weren't your guests! Gate crasher!", "Sneaking in the back? Gate crasher!"]
+      back_door: ["Hey! Nobody comes in the back door! Start over!", "Back door's shut, friend. Go round the front!", "Not through my back door! You lose your place!"]
       ball_saved: ["I got you, friend! Back in you go!", "Not tonight! Back on the floor!"]
       prompt_party_time: ["I'm watching the door. You go wild!", "Nothing gets past me tonight. Hit everything!"]
       prompt_hurry_up: ["Move it, move it! That shot is closing up!"]

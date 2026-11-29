@@ -9,7 +9,7 @@ from custom_code.modern.scoring import award
 BASE_SWITCHES = {
     "s_top_bumpers_35": "bumper", "s_bottom_bumpers_13": "bumper", "s_10_points_15": "standup",
     "s_rollunder_25": "rollunder", "s_return_left_16": "left_return",
-    "s_outlane_left_6": "outlane", "s_outlane_right_5": "outlane", "s_kicking_target_26": "standup",
+    "s_outlane_left_6": "outlane", "s_outlane_right_5": "outlane",
 }
 TASK_EVENTS = (
     "modern_nickel_directed", "modern_nickel_awarded", "modern_nickel_spent", "modern_selector_opened",
@@ -53,6 +53,7 @@ class ModernCore(Mode):
         for switch, location in LOCATION_SWITCHES.items():
             self.add_mode_event_handler(switch + "_active", self._location_switch, location=location)
         self.add_mode_event_handler("s_spinner_44_active", self._spin)
+        self.add_mode_event_handler(settings.BACK_DOOR_SWITCH + "_active", self._back_door)
         self.add_mode_event_handler(settings.TAP_SWITCH + "_active", self._green_down)
         self.add_mode_event_handler(settings.TAP_SWITCH + "_inactive", self._green_up)
         select_switch = self.select_switch()
@@ -101,6 +102,9 @@ class ModernCore(Mode):
             factor = max(1, self.player.modern_bumper_factor)
         award(self.machine, settings.SCORE_SWITCH, kind, factor)
         self.machine.events.post("modern_" + kind + "_hit")
+
+    def _back_door(self, **kwargs):
+        self.machine.events.post("modern_back_door")
 
     def _location_switch(self, location, **kwargs):
         self.location_hit(location)
