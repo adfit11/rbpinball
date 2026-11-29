@@ -399,6 +399,38 @@ class TestSubwayEjectorMpf(MpfGameTestCase):
             self.assertEqual(release.call_count, 1 + SubwayStartupClear.RELEASE_RETRIES)
             self.assertEqual(startup.reason, "Released ball did not reach the kicker")
 
+    def test_startup_kicks_out_a_ball_resting_unseen_on_the_kicker(self):
+        self.machine.modes["attract"].subway_startup.stop()  # this test drives its own startup clear
+        controller = self.machine.switch_controller
+        lock = self.machine.switches["s_subway_lock_10"]
+        kicker = self.machine.switches["s_subway_kicker_0"]
+        original = type(controller).is_active
+        state = {"lock": True}
+
+        def is_active(switch, *args, **kwargs):
+            if switch is lock:
+                return state["lock"]
+            if switch is kicker:
+                return False
+            return original(controller, switch, *args, **kwargs)
+
+        release_coil, kicker_coil = self.machine.coils["c_subway_lock"], self.machine.coils["c_subway_kicker"]
+        startup = SubwayStartupClear(self.machine)
+        with patch.object(type(controller), "is_active", side_effect=is_active), \
+                patch.object(release_coil, "pulse", wraps=release_coil.pulse) as release, \
+                patch.object(kicker_coil, "pulse", wraps=kicker_coil.pulse) as kick:
+            self.assertTrue(startup.start())
+            self.advance_time_and_run(1.2)
+            self.assertEqual(release.call_count, 1)
+            state["lock"] = False  # the ball rolls off the lock and stops short of the kicker switch
+            self.advance_time_and_run(6)
+            self.assertEqual(kick.call_count, 1)
+            self.assertNotEqual(startup.status, "failed")
+            self.post_event("balldevice_bd_outhole_ball_eject_success")  # it drained back home
+            self.advance_time_and_run(10)
+            self.assertEqual(kick.call_count, 1)
+            self.assertLessEqual(release.call_count, 2)
+
     def test_startup_retries_a_missed_release_with_two_balls_queued(self):
         self.machine.modes["attract"].subway_startup.stop()  # this test drives its own startup clear
         controller = self.machine.switch_controller

@@ -181,7 +181,10 @@ class SubwayStartupClear:
             self._finish("failed", self.runner.sequence.reason)
             return
         if action == "missed":
-            # The ball is still in the lock: clear the failed handoff so the next release can pulse.
+            if not lock and not kicker:
+                # The ball left the lock but never closed the kicker switch: it is resting on the kicker.
+                self.machine.ball_devices["bd_classic_subway_kicker"].ejector.blind_kick()
+            # Clear the failed handoff so the next release can pulse.
             if not kicker and release.guard.state in ("failed", "waiting_for_arrival"):
                 release.rearm()
             self.awaiting_return = False
