@@ -11,6 +11,10 @@ LOCATIONS = {
 }
 LOCATION_NAMES = tuple(LOCATIONS)
 BANDSTAND_QUIET_MS = 1000
+# The spinner switch chatters when the ball or a coil shakes the playfield; a spin only counts once it
+# has turned this many times with no pause longer than SPIN_GAP_MS, then every turn of it counts.
+SPIN_CONFIRM_PULSES = 4
+SPIN_GAP_MS = 500
 
 # Base scoring (before the song multiplier)
 SCORE_SWITCH = 1_000          # bumpers, standup, rollunder, left return, outlanes

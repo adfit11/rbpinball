@@ -63,6 +63,11 @@ class ModernTestCase(MpfGameTestCase):
         self.post_event("modern_floor_nickel", .1)
         self.assertEqual(self.player.modern_nickel, 1)
 
+    def spin(self, turns=settings.SPIN_CONFIRM_PULSES):
+        for _ in range(turns):
+            self.hit_and_release_switch("s_spinner_44")
+            self.advance_time_and_run(.05)
+
     def hit_location(self, location, wait_release=True):
         if location in ("bar", "kitchen"):
             device = self.machine.ball_devices["bd_classic_saucer" if location == "bar" else "bd_classic_firepit"]
@@ -74,8 +79,7 @@ class ModernTestCase(MpfGameTestCase):
                 self.advance_time_and_run(.1)
         elif location == "bandstand":
             self.advance_time_and_run(1.1)
-            self.hit_and_release_switch("s_spinner_44")
-            self.advance_time_and_run(.1)
+            self.spin()
         elif location == "coat_check":
             self.hit_and_release_switch("s_spot_target_36")
             self.advance_time_and_run(.1)

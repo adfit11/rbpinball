@@ -53,6 +53,21 @@ class TestModernStack(ModernTestCase):
             self.advance_time_and_run(.05)
         self.assertEventCalled("modern_location_hit", 1)
 
+    def test_spinner_chatter_is_not_a_spin(self):
+        self.start_modern()
+        self.mock_event("modern_spin")
+        self.mock_event("modern_location_hit")
+        start = self.player.score
+        for _ in range(3):  # three lone rattles, each well apart, as a coil or the ball shakes the spinner
+            self.spin(turns=settings.SPIN_CONFIRM_PULSES - 1)
+            self.advance_time_and_run(1)
+        self.assertEventNotCalled("modern_spin")
+        self.assertEventNotCalled("modern_location_hit")
+        self.assertEqual(self.player.score, start)
+        self.spin(turns=10)
+        self.assertEventCalled("modern_spin", 10)
+        self.assertEventCalled("modern_location_hit", 1)
+
 
 class TestModernNickels(ModernTestCase):
 

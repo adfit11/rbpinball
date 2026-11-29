@@ -44,6 +44,8 @@ class ModernCore(Mode):
         self.green_owner = None
         self._green_down_at = None
         self._last_spin = -100
+        self._spin_pulses = []  # turns of a spin not yet confirmed as real
+        self._spin_at = -100  # the last confirmed turn
         self._set_tilt_warnings(settings.WARNINGS_TO_TILT)
 
         for switch, kind in BASE_SWITCHES.items():
@@ -105,8 +107,19 @@ class ModernCore(Mode):
 
     def _spin(self, **kwargs):
         now = self.machine.clock.get_time()
-        award(self.machine, settings.SCORE_SPIN, "spinner")
-        self.machine.events.post("modern_spin")
+        gap = settings.SPIN_GAP_MS / 1000
+        if now - self._spin_at > gap:
+            if self._spin_pulses and now - self._spin_pulses[-1] > gap:
+                self._spin_pulses.clear()  # a lone chatter, not a spin
+            self._spin_pulses.append(now)
+            if len(self._spin_pulses) < settings.SPIN_CONFIRM_PULSES:
+                return
+        turns = len(self._spin_pulses) or 1
+        self._spin_pulses.clear()
+        self._spin_at = now
+        for _ in range(turns):
+            award(self.machine, settings.SCORE_SPIN, "spinner")
+            self.machine.events.post("modern_spin")
         if now - self._last_spin >= settings.BANDSTAND_QUIET_MS / 1000:
             self.location_hit("bandstand")
         self._last_spin = now

@@ -148,11 +148,9 @@ class TestModernSongs(ModernTestCase):
     def test_build_and_collect_pot(self):
         rule = self.start_slot(3)
         self.mock_event("modern_pot_spin")
-        for _ in range(3):
-            self.hit_and_release_switch("s_spinner_44")
-            self.advance_time_and_run(.05)
-        self.assertEqual(rule.pot, S.POT_START * 3 + S.POT_STEP * 3)
-        self.assertEventCalledWith("modern_pot_spin", pot=rule.pot, gain=S.POT_START + 2 * S.POT_STEP)
+        self.spin()
+        self.assertEqual(rule.pot, S.POT_START * 4 + S.POT_STEP * 6)
+        self.assertEventCalledWith("modern_pot_spin", pot=rule.pot, gain=S.POT_START + 3 * S.POT_STEP)
         rule.on_location("bar")
         self.assertEqual(rule.pot, 0)
         self.assertEqual(rule.collects, 1)
