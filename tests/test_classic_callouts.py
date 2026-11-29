@@ -121,6 +121,13 @@ class TestClassicCallouts(MpfGameTestCase):
         self.post_event("ball_hold_classic_firepit_held_ball")
         self.advance_time_and_run(.1)
         self.assertEqual(self.spoken, ["extra_ball"])
+        # MPF allows one fire pit extra ball per game, so a second collection isn't announced.
+        self.machine.game.player.classic_extra_ball_ready = 1
+        self.advance_time_and_run(10)
+        self.spoken.clear()
+        self.post_event("ball_hold_classic_firepit_held_ball")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.spoken, [])
 
     def test_gate_and_saver(self):
         self.start_classic()
