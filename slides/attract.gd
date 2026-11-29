@@ -74,11 +74,6 @@ func _page(texture: Texture2D) -> Control:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 	Handbill.backdrop(root, texture)
-	# A slow push-in, as if walking up to the wall; the whole page moves so overlays stay on the art.
-	root.pivot_offset = root.size / 2
-	var drift := create_tween().set_loops()
-	drift.tween_property(root, "scale", Vector2(1.03, 1.03), 12.0).set_trans(Tween.TRANS_SINE)
-	drift.tween_property(root, "scale", Vector2.ONE, 12.0).set_trans(Tween.TRANS_SINE)
 	return root
 
 
