@@ -166,3 +166,15 @@ class TestClassicCallouts(MpfGameTestCase):
         self.assertRegex(sound, r"^classic_multiball_0\d$")
         self.assertEqual(settings["bus"], "voice")
         self.assertEqual(settings["ducking"]["bus"], "music")
+        self.assertEqual(settings["max_queue_time"], 4)
+
+    def test_next_ball_and_game_end_lines_wait_behind_the_drain(self):
+        self.start_classic()
+        with mock.patch.dict(self.machine.options, {"bcp": True}), \
+                mock.patch.object(self.machine.bcp, "transport"), \
+                mock.patch.object(self.machine.bcp, "interface") as interface:
+            for pool in ("drain", "player_2", "ball_start", "game_over", "high_score"):
+                self.machine.modes["classic_callouts"].say(pool)
+        waits = [next(iter(c.kwargs["settings"].values()))["max_queue_time"]
+                 for c in interface.bcp_trigger_client.call_args_list]
+        self.assertEqual(waits, [4, 15, 15, 15, 15])

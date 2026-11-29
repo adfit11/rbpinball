@@ -10,6 +10,10 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SCRIPT = os.path.join("sounds", "classic_voice", "script.yaml")
 # A line that waits longer than this behind another one is dropped.
 MAX_QUEUE_SECS = 4
+# Ball, player and end-of-game lines follow the drain line, so they may wait longer.
+SEQUENCE_POOLS = {"ball_start", "last_ball", "shoot_again", "player_1", "player_2", "player_3", "player_4",
+                  "game_over", "high_score"}
+SEQUENCE_QUEUE_SECS = 15
 # Routine shots (saucer, fire pit) only speak when the announcer has been quiet this long.
 ROUTINE_GAP_SECS = 6
 QUIP_CHECK_MS = 15000
@@ -81,12 +85,13 @@ class ClassicCallouts(Mode):
         self.last[pool] = line
         self.last_spoken = now
         self.machine.events.post("classic_voice", pool=pool, file="res://" + line["path"], text=line["text"])
+        wait = SEQUENCE_QUEUE_SECS if pool in SEQUENCE_POOLS else MAX_QUEUE_SECS
         client = self.machine.bcp.transport.get_named_client("local_display") if self.machine.options.get("bcp") else None
         if client:
             # The same BCP trigger a sound_player entry sends, so GMC queues it on the voice bus.
             self.machine.bcp.interface.bcp_trigger_client(
                 client, name="sounds_play", context=self.name, calling_context="classic_voice", priority=self.priority,
-                settings={line["sound"]: {"action": "play", "bus": "voice", "max_queue_time": MAX_QUEUE_SECS,
+                settings={line["sound"]: {"action": "play", "bus": "voice", "max_queue_time": wait,
                                           "ducking": DUCKING}})
 
     def _say_pool(self, pool):
