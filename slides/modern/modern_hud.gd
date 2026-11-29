@@ -279,7 +279,7 @@ func _build() -> void:
 	ring_back.set_border_width_all(2)
 	select_ring.add_theme_stylebox_override("fill", ring_fill)
 	select_ring.add_theme_stylebox_override("background", ring_back)
-	_place(select_ring, 395, 536, 490, 12)
+	_place(select_ring, 395, 580, 490, 12)
 	select_ring.visible = false
 
 	spin_root = Control.new()
@@ -379,6 +379,7 @@ func _build_selector() -> void:
 	box.add_child(selector_timer)
 	selector.visible = false
 	add_child(selector)
+	move_child(select_ring, -1)  # the hold-to-play bar fills on the selector
 
 
 # Rendering --------------------------------------------------------------
@@ -398,10 +399,11 @@ func _render() -> void:
 		scores.append(int(active.get("score", 0)))
 	var ovation := mini(5, 1 + int(active.get("modern_ovation", 0)) + int(active.get("modern_songs_completed_ball", 0)))
 	var lit := int(active.get("modern_lock_lit", 0)) == 1 and not song_live  # locks don't advance during a song
-	stage.set_players(scores, number, int(active.get("ball", 1)), [
-		["OVATION", "×%d" % ovation],
-		["LOCKS", "LOCK IS LIT" if lit else "%d OF 3" % int(active.get("modern_locked_balls", 0))],
-		["NICKEL", "READY" if int(active.get("modern_nickel", 0)) > 0 else "NONE"]])
+	var locks := "%d OF 3" % int(active.get("modern_locked_balls", 0))
+	stage.set_players(scores, number, int(active.get("ball", 1)), [  # spare slots fill in this order
+		["LOCKS", locks + "  •  LIT" if lit else locks],
+		["NICKEL", "READY" if int(active.get("modern_nickel", 0)) > 0 else "NONE"],
+		["OVATION", "×%d" % ovation]])
 
 
 func _accent(text: String) -> String:
@@ -462,6 +464,8 @@ func _render_card(active: Dictionary) -> void:
 	card_pips.set_count(done, goal if goal <= 6 else 0)  # long counts such as 25 dancers stay in the text
 	card_line.text = line
 	card_line.visible = line != ""
+	if detail == "" and not (song_live or rent_live) and int(active.get("modern_lock_lit", 0)) == 1 and MPF.game.players.size() > 3:
+		detail = "Lock is lit"  # four players leave no score-row slot for the locks
 	card_detail.text = detail
 	card_detail.visible = detail != ""
 	card_bar.visible = song_live
