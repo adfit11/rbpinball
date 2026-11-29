@@ -50,6 +50,13 @@ Every extra ball earned SHALL play an excited MC announcement, the jackpot sound
 - **WHEN** the ball enters the Kitchen with an extra ball lit
 - **THEN** the MC announces the extra ball and the "EXTRA BALL!" card shows
 
+### Requirement: Prompt the round's shot while its instructions are read
+When the player picks a record, Modern SHALL play one spoken shot prompt for that round while its instructions are on screen, e.g. "Shoot the kitchen!" for the Ladder or "You gotta hit that moving target!" for the Roving Shot. Every round SHALL have prompts from at least two characters plus the MC, and the same round SHALL NOT pick the same character's prompt twice in a row.
+
+#### Scenario: Ruth Brown's Ladder is picked
+- **WHEN** the player picks the Ladder round
+- **THEN** a character such as the cook calls for the Kitchen while the instructions are read
+
 ### Requirement: Applaud a completed artist round
 When the player reaches an artist round's goal, Modern SHALL play a big round of applause on the effects bus. A round that ends on time, a drain, or a tilt SHALL NOT play the applause.
 

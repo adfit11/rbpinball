@@ -61,13 +61,34 @@ class TestModernSongs(ModernTestCase):
         self.assertIsNotNone(songs.rule)
         self.assertFalse(jukebox.clock_waiting)
 
-    def test_songs_are_not_introduced_but_mode_instructions_play(self):
+    def test_songs_are_not_introduced_but_a_round_prompt_plays(self):
+        self.start_modern()
+        self.player.modern_nickel = 1
         voices = []
         self.machine.events.add_handler("modern_voice", lambda **kwargs: voices.append(kwargs))
-        self.start_slot(1)
-        pools = [v["pool"] for v in voices]
-        self.assertNotIn("mc_song_intro", pools)
-        self.assertIn("mc_mode_hurry_up", pools)
+        jukebox = self.machine.modes["modern_jukebox"]
+        jukebox.selector_open, jukebox.highlight = True, 0
+        jukebox._choose()  # the record is picked and its instructions go up
+        self.advance_time_and_run(.1)
+        self.assertTrue(voices[-1]["pool"] == "mc_mode_hurry_up" or voices[-1]["pool"].endswith("_prompt_hurry_up"))
+        self.advance_time_and_run(S.SONG_START_MS / 1000)
+        self.assertNotIn("mc_song_intro", [v["pool"] for v in voices])
+
+    def test_round_prompts_vary_between_characters(self):
+        from custom_code.modern.songs import SLOT_RULES
+        self.start_modern()
+        callouts = self.machine.modes["modern_callouts"]
+        for rule in SLOT_RULES.values():
+            prompts = [p for p in callouts.pools if p.endswith(f"_prompt_{rule.key}")]
+            self.assertGreaterEqual(len({p.split("_prompt_")[0] for p in prompts}), 2, rule.key)
+            heard = []
+            handler = self.machine.events.add_handler("modern_voice", lambda pool=None, **kwargs: heard.append(pool))
+            for _ in range(6):
+                self.post_event_with_params("modern_round_prompt", key=rule.key)
+                self.advance_time_and_run(.1)
+            self.machine.events.remove_handler_by_key(handler)
+            self.assertEqual(len(heard), 6)
+            self.assertTrue(all(a != b for a, b in zip(heard, heard[1:])), heard)
 
     def test_every_slot_starts_its_rule(self):
         self.start_modern()
@@ -288,10 +309,11 @@ class TestModernSongs(ModernTestCase):
         self.machine.events.add_handler("modern_callout", lambda pool=None, **kwargs: posted.append(pool))
         for slot, rule in SLOT_RULES.items():
             self.assertIn(f"mc_mode_{rule.key}", pools)
+            self.assertTrue(any(p.endswith(f"_prompt_{rule.key}") for p in pools))
             del posted[:]
             jukebox._start_song(jukebox.slots[slot - 1][1][0])
             self.advance_time_and_run(.2)
-            intro = ["mc_song_start", f"mc_mode_{rule.key}"] + ([rule.intro_pool] if rule.intro_pool else [])
+            intro = ["mc_song_start"] + ([rule.intro_pool] if rule.intro_pool else [])
             self.assertEqual([p for p in posted if p in intro], intro)
             self.assertTrue(all(p in pools for p in intro))
             jukebox.end_song()

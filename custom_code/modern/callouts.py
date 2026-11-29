@@ -49,6 +49,7 @@ class ModernCallouts(Mode):
         self.last_spoken = self.machine.clock.get_time()
         self.last_lock_hint = self.last_spoken
         self.add_mode_event_handler("modern_callout", self._callout)
+        self.add_mode_event_handler("modern_round_prompt", self._round_prompt)
         self.add_mode_event_handler("tilt_warning", self._callout, pool="mc_tilt_warning")
         self.add_mode_event_handler("tilt", self._callout, pool="mc_tilt")
         self.delay.reset(ms=settings.QUIP_CHECK_MS, name="quip", callback=self._quip)
@@ -68,6 +69,16 @@ class ModernCallouts(Mode):
         self.last_spoken = self.machine.clock.get_time()
         self.machine.events.post("modern_voice", pool=pool, file="res://" + line["path"],
                                  speaker=line["speaker"], text=line["text"], queue=queue)
+
+    def _round_prompt(self, key="", **kwargs):
+        """One shot prompt for the chosen round, from whichever character has something to say about it."""
+        pools = [p for p in self.pools if p == f"mc_mode_{key}" or p.endswith(f"_prompt_{key}")]
+        if not pools:
+            return
+        last = self.last.get(f"round_prompt_{key}")
+        pool = random.choice([p for p in pools if p != last] or pools)
+        self.last[f"round_prompt_{key}"] = pool
+        self._callout(pool, queue=True)
 
     def _quip(self):
         self.delay.reset(ms=settings.QUIP_CHECK_MS, name="quip", callback=self._quip)

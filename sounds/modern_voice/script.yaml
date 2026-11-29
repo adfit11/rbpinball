@@ -14,6 +14,11 @@ characters:
       nickel: ["Here's your nickel, sugar. Go play us something.", "One shiny nickel. Don't spend it all in one place.", "That's a nickel, baby. Jukebox is waiting."]
       special: ["Drinks on the house! You won a free game!", "Lord have mercy, a special! Free game, sugar!"]
       held: ["Sit a spell, sugar. What are you drinking?", "Pull up a stool, honey.", "Another round for my friend here!"]
+      prompt_build_and_collect: ["When that pot's good and fat, bring it to the bar, sugar!", "Cash that pot in at the bar, honey!"]
+      prompt_party_time: ["Everything's double tonight, sugar! Hit it all!", "Drinks are double and so are the points, honey!"]
+      prompt_order_up: ["Grab the plate from the kitchen and run it, honey!"]
+      prompt_request_night: ["Make the rounds, sugar! Bar, kitchen, booths, bandstand, coat check!"]
+      prompt_hurry_up: ["Quick, sugar, before that money runs dry!"]
   cook:
     name: Earl, the cook
     elevenlabs: {voice_id: x656q2sOK8JNNYaoV9Gr}
@@ -29,6 +34,9 @@ characters:
       order_up_coat_check: ["Order up! Take it to the coat check!", "Hot plate for the coat check girl! Hurry now!"]
       order_up_booths: ["Order up! Booths are waiting, get it over there!", "Hot plate for the booths! Don't let it get cold!"]
       held: ["Mind the grease, now!", "Fresh off the skillet!", "Something good cooking back here!"]
+      prompt_ladder: ["Shoot the kitchen! Again! Again!", "Keep sending 'em back to the kitchen, I'm cooking!", "Kitchen, kitchen, kitchen! Climb that ladder!"]
+      prompt_order_up: ["Shoot the kitchen and grab that plate!", "Pick it up at the kitchen window, and run!"]
+      prompt_request_night: ["Kitchen's taking requests! So is everybody else!"]
   bandleader:
     name: Cornelius, the bandleader
     elevenlabs: {voice_id: kWN4dhCPXvjPxe69Skt7}
@@ -37,6 +45,11 @@ characters:
       direction: ["Swing by the bandstand, cat!", "Bandstand, daddy-o! Give it a spin!", "Come dig the band, Jack!"]
       refusal: ["Hey, we're on a break, Jack. Try the coat check.", "Not the bandstand, cat. Go see the bar.", "We don't take requests, square. Ask around."]
       nickel: ["Here's a nickel, hepcat. Make it swing.", "Nickel from the hat. Go spin something hot.", "Dig it, a nickel. Go feed that jukebox."]
+      prompt_build_and_collect: ["Spin that bandstand, daddy-o! Fill up the pot!", "Keep that spinner whirling, cat!"]
+      prompt_jukebox_jackpot: ["Drop it in the craters, cat! The jukebox is paying!"]
+      prompt_dance_floor: ["Hit those bumpers! Get this floor moving!", "Bounce off those bumpers, cat, the band is swinging!"]
+      prompt_hit_me: ["Stop that wheel on the beat, cat, then hit it!"]
+      prompt_request_night: ["Take a request from every corner, Jack!"]
   coat_check:
     name: Hattie, the coat check girl
     elevenlabs: {voice_id: ndOnGsX7X00XHtwpkAtY}
@@ -45,6 +58,8 @@ characters:
       direction: ["Check your coat, darling!", "Coat check, honey! Over here!", "Don't forget your hat, sweetie!"]
       refusal: ["What are you doing here? I got no ticket for you.", "Not without a ticket, darling. Try the booths.", "Honey, I just hold coats. Go see the kitchen."]
       nickel: ["Found a nickel in your pocket, darling.", "Here's a nickel, sweetie. Go dance.", "A nickel for your trouble, honey."]
+      prompt_roving_shot: ["Catch that light, darling, it won't sit still!", "Freeze it with the green button, sweetie, then hit it!"]
+      prompt_request_night: ["Everybody's got a request, darling. Come see us all!"]
   doorman:
     name: Big Otis, the doorman
     elevenlabs: {voice_id: rgJliBY7mpixQWV3r0xY}
@@ -52,6 +67,9 @@ characters:
     pools:
       gate_crasher: ["Hey! Those weren't your guests! Gate crasher!", "Sneaking in the back? Gate crasher!"]
       ball_saved: ["I got you, friend! Back in you go!", "Not tonight! Back on the floor!"]
+      prompt_party_time: ["I'm watching the door. You go wild!", "Nothing gets past me tonight. Hit everything!"]
+      prompt_hurry_up: ["Move it, move it! That shot is closing up!"]
+      prompt_hit_me: ["Stop that wheel and hit whatever it shows you!"]
   hostess:
     name: Lena, the hostess
     elevenlabs: {voice_id: 3AXWxwilkcYcpKzvHm7z}
@@ -61,6 +79,9 @@ characters:
       refusal: ["Sorry, sugar, no reservation. Try the bar.", "This booth's taken, honey. Ask the coat check.", "Not tonight, darling. The kitchen's looking for you."]
       nickel: ["Found a nickel in the booth, sugar. It's yours.", "Here's a nickel, honey. Enjoy the show.", "A nickel with your table, darling."]
       booths_full: ["Every booth is full! On your feet, everybody!", "Standing room only! Give 'em a hand!", "We're packed to the rafters, darling!"]
+      prompt_roving_shot: ["That light's dancing around the room, sugar. Catch it!"]
+      prompt_order_up: ["Bring it to the lit table, darling, and make it snappy!"]
+      prompt_dance_floor: ["Everybody out of the booths and onto the dance floor! Hit those bumpers!"]
   mc:
     name: Smooth Sam, the MC
     elevenlabs: {voice_id: TTwUbm4TN6UnBN3HUYtX}
@@ -108,6 +129,14 @@ characters:
       rent_party: ["Rent party! Everybody in!", "It's a rent party, and the whole block is here!"]
       jackpot: ["Jackpot!", "Pay the rent!"]
       super_jackpot: ["Super jackpot! The rent is paid!", "Super jackpot! Landlord's smiling now!"]
+      prompt_hurry_up: ["Watch for the flash and fire fast!"]
+      prompt_ladder: ["Every trip to the kitchen is one rung higher!"]
+      prompt_roving_shot: ["You gotta hit that moving target!", "Tap green to freeze it, then let it have it!"]
+      prompt_jukebox_jackpot: ["Shoot the craters! Every one's a jackpot!", "Three jackpots and the house is yours!"]
+      prompt_request_night: ["Hit every spot in the house!"]
+      prompt_dance_floor: ["Twenty-five bumper hits! Let's go!"]
+      prompt_hit_me: ["Tap green to stop the dial, then shoot where it lands!"]
+      prompt_build_and_collect: ["Spin it up, then cash it in!"]
   regulars:
     name: The regulars
     # Lines alternate between the two regulars: odd lines the man, even lines the woman.
@@ -116,3 +145,13 @@ characters:
     pools:
       quips: ["Man, this joint is jumping tonight!", "Somebody play something with a beat!", "Ooh, I love this song!", "You gonna dance or just stand there?", "This place is hotter than July!", "Mind your manners, now.", "Somebody get that cat a drink!", "I'm gonna dance till my shoes fall off!"]
       cheers: ["Go on, now!", "Look at you go!", "Yeah, baby!", "That's what I'm talking about!"]
+      prompt_hurry_up: ["Hurry, hurry! It's draining away!", "Shoot the flashing light, quick!"]
+      prompt_ladder: ["Shoot the kitchen!", "Hit that kitchen again, baby!"]
+      prompt_build_and_collect: ["Spin it, spin it!", "Fill that pot up!"]
+      prompt_roving_shot: ["It's moving! Catch it!", "Over there! No, over there!"]
+      prompt_jukebox_jackpot: ["Feed that jukebox!", "Hit the craters, baby!"]
+      prompt_party_time: ["Shoot anything! It all pays double!", "Party time! Hit it all!"]
+      prompt_order_up: ["Kitchen first, then run that plate!", "Don't let the food get cold!"]
+      prompt_request_night: ["Go around the whole room!", "Everybody wants a turn!"]
+      prompt_dance_floor: ["Bang those bumpers!", "Pack that floor, baby!"]
+      prompt_hit_me: ["Stop the dial! Then hit it!", "Where's it gonna land?"]

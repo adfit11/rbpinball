@@ -514,7 +514,6 @@ class ModernSongs(Mode):
         rule = SLOT_RULES[slot]
         self.machine.events.post("modern_song_mode_started", slot=slot, title=rule.title, goal=rule.goal)
         self.machine.events.post("modern_callout", pool="mc_song_start", queue=True)
-        self.machine.events.post("modern_callout", pool=f"mc_mode_{rule.key}", queue=True)
         if rule.intro_pool:
             self.machine.events.post("modern_callout", pool=rule.intro_pool, queue=True)
 

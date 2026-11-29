@@ -131,6 +131,7 @@ class ModernJukebox(Mode):
         self.machine.events.post("modern_song_intro", slot=self.highlight + 1, artist=self.chosen.artist,
                                  song=self.chosen.title, title=rule.title, goal=rule.goal, how="|".join(rule.how),
                                  ms=settings.SONG_READ_MS)
+        self.machine.events.post("modern_round_prompt", key=rule.key)
         self.delay.reset(ms=settings.SONG_START_MS, name="song_start", callback=self._start_chosen)
         self.delay.reset(ms=settings.SONG_READ_MS, name="read", callback=self._read_done)
 
