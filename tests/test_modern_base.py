@@ -157,10 +157,22 @@ class TestModernNickels(ModernTestCase):
         self.start_modern()
         self.player.modern_nickel_step = 4
         self.player.modern_nickel_progress = 4
+        self.mock_event("modern_nickel_round")
+        pools = []
+        self.machine.events.add_handler("modern_voice", lambda pool, **kwargs: pools.append(pool))
         start = self.player.score
         self.hit_location(self.player.modern_nickel_target)
         self.assertEqual(self.player.modern_nickel_step, 0)
         self.assertEqual(self.player.modern_nickel_cycle, 1)
+        self.assertEventCalledWith("modern_nickel_round", multiplier=2)
+        lamps = director(self.machine)
+        for _, light, _ in settings.LOCATIONS.values():
+            self.assertEqual(lamps.state(light), FLASH)
+        self.advance_time_and_run(6)
+        for _, light, _ in settings.LOCATIONS.values():
+            self.assertEqual(lamps.state(light), OFF)  # the player holds the nickel, so nothing is directed
+        self.assertIn("mc_nickel_round", pools)
+        self.assertLess(pools.index(next(p for p in pools if p.endswith("_nickel"))), pools.index("mc_nickel_round"))
         self.assertGreaterEqual(self.player.score - start, settings.SCORE_NICKEL)
         self.player.modern_nickel = 0
         self.post_event("modern_nickel_spent", .1)
