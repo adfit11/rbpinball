@@ -7,7 +7,9 @@ from pathlib import Path
 
 from mpf.tests.MpfGameTestCase import MpfGameTestCase
 
-from custom_code.classic_callouts import ROOT, load_script
+from ruamel.yaml import YAML
+
+from custom_code.classic_callouts import ROOT, SELECTION_SCRIPT, load_script
 
 
 class TestClassicVoiceScript(unittest.TestCase):
@@ -18,8 +20,30 @@ class TestClassicVoiceScript(unittest.TestCase):
             self.assertTrue(pool in code or pool.rstrip("0123456789x") in code, pool)
             for line in lines:
                 self.assertTrue(os.path.exists(os.path.join(ROOT, line["path"])), line["path"])
-        for pool in ["bonus_x2", "bonus_x5", "lava_2x", "lava_4x", "player_4", "lock_1", "lock_2"]:
+        for pool in ["encore_x2", "encore_x5", "volume_2x", "volume_4x", "player_4", "lock_1", "lock_2"]:
             self.assertIn(pool, pools)
+
+    def test_selection_lines_have_audio_and_three_per_game(self):
+        _, pools = load_script(script=SELECTION_SCRIPT)
+        self.assertEqual({game: len(lines) for game, lines in pools.items()}, {"classic": 3, "modern": 3})
+        for lines in pools.values():
+            self.assertEqual(len({line["speaker"] for line in lines}), 3)
+            for line in lines:
+                self.assertTrue(os.path.exists(os.path.join(ROOT, line["path"])), line["path"])
+
+    def test_every_speaker_is_in_the_modern_cast(self):
+        data, pools = load_script()
+        cast = YAML(typ="safe").load(Path(ROOT, data["characters"]).read_text())["characters"]
+        speakers = {line["speaker"] for lines in pools.values() for line in lines}
+        self.assertLessEqual(speakers, set(cast))
+        self.assertGreaterEqual(len(speakers), 7)
+
+    def test_lines_use_the_club_names_not_the_volcano(self):
+        _, pools = load_script()
+        for lines in pools.values():
+            for line in lines:
+                self.assertNotRegex(line["text"].lower(), r"volcano|lava|crater|mountain|erupt|seismic|saucer|fire pit",
+                                    line["sound"])
 
 
 class TestClassicCallouts(MpfGameTestCase):
@@ -74,7 +98,7 @@ class TestClassicCallouts(MpfGameTestCase):
         self.start_classic()
         targets = self.machine.modes["classic_targets"]
         self.spoken.clear()
-        for expected in ["bonus_x2", "bonus_x3", "bonus_x4", "bonus_x5", "ball_save_lit"]:
+        for expected in ["encore_x2", "encore_x3", "encore_x4", "encore_x5", "bouncer_lit"]:
             targets._drop_hit("top_bank", targets.drop_index)
             self.advance_time_and_run(.1)
             self.assertEqual(self.spoken[-1], expected)
@@ -86,21 +110,28 @@ class TestClassicCallouts(MpfGameTestCase):
         self.advance_time_and_run(1)
         self.post_event("drop_target_bank_right_bank_down")
         self.advance_time_and_run(1)
-        self.assertEqual(self.spoken, ["bank_complete", "extra_ball_lit"])
+        self.assertEqual(self.spoken, ["top_bank_down", "extra_ball_lit"])
         self.assertEqual(self.machine.game.player.classic_extra_ball_ready, 1)
 
-    def test_craters_call_lava_and_seismic(self):
+    def test_right_bank_fills_the_booths(self):
+        self.start_classic()
+        self.spoken.clear()
+        self.post_event("drop_target_bank_right_bank_down")
+        self.advance_time_and_run(1)
+        self.assertEqual(self.spoken, ["booths_full"])
+
+    def test_buttons_call_volume_and_bar_tab(self):
         self.start_classic()
         targets = self.machine.modes["classic_targets"]
         self.spoken.clear()
         for _ in range(5):
             targets._crater_hit(4)
             self.advance_time_and_run(.1)
-        self.assertEqual(self.spoken, ["lava_4x", "seismic_lit"])
+        self.assertEqual(self.spoken, ["volume_4x", "bar_tab_lit"])
         self.advance_time_and_run(8)
-        self.assertEqual(self.spoken[-1], "lava_cooled")
+        self.assertEqual(self.spoken[-1], "volume_down")
 
-    def test_seismic_collect_and_quiet_saucer(self):
+    def test_bar_tab_collect_and_quiet_bar(self):
         self.start_classic()
         player = self.machine.game.player
         self.spoken.clear()
@@ -108,10 +139,10 @@ class TestClassicCallouts(MpfGameTestCase):
         self.assertEqual(self.spoken, [])
         self.advance_time_and_run(10)
         self.post_event("ball_hold_classic_saucer_held_ball")
-        self.assertEqual(self.spoken, ["saucer"])
+        self.assertEqual(self.spoken, ["bar"])
         player.classic_bonus_units = 19
         self.post_event("ball_hold_classic_saucer_held_ball")
-        self.assertEqual(self.spoken[-1], "seismic_collect")
+        self.assertEqual(self.spoken[-1], "bar_tab_collect")
 
     def test_firepit_extra_ball_says_extra_ball_only(self):
         self.start_classic()
@@ -140,7 +171,7 @@ class TestClassicCallouts(MpfGameTestCase):
         self.machine.game.player.classic_ball_save_ready = 1
         self.hit_and_release_switch("s_outlane_left_6")
         self.advance_time_and_run(.1)
-        self.assertEqual(self.spoken, ["gate_open", "gate_save", "ball_saved"])
+        self.assertEqual(self.spoken, ["side_door_open", "side_door_save", "bouncer_save"])
         self.assertEqual(self.machine.game.player.classic_ball_save_ready, 0)
 
     def test_tilt(self):
@@ -157,13 +188,13 @@ class TestClassicCallouts(MpfGameTestCase):
         with mock.patch.dict(self.machine.options, {"bcp": True}), \
                 mock.patch.object(self.machine.bcp, "transport") as transport, \
                 mock.patch.object(self.machine.bcp, "interface") as interface:
-            self.machine.modes["classic_callouts"].say("multiball")
+            self.machine.modes["classic_callouts"].say("jam_session")
         transport.get_named_client.assert_called_once_with("local_display")
         trigger = interface.bcp_trigger_client
         trigger.assert_called_once()
         self.assertEqual(trigger.call_args.kwargs["name"], "sounds_play")
         (sound, settings), = trigger.call_args.kwargs["settings"].items()
-        self.assertRegex(sound, r"^classic_multiball_0\d$")
+        self.assertRegex(sound, r"^classic_jam_session_0\d$")
         self.assertEqual(settings["bus"], "voice")
         self.assertEqual(settings["ducking"]["bus"], "music")
         self.assertEqual(settings["max_queue_time"], 4)

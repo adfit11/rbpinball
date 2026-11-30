@@ -234,8 +234,8 @@ class RovingShot(SongRule):
 
 class JukeboxJackpot(SongRule):
     key = "jukebox_jackpot"
-    title, goal, ends_on_complete = "JUKEBOX JACKPOT", "Every crater is a jackpot!", True
-    how = ('Every crater pays a jackpot', 'Each jackpot grows; three complete the song')
+    title, goal, ends_on_complete = "JUKEBOX JACKPOT", "Every button is a jackpot!", True
+    how = ('Every jukebox button pays a jackpot', 'Each jackpot grows; three complete the song')
     round_ms = S.JACKPOT_ROUND_MS
 
     def start(self):
@@ -256,13 +256,13 @@ class JukeboxJackpot(SongRule):
         self.pay(value, "jukebox_jackpot")
         self.jackpots += 1
         self.machine.events.post("modern_song_jackpot", crater=crater, value=value, count=self.jackpots)
-        self.shot("JACKPOT!", f"{value:,}  •  Crater {crater}", "mc_song_jackpot")
+        self.shot("JACKPOT!", f"{value:,}  •  Button {crater}", "mc_song_jackpot")
         if self.jackpots >= S.JACKPOTS_TO_COMPLETE:
             self.complete()
 
     def status(self):
         values = "  ".join(f"{n}: {self.value(n) // 1000}K" for n in range(1, len(S.JACKPOT_VALUES) + 1))
-        return f"CRATER {values}"
+        return f"BUTTON {values}"
 
     def progress(self):
         return self.jackpots, S.JACKPOTS_TO_COMPLETE

@@ -71,7 +71,7 @@ class ModernRentParty(Mode):
         player.modern_lock_lit = 1
         award(self.machine, S.SCORE_LOCK_LIT, "lock_lit")
         self.machine.events.post("modern_lock_lit")
-        self.machine.events.post("modern_overlay", title="THE BACK ROOM IS OPEN", subtitle="LOCK IS LIT. Shoot a lit crater!",
+        self.machine.events.post("modern_overlay", title="THE BACK ROOM IS OPEN", subtitle="LOCK IS LIT. Hit a lit button!",
                                  ms=2200)
         self.machine.events.post("modern_callout", pool="mc_lock_lit")
 
@@ -122,7 +122,7 @@ class ModernRentParty(Mode):
                                      subtitle=f"Player {self.player.number} crashed the party!", ms=2500, style="red")
             self.machine.events.post("modern_callout", pool="doorman_gate_crasher")
         self.machine.events.post("modern_rent_party_started", gate_crasher=crasher, jackpot=self.jackpot_value())
-        self.machine.events.post("modern_overlay", title="RENT PARTY!", subtitle="Every lit crater is a jackpot",
+        self.machine.events.post("modern_overlay", title="RENT PARTY!", subtitle="Every lit button is a jackpot",
                                  ms=3000, style="gold")
         self.machine.events.post("modern_callout", pool="mc_rent_party")
 

@@ -1,151 +1,179 @@
-# Classic (Volcano) announcer script. One voice reads every line: a 1940s
-# master of ceremonies calling the volcano game from the edge of the stage.
-# Files are sounds/classic_voice/classic_<pool>_<nn>.mp3; replace any of them
-# with a recording of the same name. Never imitate real performers.
-# Voice: the Modern MC's ElevenLabs voice (prompt in
-# tools/modern/elevenlabs_voice_prompts.md, "Smooth Sam"); swap the ID to recast.
-elevenlabs_model: eleven_v4
-elevenlabs: {voice_id: TTwUbm4TN6UnBN3HUYtX}
-voice: {model: en_US-john-medium, length_scale: 1.05}
-name: Announcer
+# Classic announcer script: the Volcano rules, called by the juke joint's staff and patrons.
+# The table is the club: the saucer is the Bar, the fire pit the Kitchen, the spinner the Bandstand,
+# the spot target the Coat Check, the right bank the Booths, the craters the jukebox's buttons,
+# the subway the Back Room and the right-outlane gate the Side Door.
+# Each pool has a `speaker` from the Modern cast (voices are read from sounds/modern_voice/script.yaml);
+# a line may name its own speaker as {speaker: ..., text: ...}. The regulars alternate man and woman
+# line by line. Files are sounds/classic_voice/classic_<pool>_<nn>.mp3; replace any of them with a
+# recording of the same name. Never imitate real performers.
+characters: sounds/modern_voice/script.yaml
 pools:
   game_start:
-    - "Ladies and gentlemen, step right up to the volcano!"
-    - "Three balls, one mountain. Let's make it rumble!"
-    - "Welcome to the volcano, folks. Mind the lava!"
+    speaker: mc
+    lines:
+      - "Ladies and gentlemen, welcome to the juke joint! Three balls, so make 'em count!"
+      - "The doors are open and the band is hot! Step on up!"
+      - "Good evening, folks! Shoot the jukebox and light up the joint!"
   ball_start:
-    - "Here comes the next ball. Light that mountain up!"
-    - "Back to the volcano, and keep it hot!"
-    - "Next ball, folks. Let's hear it rumble!"
+    speaker: mc
+    lines:
+      - "Next ball, folks! The band's still playing!"
+      - "Back on the floor! Shoot the jukebox, hit a lit button!"
+      - "Here comes another one. Keep this joint jumping!"
   last_ball:
-    - "Last ball, folks! Make it count!"
-    - "This is it, the final ball. Bring that mountain down!"
-    - "Last ball on the volcano. No holding back now!"
+    speaker: mc
+    lines:
+      - "Last ball, folks! Make it count!"
+      - "This is the final set! Give it everything you got!"
+      - "Last ball before last call! No holding back now!"
   shoot_again:
-    - "Shoot again! Same player, one more time!"
-    - "Shoot again! The volcano gives you another!"
-    - "Same player shoots again. Go get 'em!"
+    speaker: mc
+    lines:
+      - "Shoot again! Same cat, one more time!"
+      - "One more for the road! Shoot again!"
+      - "Same player shoots again. Go get 'em!"
   player_1:
-    - "Player one, step up to the mountain!"
-    - "Player one, you're up!"
+    speaker: mc
+    lines: ["Player one, you're on!", "Player one, take the floor!"]
   player_2:
-    - "Player two, step up to the mountain!"
-    - "Player two, you're up!"
+    speaker: mc
+    lines: ["Player two, you're on!", "Player two, take the floor!"]
   player_3:
-    - "Player three, step up to the mountain!"
-    - "Player three, you're up!"
+    speaker: mc
+    lines: ["Player three, you're on!", "Player three, take the floor!"]
   player_4:
-    - "Player four, step up to the mountain!"
-    - "Player four, you're up!"
-  bonus_x2:
-    - "Double bonus!"
-    - "Bonus times two, and the saver's lit!"
-  bonus_x3:
-    - "Triple bonus!"
-    - "Bonus times three! Keep it coming!"
-  bonus_x4:
-    - "Four times bonus!"
-    - "Bonus times four! Now you're cooking!"
-  bonus_x5:
-    - "Five times bonus! That's the top of the mountain!"
-    - "Bonus times five! It doesn't get any hotter!"
-  ball_save_lit:
-    - "Ball saver's lit!"
-    - "Saver's lit. The left lane's covered!"
-  bank_complete:
-    - "Down they go! The spot target lights the gate!"
-    - "Clean sweep! Hit the spot target for the gate!"
-    - "That wall's down! Now light that gate!"
+    speaker: mc
+    lines: ["Player four, you're on!", "Player four, take the floor!"]
+  encore_x2:
+    speaker: mc
+    lines: ["Encore! Double bonus!", "Encore! Bonus times two, and the Bouncer's at the door!"]
+  encore_x3:
+    speaker: mc
+    lines: ["Encore! Triple bonus!", "They want more! Bonus times three!"]
+  encore_x4:
+    speaker: mc
+    lines: ["Another encore! Four times bonus!", "Bonus times four! The crowd won't let you leave!"]
+  encore_x5:
+    speaker: mc
+    lines: ["Curtain call! Five times bonus!", "Bonus times five! That's a standing ovation!"]
+  bouncer_lit:
+    speaker: doorman
+    lines: ["The Bouncer's at the door. Left lane's covered.", "I got the left lane, friend. Go on and play."]
+  top_bank_down:
+    speaker: mc
+    lines:
+      - "Top bank's down! See the Coat Check for the Side Door!"
+      - "Clean sweep! Now hit the Coat Check!"
+  booths_full:
+    speaker: hostess
+    lines:
+      - "Every booth is full! Now visit the Coat Check, darling."
+      - "Oh my, a full house! Hattie's got the Side Door, sugar."
   extra_ball_lit:
-    - "Both banks down! Extra ball is lit at the fire pit!"
-    - "Fire pit's lit for an extra ball!"
-    - "Extra ball is lit! Find that fire pit!"
-  gate_open:
-    - "The gate is open!"
-    - "Gate's open! The right lane's covered!"
-    - "There goes the gate! You're safe on the right!"
-  gate_save:
-    - "The gate saves you!"
-    - "Right through the gate and back in play!"
-  ball_saved:
-    - "Saved! Back you go!"
-    - "Not so fast! The saver kicks it back!"
-    - "The ball saver's got you!"
-  lava_2x:
-    - "Lava's flowing! Double scoring!"
-    - "Double scoring! The mountain's warming up!"
-  lava_3x:
-    - "Triple scoring! The spinner's lit!"
-    - "The lava's rising! Triple scoring!"
-  lava_4x:
-    - "Four times scoring! She's about to blow!"
-    - "Right to the top! Four times scoring!"
-  lava_cooled:
-    - "The lava's cooling off."
-    - "Mountain's quiet again. Get back up there!"
-  seismic_lit:
-    - "Seismic bonus is lit! Shoot the saucer!"
-    - "The ground is shaking! Seismic bonus at the saucer!"
-    - "Bonus is maxed! Collect it in the saucer!"
-  seismic_collect:
-    - "Earthquake! Collect that seismic bonus!"
-    - "Feel that rumble! Seismic bonus!"
-    - "The whole mountain's shaking! Bonus collected!"
-  saucer:
-    - "Into the saucer!"
-    - "Saucer shot!"
-    - "Right in the saucer, folks!"
-  fire_pit:
-    - "Into the fire pit!"
-    - "Fire pit! Hot, hot, hot!"
-    - "Straight down into the fire!"
+    speaker: cook
+    lines:
+      - "Both banks down! Extra ball's cooking in the Kitchen!"
+      - "Kitchen's lit for an extra ball! Come and get it!"
+      - "Order's ready! Extra ball in the Kitchen!"
+  side_door_open:
+    speaker: coat_check
+    lines:
+      - "Coat's checked! The Side Door's open, darling!"
+      - "I propped the Side Door open for you, sweetie!"
+      - "Side Door's open, honey! The right lane's covered!"
+  side_door_save:
+    speaker: doorman
+    lines: ["Out the Side Door and right back in, friend!", "Not that way! Back in through the Side Door!"]
+  bouncer_save:
+    speaker: doorman
+    lines: ["I got you, friend! Back in you go!", "Not tonight! Back on the floor!", "The Bouncer says you stay!"]
+  volume_2x:
+    speaker: bandleader
+    lines: ["Turn it up! Double scoring!", "Louder, cats! Double scoring!"]
+  volume_3x:
+    speaker: bandleader
+    lines: ["Triple scoring! Spin the Bandstand!", "Turn it up again! Triple scoring!"]
+  volume_4x:
+    speaker: bandleader
+    lines: ["All the way up! Four times scoring!", "Crank it to the top, Jack! Four times scoring!"]
+  volume_down:
+    speaker: bandleader
+    lines: ["Turning it down, cats.", "The band's cooling off. Turn it back up!"]
+  bar_tab_lit:
+    speaker: bartender
+    lines:
+      - "Your tab's full, sugar! Settle up at the Bar!"
+      - "Honey, that tab is maxed! Come see me at the Bar!"
+      - "Bar tab's ready! Step on up, baby!"
+  bar_tab_collect:
+    speaker: bartender
+    lines:
+      - "Paid in full! Here's your bar tab, honey!"
+      - "Settle up, sugar! That tab pays out!"
+      - "Lord have mercy, look at that tab!"
+  bar:
+    speaker: bartender
+    lines: ["Pull up a stool, sugar.", "What are you drinking, honey?", "Sit a spell, baby."]
+  kitchen:
+    speaker: cook
+    lines: ["Hey! Get out of my kitchen!", "Watch the griddle!", "Hands off the chicken!"]
   extra_ball:
-    - "Extra ball!"
-    - "Extra ball! The volcano gives you another!"
-    - "Hold everything! Extra ball!"
+    speaker: cook
+    lines: ["Order up! One extra ball!", "Extra ball, hot off the stove!", "Here you go! Extra ball, now get!"]
   lock_lit:
-    - "The subway's open! Lock is lit!"
-    - "Lock is lit! Send one down below!"
+    speaker: mc
+    lines:
+      - "The Back Room's open! Shoot the jukebox, hit a lit button!"
+      - "Lock is lit! Send one to the Back Room!"
   lock_1:
-    - "Ball one, locked!"
-    - "One down in the subway!"
+    speaker: mc
+    lines: ["Ball one's in the Back Room!", "One in the Back Room!"]
   lock_2:
-    - "Ball two, locked! One more for multiball!"
-    - "Two locked! Light that last one!"
-  multiball:
-    - "Eruption! Three-ball multiball!"
-    - "Here she blows! Multiball!"
-    - "The volcano's erupting! Multiball!"
-  multiball_over:
-    - "The eruption's over. Back to one ball."
-    - "Multiball's done. Keep that mountain hot!"
+    speaker: mc
+    lines: ["Two in the Back Room! One more for the jam session!", "Ball two, locked! One more and we jam!"]
+  jam_session:
+    speaker: mc
+    lines:
+      - "Jam session! Three balls on the floor!"
+      - "Open the Back Room! It's a jam session!"
+      - {speaker: bandleader, text: "Everybody take a solo! Jam session!"}
+  jam_session_over:
+    speaker: bandleader
+    lines: ["That's the end of the jam, cats. Back to one ball.", "Jam's over. Keep it swinging!"]
   drain:
-    - "Down the drain. Let's count that bonus!"
-    - "Oh, that one got away. Count it up!"
-    - "Ball's gone. Let's see that bonus!"
-    - "Into the lava. Bonus time!"
+    speaker: mc
+    lines:
+      - "Last call! Let's count that bonus!"
+      - "Oh, that one got away. Count it up!"
+      - "That's the set! Let's see that bonus!"
   game_over:
-    - "That's the game, folks! Thanks for climbing the mountain!"
-    - "Game over! The volcano sleeps tonight."
-    - "And that's the show! Come back and make it rumble again!"
+    speaker: mc
+    lines:
+      - "Closing time, folks! Thanks for coming out tonight!"
+      - "That's closing time! Come back and see us!"
+      - "And that's the show! Goodnight, everybody!"
   high_score:
-    - "A new high score! Sign your name on the mountain!"
-    - "Hall of fame! Put your initials up there!"
-    - "That's a high score, folks! Let's have your initials!"
+    speaker: mc
+    lines:
+      - "A new high score! Put your name on the marquee!"
+      - "Hall of fame! Let's have those initials!"
+      - "That's a high score, folks! Sign your name!"
   tilt_warning:
-    - "Easy now! Don't shake the mountain!"
-    - "Careful! That's a warning!"
-    - "Whoa there! Hands gentle!"
+    speaker: doorman
+    lines: ["Easy now. Hands off the furniture.", "That's a warning, friend.", "Whoa there! Gentle with it!"]
   tilt:
-    - "Tilt! You shook the whole mountain!"
-    - "Tilt! That's the end of that ball."
-    - "Tilt! The volcano doesn't like to be pushed!"
+    speaker: doorman
+    lines: ["That's it! Out you go!", "Tilt! I'm showing you the door!", "Tilt! That's the end of that ball."]
   quips:
-    - "Keep that ball moving, folks!"
-    - "Watch out for the lava!"
-    - "You can feel the heat from here!"
-    - "This mountain's got a temper tonight!"
-    - "Light those craters and let her rumble!"
-    - "Steady hands at the flippers!"
-    - "The crowd's on its feet!"
-    - "That volcano is rumbling. Can you hear it?"
+    speaker: regulars
+    lines:
+      - "Man, this joint is jumping tonight!"
+      - "Ooh, shoot the jukebox, I wanna hear something!"
+      - "Somebody get that cat a drink!"
+      - "You gonna dance or just play pinball?"
+      - "Look at you go!"
+      - "Turn that band up, I can't hear myself think!"
+      - "Keep it moving, now!"
+      - "Hit a lit button, baby! Play my song!"
+      - {speaker: bartender, text: "Keep it coming, sugar. This round's on you."}
+      - {speaker: bandleader, text: "Dig that rhythm, Jack!"}

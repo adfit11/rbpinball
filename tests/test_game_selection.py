@@ -391,3 +391,19 @@ class TestGameSelection(MpfGameTestCase):
         self.assertEqual(gate.current_brightness, 0)
         self.assertEqual(player.classic_gate_open, 0)
         self.assertEqual(player.classic_ball_save_ready, 0)
+
+    def test_start_acknowledges_the_chosen_game_in_character(self):
+        heard = []
+        self.machine.events.add_handler("selection_voice", lambda game, text, **kwargs: heard.append((game, text)))
+        self.choose_game_and_count("classic", 1)
+        self.advance_time_and_run(.1)
+        self.assertEqual(heard[-1][0], "classic")
+        self.machine.variables.set_machine_var("selection_stage", "game")
+        self.choose_game_and_count("modern", 1)
+        self.advance_time_and_run(.1)
+        self.assertEqual(heard[-1][0], "modern")
+        self.assertEqual(len(heard), 2)
+        # Start on the player count starts the game without a second acknowledgement.
+        self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(.1)
+        self.assertEqual(len(heard), 2)

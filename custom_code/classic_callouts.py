@@ -1,4 +1,4 @@
-"""Classic announcer: one voice calls the volcano's big moments over the house band."""
+"""Classic callouts: the juke joint's staff and patrons call the Volcano rules over the house band."""
 
 import os
 import random
@@ -8,13 +8,14 @@ from mpf.core.mode import Mode
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 SCRIPT = os.path.join("sounds", "classic_voice", "script.yaml")
+SELECTION_SCRIPT = os.path.join("sounds", "selection_voice", "script.yaml")
 # A line that waits longer than this behind another one is dropped.
 MAX_QUEUE_SECS = 4
 # Ball, player and end-of-game lines follow the drain line, so they may wait longer.
 SEQUENCE_POOLS = {"ball_start", "last_ball", "shoot_again", "player_1", "player_2", "player_3", "player_4",
                   "game_over", "high_score"}
 SEQUENCE_QUEUE_SECS = 15
-# Routine shots (saucer, fire pit) only speak when the announcer has been quiet this long.
+# Routine shots (Bar, Kitchen) only speak when the announcer has been quiet this long.
 ROUTINE_GAP_SECS = 6
 QUIP_CHECK_MS = 15000
 QUIP_GAP_SECS = 40
@@ -22,16 +23,34 @@ QUIP_CHANCE = 0.35
 DUCKING = {"bus": "music", "attenuation": 0.5, "attack": 0.1, "release": 0.4, "release_point": 0.2}
 
 
-def load_script(root=ROOT):
-    with open(os.path.join(root, SCRIPT), encoding="utf-8") as handle:
+def load_script(root=ROOT, script=SCRIPT):
+    folder = os.path.basename(os.path.dirname(script))
+    prefix = folder.removesuffix("_voice")
+    with open(os.path.join(root, script), encoding="utf-8") as handle:
         data = YAML(typ="safe").load(handle)
     pools = {}
-    for pool, lines in data["pools"].items():
-        for number, text in enumerate(lines, 1):
-            name = f"classic_{pool}_{number:02d}"
+    for pool, entry in data["pools"].items():
+        for number, line in enumerate(entry["lines"], 1):
+            line = line if isinstance(line, dict) else {"text": line}
+            name = f"{prefix}_{pool}_{number:02d}"
             pools.setdefault(pool, []).append(
-                {"sound": name, "text": text, "path": f"sounds/classic_voice/{name}.mp3"})
+                {"sound": name, "text": line["text"], "speaker": line.get("speaker", entry["speaker"]),
+                 "path": f"sounds/{folder}/{name}.mp3"})
     return data, pools
+
+
+def pick(lines, last=None):
+    return random.choice([line for line in lines if line is not last] or lines)
+
+
+def play_line(mode, line, wait=MAX_QUEUE_SECS, calling_context="classic_voice"):
+    """Queue a line on GMC's voice bus, ducking the music, with the same BCP trigger a sound_player sends."""
+    machine = mode.machine
+    client = machine.bcp.transport.get_named_client("local_display") if machine.options.get("bcp") else None
+    if client:
+        machine.bcp.interface.bcp_trigger_client(
+            client, name="sounds_play", context=mode.name, calling_context=calling_context, priority=mode.priority,
+            settings={line["sound"]: {"action": "play", "bus": "voice", "max_queue_time": wait, "ducking": DUCKING}})
 
 
 class ClassicCallouts(Mode):
@@ -54,7 +73,7 @@ class ClassicCallouts(Mode):
             "classic_open_gate": self._gate_open,
             "s_outlane_right_5_active": self._right_outlane,
             "s_outlane_left_6_active": self._left_outlane,
-            "player_classic_playfield_multiplier": self._lava,
+            "player_classic_playfield_multiplier": self._volume,
             "player_classic_bonus_units": self._bonus_units,
             "ball_hold_classic_saucer_held_ball": self._saucer,
             "ball_hold_classic_firepit_held_ball": self._firepit,
@@ -62,7 +81,7 @@ class ClassicCallouts(Mode):
             "extra_ball_classic_outlane_extra_awarded": self._say_pool("extra_ball"),
             "classic_lock_qualified": self._lock_qualified,
             "multiball_lock_classic_subway_lock_locked_ball": self._locked,
-            "multiball_classic_subway_started": self._say_pool("multiball"),
+            "multiball_classic_subway_started": self._say_pool("jam_session"),
             "multiball_classic_subway_ended": self._multiball_ended,
         }
         # Above the Classic feature modes, so lines read state before they change it.
@@ -81,18 +100,12 @@ class ClassicCallouts(Mode):
         now = self.machine.clock.get_time()
         if routine and now - self.last_spoken < ROUTINE_GAP_SECS:
             return
-        line = random.choice([l for l in lines if l is not self.last.get(pool)] or lines)
+        line = pick(lines, self.last.get(pool))
         self.last[pool] = line
         self.last_spoken = now
-        self.machine.events.post("classic_voice", pool=pool, file="res://" + line["path"], text=line["text"])
-        wait = SEQUENCE_QUEUE_SECS if pool in SEQUENCE_POOLS else MAX_QUEUE_SECS
-        client = self.machine.bcp.transport.get_named_client("local_display") if self.machine.options.get("bcp") else None
-        if client:
-            # The same BCP trigger a sound_player entry sends, so GMC queues it on the voice bus.
-            self.machine.bcp.interface.bcp_trigger_client(
-                client, name="sounds_play", context=self.name, calling_context="classic_voice", priority=self.priority,
-                settings={line["sound"]: {"action": "play", "bus": "voice", "max_queue_time": wait,
-                                          "ducking": DUCKING}})
+        self.machine.events.post("classic_voice", pool=pool, speaker=line["speaker"], file="res://" + line["path"],
+                                 text=line["text"])
+        play_line(self, line, SEQUENCE_QUEUE_SECS if pool in SEQUENCE_POOLS else MAX_QUEUE_SECS)
 
     def _say_pool(self, pool):
         def handler(**kwargs):
@@ -134,45 +147,48 @@ class ClassicCallouts(Mode):
     def _lit_drop(self, **kwargs):
         # Once the bonus multiplier is maxed, a lit drop only re-arms the saver.
         raised, self.bonus_raised = self.bonus_raised, False
-        self.say(f"bonus_x{self.machine.game.player.classic_bonus_multiplier}" if raised else "ball_save_lit")
+        self.say(f"encore_x{self.machine.game.player.classic_bonus_multiplier}" if raised else "bouncer_lit")
 
     def _bank_down(self, bank, **kwargs):
         # Runs before classic_targets records this bank, so a different stored bank means both are down.
         completed = self.machine.game.player.classic_completed_bank
-        self.say("extra_ball_lit" if completed and completed != bank else "bank_complete")
+        if completed and completed != bank:
+            self.say("extra_ball_lit")
+        else:
+            self.say("booths_full" if bank == "right_bank" else "top_bank_down")
 
     def _gate_open(self, **kwargs):
-        self.say("gate_open")
+        self.say("side_door_open")
 
     def _right_outlane(self, **kwargs):
         if self.in_play and self.machine.game.player.classic_gate_open:
-            self.say("gate_save")
+            self.say("side_door_save")
 
     def _left_outlane(self, **kwargs):
         if self.in_play and self.machine.game.player.classic_ball_save_ready:
-            self.say("ball_saved")
+            self.say("bouncer_save")
 
-    def _lava(self, value, prev_value=1, **kwargs):
+    def _volume(self, value, prev_value=1, **kwargs):
         if not self.in_play:
             return
         if value > 1 and value != prev_value:
-            self.say(f"lava_{value}x")
+            self.say(f"volume_{value}x")
         elif value == 1 and prev_value > 1:
-            self.say("lava_cooled", routine=True)
+            self.say("volume_down", routine=True)
 
     def _bonus_units(self, value, prev_value=0, **kwargs):
         if self.in_play and value == 19 and prev_value < 19:
-            self.say("seismic_lit")
+            self.say("bar_tab_lit")
 
     def _saucer(self, **kwargs):
         if self.machine.game.player.classic_bonus_units == 19:
-            self.say("seismic_collect")
+            self.say("bar_tab_collect")
         else:
-            self.say("saucer", routine=True)
+            self.say("bar", routine=True)
 
     def _firepit(self, **kwargs):
         if not (self.machine.game.player.classic_extra_ball_ready or self.machine.game.player.classic_outlane_extra_ready):
-            self.say("fire_pit", routine=True)
+            self.say("kitchen", routine=True)
 
     def _lock_qualified(self, **kwargs):
         lock = self.machine.multiball_locks["classic_subway_lock"]
@@ -185,7 +201,7 @@ class ClassicCallouts(Mode):
 
     def _multiball_ended(self, **kwargs):
         if self.in_play:
-            self.say("multiball_over")
+            self.say("jam_session_over")
 
     def _quip(self):
         self.delay.reset(ms=QUIP_CHECK_MS, name="quip", callback=self._quip)

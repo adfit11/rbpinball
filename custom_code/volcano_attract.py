@@ -2,6 +2,7 @@
 
 from mpf.modes.attract.code.attract import Attract
 
+from custom_code.classic_callouts import SELECTION_SCRIPT, load_script, pick, play_line
 from custom_code.subway_ejector import InterlockedSubwayEjector
 from custom_code.subway_startup import SubwayStartupClear
 
@@ -125,10 +126,19 @@ class VolcanoAttract(Attract):
         if variables.get_machine_var("selection_stage") == "game":
             variables.set_machine_var("selection_players", 1)
             variables.set_machine_var("selection_stage", "players")
+            self._acknowledge_game(variables.get_machine_var("selection_game"))
             return
 
         self.start_pending = True
         self._start_when_subway_ready()
+
+    def _acknowledge_game(self, game):
+        if not hasattr(self, "_selection_lines"):
+            self._selection_lines, self._last_selection = load_script(script=SELECTION_SCRIPT)[1], {}
+        line = pick(self._selection_lines[game], self._last_selection.get(game))
+        self._last_selection[game] = line
+        self.machine.events.post("selection_voice", game=game, text=line["text"])
+        play_line(self, line, calling_context="selection_voice")
 
     def _start_when_subway_ready(self):
         if not self.active or not self.start_pending:

@@ -22,7 +22,7 @@ def current_task(machine):
     modes = machine.modes
     party = modes["modern_rent_party"]
     if party.active and party.multiball:
-        return "RENT PARTY!", "Shoot lit craters for jackpots. Three jackpots light the SUPER JACKPOT at the Bar."
+        return "RENT PARTY!", "Hit lit buttons for jackpots. Three jackpots light the SUPER JACKPOT at the Bar."
     jukebox = modes["modern_jukebox"]
     if jukebox.active and jukebox.selector_open:
         return "PICK A SONG", "Tap green to move to the next artist. Hold green to play it."
@@ -37,13 +37,13 @@ def current_task(machine):
     title, detail = _nickel_task(player)
     if player.modern_lock_lit:
         title += " + LOCK IS LIT"
-        detail += " Lock is lit: a lit crater locks a ball for Rent Party."
+        detail += " Lock is lit: a lit button locks a ball for Rent Party."
     return title, detail
 
 
 def _nickel_task(player):
     if player.modern_nickel:
-        return "PLAY THE JUKEBOX", "You've got a nickel! Shoot a lit crater to pick a song."
+        return "PLAY THE JUKEBOX", "You've got a nickel! Shoot the jukebox and hit a lit button to pick a song."
     target = player.modern_nickel_target
     if not target:
         return "GET A NICKEL", "Visit the club staff and ask them for a nickel."
