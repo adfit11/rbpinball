@@ -30,6 +30,7 @@ modes:
   - classic_gate
   - classic_subway
   - classic_high_score
+  - classic_callouts
   - modern
   - modern_targets
   - modern_skill_shot
