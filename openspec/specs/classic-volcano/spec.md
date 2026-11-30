@@ -76,16 +76,20 @@ Classic SHALL show scores for all joined players, highlight the active player, s
 - **WHEN** a Classic bonus counts down, a multiplier changes, or a lock is captured
 - **THEN** the screen reflects the corresponding game state without changing the award or timing
 
-### Requirement: Announce Classic moments with one voice
-Classic SHALL play a single announcer voice on the voice bus over the house band for game, ball and player changes, feature awards, multiball, drains, tilt, game over and high scores, without changing any award or timing.
+### Requirement: Call Classic in the juke joint
+Classic SHALL present the Volcano rules in the juke joint theme, naming every shot by its club name and never by a Volcano marking: the saucer is the Bar, the fire pit the Kitchen, the spinner the Bandstand, the spot target the Coat Check, the right drop bank the Booths, the craters the jukebox's buttons, the subway the Back Room, the right-outlane gate the Side Door and the manual ball saver the Bouncer. Playfield multipliers SHALL be called Volume, seismic bonus the Bar Tab, bonus multipliers Encores and multiball a Jam Session. Callouts SHALL play on the voice bus over the house band, in the Modern cast's voices (each location's staff member for its shot, the MC for game flow, the regulars for quips), for game, ball and player changes, feature awards, multiball, drains, tilt, game over and high scores, without changing any award or timing.
 
 #### Scenario: A feature is awarded
 - **WHEN** a Classic award such as a bonus multiplier, extra ball or multiball starts
-- **THEN** the announcer plays a matching line and the house band dips under it
+- **THEN** a matching line plays in the right character's voice and the house band dips under it
+
+#### Scenario: The Bar Tab is collected
+- **WHEN** the player shoots the saucer with seismic collection lit
+- **THEN** the bartender calls the Bar Tab and the screen never says seismic or saucer
 
 #### Scenario: Routine shots in quick succession
-- **WHEN** the saucer or fire pit captures the ball shortly after another line
-- **THEN** the announcer stays quiet rather than stacking lines
+- **WHEN** the Bar or Kitchen captures the ball shortly after another line
+- **THEN** the callouts stay quiet rather than stacking lines
 
 ### Requirement: Isolate Classic sessions
 Classic rules, timers, and presentation SHALL run only for Classic and reset at their applicable turn or game boundary.

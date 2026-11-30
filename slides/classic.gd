@@ -63,8 +63,8 @@ func _render_scoreboard() -> void:
 		)
 
 	var lava := int(active.get("classic_playfield_multiplier", 1))
-	multiplier.text = "%d× Lava Flow" % lava if lava > 1 else ""
-	locks.text = "Multiball" if active.get("classic_multiball", 0) else "Locks  %d / 3" % int(active.get("classic_locks", 0))
+	multiplier.text = "%d× Volume" % lava if lava > 1 else ""
+	locks.text = "Jam Session" if active.get("classic_multiball", 0) else "Back Room  %d / 3" % int(active.get("classic_locks", 0))
 	bonus.text = ""
 	if active.get("classic_counting_bonus", 0):
 		bonus.text = "Bonus remaining  %d × %d,000" % [
