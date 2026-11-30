@@ -463,7 +463,8 @@ func _render_card(active: Dictionary) -> void:
 		var target := str(active.get("modern_nickel_target", ""))
 		if target in NAMES:
 			title = "SHOOT THE " + _accent(str(NAMES[target]).to_upper())
-			line = "Nickel"
+			var cycle := int(active.get("modern_nickel_cycle", 0))
+			line = "Nickel" if cycle == 0 else "Nickels ×%d" % (1 << cycle)
 			done = int(active.get("modern_nickel_progress", 0))
 			goal = int(active.get("modern_nickel_cost", 1))
 		else:

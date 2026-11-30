@@ -80,6 +80,7 @@ WARNINGS_TO_TILT = 2  # one warning, then tilt
 
 # Callouts
 QUIP_GAP_MS = 20_000
+NICKEL_ROUND_FLASH_MS = 3_000  # every club lamp flashes this long when the nickel round restarts at double value
 TARGET_REMINDER_MS = 12_000  # repeat the nickel target callout this often while hunting
 QUIP_CHANCE = 0.35
 QUIP_CHECK_MS = 5_000

@@ -114,11 +114,23 @@ class ModernNickels(Mode):
         value = settings.SCORE_NICKEL * 2 ** self.player.modern_nickel_cycle
         self.player.modern_nickel_progress = 0
         self.player.modern_nickel_step += 1
-        if self.player.modern_nickel_step >= len(settings.NICKEL_COSTS):
+        new_round = self.player.modern_nickel_step >= len(settings.NICKEL_COSTS)
+        if new_round:
             self.player.modern_nickel_step = 0
             self.player.modern_nickel_cycle += 1
         self.player.modern_nickel_cost = self.cost()
         self._give_nickel(value, location)
+        if new_round:
+            self._new_round()
+
+    def _new_round(self):
+        """Nickels cost one shot again and pay double: the MC says so and every club lamp flashes."""
+        self.machine.events.post("modern_callout", pool="mc_nickel_round", queue=True)
+        self.machine.events.post("modern_nickel_round", multiplier=2 ** self.player.modern_nickel_cycle)
+        for _, light, _ in settings.LOCATIONS.values():
+            self.lamps.set("nickel_round", light, FLASH)
+        self.delay.reset(ms=settings.NICKEL_ROUND_FLASH_MS, name="nickel_round",
+                         callback=lambda: self.lamps.clear("nickel_round"))
 
     def _floor_nickel(self, **kwargs):
         if self.player.modern_nickel:
@@ -145,5 +157,6 @@ class ModernNickels(Mode):
         self.player.modern_nickel_target = ""
         try:
             self.lamps.clear("nickel")
+            self.lamps.clear("nickel_round")
         except KeyError:
             pass

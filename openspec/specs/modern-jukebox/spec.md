@@ -17,7 +17,7 @@ While the player holds no nickel and no song or multiball is running, Modern SHA
 - **THEN** Modern counts one shot toward the nickel and flashes a different random location
 
 ### Requirement: Escalate the nickel cost
-The nickels a player earns by location shots SHALL cost 1, 2, 3, 4, and 5 successful shots in turn. After the fifth, the cost SHALL return to 1, and the nickel award points SHALL double each time the cycle restarts.
+The nickels a player earns by location shots SHALL cost 1, 2, 3, 4, and 5 successful shots in turn. After the fifth, the cost SHALL return to 1, and the nickel award points SHALL double each time the cycle restarts. When the cycle restarts, the MC SHALL announce it after the nickel line, all five club location lamps SHALL flash together for 3 s, and the goal card SHALL show the current nickel value multiplier, such as "Nickels ×2".
 
 #### Scenario: The first nickel
 - **WHEN** a player who has earned no nickel this game makes one successful location shot
@@ -25,7 +25,7 @@ The nickels a player earns by location shots SHALL cost 1, 2, 3, 4, and 5 succes
 
 #### Scenario: The cycle restarts
 - **WHEN** the player earns the nickel that cost 5 shots
-- **THEN** the next nickel costs 1 shot and its award points are double the first cycle's
+- **THEN** the next nickel costs 1 shot and its award points are double the first cycle's, the MC announces it, and the five club lamps flash together for 3 s
 
 ### Requirement: Refuse shots to the wrong location
 When the player hits a club location that is not the flashing one, Modern SHALL score its normal points and play a random refusal line in that location's voice. The line SHALL question the player without changing which location is lit. A refusal SHALL name no location other than the one hit and the flashing one; when the voice has no such line, the MC SHALL name the flashing location instead.

@@ -97,6 +97,7 @@ characters:
       skill_shot: ["Drop the needle! Hit the lit drop target!", "Skill shot! Drop the needle on the lit target!", "Needle's up! Shoot that lit drop target!"]
       song_jackpot: ["Jackpot!", "Jukebox jackpot!", "Cha-ching! Jackpot!", "That's a jackpot, baby!"]
       song_rung: ["Up the ladder!", "One more rung!", "Keep on climbing!", "Higher, baby, higher!"]
+      nickel_round: ["Round two! Every nickel pays double now!", "The house is feeling generous tonight! Nickels are worth twice as much!", "Back to one shot a nickel, and they pay double, baby!"]
       floor_nickel: ["Hey! A nickel on the floor!", "Look at that, a nickel on the floor!"]
       needs_nickel: ["Jukebox needs a nickel, friend.", "No nickel, no music!", "That jukebox don't play for free."]
       jukebox_open: ["Pick a record!", "What'll it be?", "Drop that nickel and pick a tune!"]
