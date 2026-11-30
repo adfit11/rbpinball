@@ -6,7 +6,7 @@ const Handbill := preload("res://slides/handbill/handbill.gd")
 const Playlist := preload("res://slides/playlist.gd")
 const PAGE_SECONDS := 8.0
 const FADE_SECONDS := 0.8
-const BOARDS := {"classic": "CLASSIC VOLCANO", "modern": "MODERN JUKE JOINT"}
+const BOARDS := {"classic": "CLASSIC", "modern": "MODERN"}
 ## The "1 TO 4 PLAYERS" band and the foot of the PRESS START block on the poster, in slide space.
 const CHOICE_BAND := Rect2(662, 521, 462, 40)
 const HELP_STRIP := Rect2(530, 667, 715, 26)

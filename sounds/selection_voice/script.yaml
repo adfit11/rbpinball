@@ -1,0 +1,16 @@
+# Lines that acknowledge the game choice when Start confirms it on the selection screen.
+# Same format as sounds/classic_voice/script.yaml; files are sounds/selection_voice/selection_<pool>_<nn>.mp3.
+characters: sounds/modern_voice/script.yaml
+pools:
+  classic:
+    speaker: mc
+    lines:
+      - "We're going old school! Classic it is!"
+      - {speaker: bartender, text: "Old school, sugar? I like your style."}
+      - {speaker: regulars, text: "Ooh, the classic! We're going old school tonight!"}
+  modern:
+    speaker: mc
+    lines:
+      - "Modern it is! Let's get this joint jumping!"
+      - {speaker: bandleader, text: "Now that's the new sound, daddy-o! Modern, coming right up!"}
+      - {speaker: coat_check, text: "Ooh, modern! Check your coat and get dancing, darling!"}

@@ -21,6 +21,13 @@ The attract screen SHALL display Classic and Modern together and highlight the s
 - **WHEN** the player presses Start on the game selection screen
 - **THEN** the cabinet opens player selection for the highlighted game and waits in attract for the second confirmation before requesting a start
 
+### Requirement: Acknowledge the game choice in character
+When Start confirms the game on the selection screen, one of three lines for that game SHALL play in a club character's voice ("We're going old school!" for Classic, a juke-joint welcome for Modern), never repeating the last line for that game.
+
+#### Scenario: The player confirms Classic
+- **WHEN** Classic is selected and the player presses Start to move to the player count
+- **THEN** a Classic acknowledgement plays and the roster selection is shown
+
 ### Requirement: Choose the player count before play
 For either game, the player selection screen SHALL show the chosen game and current count, default to one player, and allow one to four players. It SHALL explain that the right green cabinet button cycles through the counts and Start begins the game.
 
