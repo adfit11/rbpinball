@@ -1,0 +1,151 @@
+# Classic (Volcano) announcer script. One voice reads every line: a 1940s
+# master of ceremonies calling the volcano game from the edge of the stage.
+# Files are sounds/classic_voice/classic_<pool>_<nn>.mp3; replace any of them
+# with a recording of the same name. Never imitate real performers.
+# Voice: the Modern MC's ElevenLabs voice (prompt in
+# tools/modern/elevenlabs_voice_prompts.md, "Smooth Sam"); swap the ID to recast.
+elevenlabs_model: eleven_v4
+elevenlabs: {voice_id: TTwUbm4TN6UnBN3HUYtX}
+voice: {model: en_US-john-medium, length_scale: 1.05}
+name: Announcer
+pools:
+  game_start:
+    - "Ladies and gentlemen, step right up to the volcano!"
+    - "Three balls, one mountain. Let's make it rumble!"
+    - "Welcome to the volcano, folks. Mind the lava!"
+  ball_start:
+    - "Here comes the next ball. Light that mountain up!"
+    - "Back to the volcano, and keep it hot!"
+    - "Next ball, folks. Let's hear it rumble!"
+  last_ball:
+    - "Last ball, folks! Make it count!"
+    - "This is it, the final ball. Bring that mountain down!"
+    - "Last ball on the volcano. No holding back now!"
+  shoot_again:
+    - "Shoot again! Same player, one more time!"
+    - "Shoot again! The volcano gives you another!"
+    - "Same player shoots again. Go get 'em!"
+  player_1:
+    - "Player one, step up to the mountain!"
+    - "Player one, you're up!"
+  player_2:
+    - "Player two, step up to the mountain!"
+    - "Player two, you're up!"
+  player_3:
+    - "Player three, step up to the mountain!"
+    - "Player three, you're up!"
+  player_4:
+    - "Player four, step up to the mountain!"
+    - "Player four, you're up!"
+  bonus_x2:
+    - "Double bonus!"
+    - "Bonus times two, and the saver's lit!"
+  bonus_x3:
+    - "Triple bonus!"
+    - "Bonus times three! Keep it coming!"
+  bonus_x4:
+    - "Four times bonus!"
+    - "Bonus times four! Now you're cooking!"
+  bonus_x5:
+    - "Five times bonus! That's the top of the mountain!"
+    - "Bonus times five! It doesn't get any hotter!"
+  ball_save_lit:
+    - "Ball saver's lit!"
+    - "Saver's lit. The left lane's covered!"
+  bank_complete:
+    - "Down they go! The spot target lights the gate!"
+    - "Clean sweep! Hit the spot target for the gate!"
+    - "That wall's down! Now light that gate!"
+  extra_ball_lit:
+    - "Both banks down! Extra ball is lit at the fire pit!"
+    - "Fire pit's lit for an extra ball!"
+    - "Extra ball is lit! Find that fire pit!"
+  gate_open:
+    - "The gate is open!"
+    - "Gate's open! The right lane's covered!"
+    - "There goes the gate! You're safe on the right!"
+  gate_save:
+    - "The gate saves you!"
+    - "Right through the gate and back in play!"
+  ball_saved:
+    - "Saved! Back you go!"
+    - "Not so fast! The saver kicks it back!"
+    - "The ball saver's got you!"
+  lava_2x:
+    - "Lava's flowing! Double scoring!"
+    - "Double scoring! The mountain's warming up!"
+  lava_3x:
+    - "Triple scoring! The spinner's lit!"
+    - "The lava's rising! Triple scoring!"
+  lava_4x:
+    - "Four times scoring! She's about to blow!"
+    - "Right to the top! Four times scoring!"
+  lava_cooled:
+    - "The lava's cooling off."
+    - "Mountain's quiet again. Get back up there!"
+  seismic_lit:
+    - "Seismic bonus is lit! Shoot the saucer!"
+    - "The ground is shaking! Seismic bonus at the saucer!"
+    - "Bonus is maxed! Collect it in the saucer!"
+  seismic_collect:
+    - "Earthquake! Collect that seismic bonus!"
+    - "Feel that rumble! Seismic bonus!"
+    - "The whole mountain's shaking! Bonus collected!"
+  saucer:
+    - "Into the saucer!"
+    - "Saucer shot!"
+    - "Right in the saucer, folks!"
+  fire_pit:
+    - "Into the fire pit!"
+    - "Fire pit! Hot, hot, hot!"
+    - "Straight down into the fire!"
+  extra_ball:
+    - "Extra ball!"
+    - "Extra ball! The volcano gives you another!"
+    - "Hold everything! Extra ball!"
+  lock_lit:
+    - "The subway's open! Lock is lit!"
+    - "Lock is lit! Send one down below!"
+  lock_1:
+    - "Ball one, locked!"
+    - "One down in the subway!"
+  lock_2:
+    - "Ball two, locked! One more for multiball!"
+    - "Two locked! Light that last one!"
+  multiball:
+    - "Eruption! Three-ball multiball!"
+    - "Here she blows! Multiball!"
+    - "The volcano's erupting! Multiball!"
+  multiball_over:
+    - "The eruption's over. Back to one ball."
+    - "Multiball's done. Keep that mountain hot!"
+  drain:
+    - "Down the drain. Let's count that bonus!"
+    - "Oh, that one got away. Count it up!"
+    - "Ball's gone. Let's see that bonus!"
+    - "Into the lava. Bonus time!"
+  game_over:
+    - "That's the game, folks! Thanks for climbing the mountain!"
+    - "Game over! The volcano sleeps tonight."
+    - "And that's the show! Come back and make it rumble again!"
+  high_score:
+    - "A new high score! Sign your name on the mountain!"
+    - "Hall of fame! Put your initials up there!"
+    - "That's a high score, folks! Let's have your initials!"
+  tilt_warning:
+    - "Easy now! Don't shake the mountain!"
+    - "Careful! That's a warning!"
+    - "Whoa there! Hands gentle!"
+  tilt:
+    - "Tilt! You shook the whole mountain!"
+    - "Tilt! That's the end of that ball."
+    - "Tilt! The volcano doesn't like to be pushed!"
+  quips:
+    - "Keep that ball moving, folks!"
+    - "Watch out for the lava!"
+    - "You can feel the heat from here!"
+    - "This mountain's got a temper tonight!"
+    - "Light those craters and let her rumble!"
+    - "Steady hands at the flippers!"
+    - "The crowd's on its feet!"
+    - "That volcano is rumbling. Can you hear it?"

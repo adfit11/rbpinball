@@ -16,7 +16,7 @@ import wave
 
 import numpy as np
 
-sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
 import tts  # noqa: E402
 from custom_code.modern import catalogue  # noqa: E402

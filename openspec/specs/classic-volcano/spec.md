@@ -76,6 +76,17 @@ Classic SHALL show scores for all joined players, highlight the active player, s
 - **WHEN** a Classic bonus counts down, a multiplier changes, or a lock is captured
 - **THEN** the screen reflects the corresponding game state without changing the award or timing
 
+### Requirement: Announce Classic moments with one voice
+Classic SHALL play a single announcer voice on the voice bus over the house band for game, ball and player changes, feature awards, multiball, drains, tilt, game over and high scores, without changing any award or timing.
+
+#### Scenario: A feature is awarded
+- **WHEN** a Classic award such as a bonus multiplier, extra ball or multiball starts
+- **THEN** the announcer plays a matching line and the house band dips under it
+
+#### Scenario: Routine shots in quick succession
+- **WHEN** the saucer or fire pit captures the ball shortly after another line
+- **THEN** the announcer stays quiet rather than stacking lines
+
 ### Requirement: Isolate Classic sessions
 Classic rules, timers, and presentation SHALL run only for Classic and reset at their applicable turn or game boundary.
 
