@@ -460,7 +460,7 @@ func _render_card(active: Dictionary) -> void:
 			done = mode_done
 			goal = mode_goal
 	elif int(active.get("modern_nickel", 0)) > 0:
-		title = "SHOOT A " + _accent("LIT CRATER")
+		title = "HIT A " + _accent("LIT BUTTON")
 		line = "Nickel ready  •  play the jukebox"
 	else:
 		var target := str(active.get("modern_nickel_target", ""))
@@ -1110,15 +1110,15 @@ func _on_event(payload: Dictionary = {}) -> void:
 	match e:
 		"modern_splash_show":
 			show_overlay("WELCOME TO THE JUKE JOINT",
-				"Hit the club staff to earn a NICKEL. Shoot a lit crater to play the JUKEBOX. " +
+				"Hit the club staff to earn a NICKEL. Shoot the JUKEBOX and hit a lit button to play a song. " +
 				"Every song is a mode. Complete the top drop bank to light a lock for RENT PARTY multiball.\nPress START to skip.", 5800, TEAL)
 		"modern_nickel_directed":
 			caption.text = "Shoot the %s  (%d / %d)" % [payload.get("location_name", ""), int(payload.get("progress", 0)), int(payload.get("cost", 1))]
 		"modern_nickel_refused":
 			caption.text = "Not here! Try %s" % payload.get("target", "")
 		"modern_nickel_awarded":
-			show_overlay("NICKEL!", "+%s  •  Shoot a lit crater" % MPF.util.comma_sep(int(payload.get("points", 0))), 1500)
-			caption.text = "Shoot a lit crater to play the jukebox"
+			show_overlay("NICKEL!", "+%s  •  Hit a lit button" % MPF.util.comma_sep(int(payload.get("points", 0))), 1500)
+			caption.text = "Shoot the jukebox, hit a lit button"
 		"modern_floor_nickel":
 			show_overlay("NICKEL ON THE FLOOR!", "", 1200)
 		"modern_jukebox_no_nickel":
@@ -1259,7 +1259,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 			if not between_balls:
 				_play_rent_party()
 			rent_live = true
-			rent_text = "Lit craters pay %s" % commas(int(payload.get("jackpot", 0)))
+			rent_text = "Lit buttons pay %s" % commas(int(payload.get("jackpot", 0)))
 			rent_done = 0
 			rent_goal = 3
 		"modern_song_shot":

@@ -21,7 +21,7 @@ When a Modern game starts, the screen SHALL show a placeholder splash that intro
 - **THEN** the rules splash is shown, and play continues to the first ball
 
 ### Requirement: Name the club locations
-Modern SHALL treat five shots as club locations, each with a lamp: Bar (saucer, L47), Kitchen (fire pit, L45), Bandstand (spinner, L46), Coat Check (spot target, L43), and the Booths (the whole right drop bank, L29 plus the drop lamp L19–L23 of every target still standing). Any right-bank target hit SHALL visit the Booths. A location SHALL refuse a wrong-location visit at most once every 3 s. The kicking target (switch 26) SHALL score as a plain switch.
+Modern SHALL treat five shots as club locations, each with a lamp: Bar (saucer, L47), Kitchen (fire pit, L45), Bandstand (spinner, L46), Coat Check (spot target, L43), and the Booths (the whole right drop bank, L29 plus the drop lamp L19–L23 of every target still standing). Any right-bank target hit SHALL visit the Booths. A location SHALL refuse a wrong-location visit at most once every 3 s. The kicking target (switch 26) SHALL score as a plain switch. The four craters SHALL be presented to players as the jukebox's buttons ("Shoot the jukebox, hit a lit button"), never as craters.
 
 #### Scenario: A location is named on screen
 - **WHEN** any Modern feature directs the player to a location
