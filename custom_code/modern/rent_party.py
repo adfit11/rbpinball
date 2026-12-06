@@ -3,7 +3,8 @@
 from mpf.core.mode import Mode
 
 from custom_code.modern import settings as S
-from custom_code.modern.lamps import FLASH, director
+from custom_code.modern.jukebox import song_mode_running
+from custom_code.modern.lamps import FLASH, OFF, STEADY, director
 from custom_code.modern.scoring import award
 
 LOCK_DEVICE = "bd_classic_subway_lock"
@@ -35,7 +36,10 @@ class ModernRentParty(Mode):
         self.add_mode_event_handler("multiball_modern_rent_party_started", self._party_started)
         self.add_mode_event_handler("multiball_modern_rent_party_ended", self._party_ended)
         self.add_mode_event_handler(f"balldevice_{LOCK_DEVICE}_ball_count_changed", self._update_locks)
+        for event in ("modern_selector_opened", "modern_song_started", "modern_song_ended"):
+            self.add_mode_event_handler(event, self._show_lock)
         self._update_locks()
+        self._show_lock()
 
     @property
     def lamps(self):
@@ -48,6 +52,16 @@ class ModernRentParty(Mode):
     def _update_locks(self, **kwargs):
         if self.machine.game and self.machine.game.player:
             self.machine.game.player.modern_locked_balls = self.locked_balls
+
+    def _show_lock(self, **kwargs):
+        """L28 is lit while the lock is: steady when a lit crater can lock, flashing while a song or Rent Party holds it."""
+        if not self.player.modern_lock_lit:
+            state = OFF
+        elif self.multiball or song_mode_running(self.machine):
+            state = FLASH
+        else:
+            state = STEADY
+        self.lamps.set("lock", S.LOCK_LAMP, state)
 
     # Lock qualification ----------------------------------------------------
     def _location(self, location, **kwargs):
@@ -68,6 +82,7 @@ class ModernRentParty(Mode):
         if self.locked_balls >= S.LOCKS_FOR_MULTIBALL:
             return
         player.modern_lock_lit = 1
+        self._show_lock()
         award(self.machine, S.SCORE_LOCK_LIT, "lock_lit")
         self.machine.events.post("modern_lock_lit")
         self.machine.events.post("modern_overlay", title="THE BACK ROOM IS OPEN", subtitle="LOCK IS LIT. Hit a lit button!",
@@ -88,6 +103,7 @@ class ModernRentParty(Mode):
         self._update_locks()
         # One lock per completed top bank: the next lock needs the bank again.
         self.player.modern_lock_lit = 0
+        self._show_lock()
         award(self.machine, S.SCORE_BALL_LOCKED, "ball_locked")
         count = self.locked_balls
         self.machine.events.post("modern_ball_locked", count=count)
@@ -115,6 +131,7 @@ class ModernRentParty(Mode):
         self.multiball, self.jackpots, self.super_lit, self.total = True, 0, False, 0
         self.lamps.set_ambient("rent_party", "multiball")
         self.player.modern_lock_lit = 0
+        self._show_lock()
         if crasher:
             self.machine.events.post("modern_gate_crasher", player=self.player.number)
             self.machine.events.post("modern_overlay", title="GATE CRASHER!",
@@ -148,12 +165,14 @@ class ModernRentParty(Mode):
         self.lamps.clear("rent_party")
         self.lamps.clear_ambient("rent_party")
         self._update_locks()
+        self._show_lock()
         self.machine.events.post("modern_rent_party_ended", total=self.total, jackpots=self.jackpots)
         self.machine.events.post("modern_overlay", title="RENT PARTY TOTAL", subtitle=f"{self.total:,}", ms=2500)
         self.machine.events.post("modern_light_extra_ball")
 
     def mode_stop(self, **kwargs):
         self.lamps.clear("rent_party")
+        self.lamps.clear("lock")
         self.lamps.clear_ambient("rent_party")
         if self.building:  # a tilt cancelled the party; free the back room so the next ball can be served
             self.building = False
