@@ -20,6 +20,21 @@ Completing the top drop bank SHALL light the lock for the current player. Locati
 - **WHEN** the player completes the right drop bank
 - **THEN** the lock stays unlit
 
+### Requirement: L28 shows the lit lock
+The lamp below the top bank (L28) SHALL be lit whenever the lock is lit and off otherwise. It SHALL be steady while a lit crater can lock the ball, and SHALL flash while a song (from the selector opening until the song ends) or Rent Party holds the lock. L28 SHALL NOT show floor-nickel progress, and the ambient lamp patterns SHALL NOT light it or lead to it outside Rent Party.
+
+#### Scenario: The lock lamp lights and goes out
+- **WHEN** the player completes the top bank and then locks a ball
+- **THEN** L28 lights steady with the lock and goes out with the lock, until the top bank is completed again
+
+#### Scenario: The lock lamp during a song
+- **WHEN** the lock is lit during a song
+- **THEN** L28 flashes until the song ends, then stays lit steady
+
+#### Scenario: The lock lamp at drain
+- **WHEN** the ball ends with the lock lit
+- **THEN** L28 goes out with the lock
+
 ### Requirement: The lit lock goes out at drain
 A lit lock SHALL go out at the end of every ball.
 

@@ -57,7 +57,7 @@ class LampDirector:
 
     def ambient_free(self, name):
         """Lamps the ambient layer may light: unrequested, and never a location, special, multiplier or shoot-again lamp."""
-        busy = {settings.SHOOT_AGAIN_LAMP}
+        busy = {settings.SHOOT_AGAIN_LAMP, settings.LOCK_LAMP}
         if name != "multiball":
             busy |= set(settings.MULTIPLIER_LAMPS) | set(settings.OVATION_LAMPS)
             busy |= WATCHED | set(settings.DROP_LAMPS) | {settings.BANK_LAMPS["right_bank"], settings.SPECIAL_LAMP}
@@ -67,7 +67,7 @@ class LampDirector:
         """Where each flashing request is, so a stream can lead the player to it."""
         spots = []
         for (_, light), state in sorted(self.requests.items()):
-            real = [l for l in self._real(light) if l in settings.LAMP_XY]
+            real = [l for l in self._real(light) if l in settings.LAMP_XY and l != settings.LOCK_LAMP]
             if state == FLASH and real:
                 spot = tuple(sum(settings.LAMP_XY[l][i] for l in real) / len(real) for i in (0, 1))
                 if spot not in spots:
