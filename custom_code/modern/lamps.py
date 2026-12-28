@@ -67,7 +67,9 @@ class LampDirector:
         """Where each flashing request is, so a stream can lead the player to it."""
         spots = []
         for (_, light), state in sorted(self.requests.items()):
-            real = [l for l in self._real(light) if l in settings.LAMP_XY and l != settings.LOCK_LAMP]
+            # L19-L23 sit at both banks, with top-bank coords in LAMP_XY; aim Booths at the right bank.
+            lights = (settings.BANK_LAMPS[settings.BOOTHS_BANK],) if light == settings.BOOTHS_LAMP else self._real(light)
+            real = [l for l in lights if l in settings.LAMP_XY and l != settings.LOCK_LAMP]
             if state == FLASH and real:
                 spot = tuple(sum(settings.LAMP_XY[l][i] for l in real) / len(real) for i in (0, 1))
                 if spot not in spots:

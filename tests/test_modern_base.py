@@ -464,6 +464,7 @@ class TestModernBallFeatures(ModernTestCase):
         targets, lamps = self._hunt_booths()
         for light in (settings.BANK_LAMPS["right_bank"], *settings.DROP_LAMPS):
             self.assertEqual(lamps.state(light), FLASH)
+        self.assertEqual(lamps.ambient_targets(), [settings.LAMP_XY[settings.BANK_LAMPS["right_bank"]]])
         self.hit_switch_and_run("s_right_drop_3_21", .1)
         self.assertEqual(lamps.state(settings.DROP_LAMPS[2]), OFF)
 
