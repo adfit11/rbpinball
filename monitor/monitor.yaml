@@ -35,22 +35,42 @@ light:
     size: 0.03
     x: 0.3131
     y: 0.2129
+  l_xxx_19_right:
+    size: 0.03
+    x: 0.7023
+    y: 0.4322
   l_xxx_20:
     size: 0.03
     x: 0.3405
     y: 0.1928
+  l_xxx_20_right:
+    size: 0.03
+    x: 0.719
+    y: 0.4509
   l_xxx_21:
     size: 0.03
     x: 0.3638
     y: 0.1734
+  l_xxx_21_right:
+    size: 0.03
+    x: 0.7377
+    y: 0.47
   l_xxx_22:
     size: 0.03
     x: 0.3972
     y: 0.1577
+  l_xxx_22_right:
+    size: 0.03
+    x: 0.755
+    y: 0.4887
   l_xxx_23:
     size: 0.03
     x: 0.4346
     y: 0.1427
+  l_xxx_23_right:
+    size: 0.03
+    x: 0.7724
+    y: 0.5074
   l_xxx_24:
     size: 0.03
     x: 0.8652
