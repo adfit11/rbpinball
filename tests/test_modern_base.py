@@ -460,10 +460,29 @@ class TestModernBallFeatures(ModernTestCase):
         nickels._show()
         return self.machine.modes["modern_targets"], director(self.machine)
 
-    def test_booths_flash_only_the_right_bank_lamp(self):
+    def test_booths_flash_the_right_bank_lamp_and_every_standing_target(self):
         targets, lamps = self._hunt_booths()
-        self.assertEqual(lamps.state(settings.BANK_LAMPS["right_bank"]), FLASH)
-        self.assertEqual([l for l in settings.DROP_LAMPS if lamps.state(l) == FLASH], [])
+        for light in (settings.BANK_LAMPS["right_bank"], *settings.DROP_LAMPS):
+            self.assertEqual(lamps.state(light), FLASH)
+        self.assertEqual(lamps.ambient_targets(), [settings.LAMP_XY[settings.BANK_LAMPS["right_bank"]]])
+        self.hit_switch_and_run("s_right_drop_3_21", .1)
+        self.assertEqual(lamps.state(settings.DROP_LAMPS[2]), OFF)
+
+    def test_booths_lamps_return_when_the_bank_resets(self):
+        self.start_modern()
+        nickels = self.machine.modes["modern_nickels"]
+        targets = self.machine.modes["modern_targets"]
+        lamps = director(self.machine)
+        self.player.modern_nickel_target = "bar"
+        nickels._show()
+        for switch in targets.DROP_SWITCHES["right_bank"]:
+            self.hit_switch_and_run(switch, .05)
+        self.player.modern_nickel_target = "booths"
+        nickels._show()
+        self.assertEqual([l for l in settings.DROP_LAMPS if lamps.state(l)], [])
+        self.advance_time_and_run(1)
+        for light in settings.DROP_LAMPS:
+            self.assertEqual(lamps.state(light), FLASH)
 
     def test_booths_leave_the_skill_shot_lamp_alone(self):
         self.start_modern()

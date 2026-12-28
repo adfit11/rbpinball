@@ -76,8 +76,18 @@ class ModernTargets(Mode):
         self._schedule("drops", SCAN_MS, self._advance_drops)
 
     def _show_booths(self):
-        """The Booths lamp is the right bank's lamp. L19-L23 sit beside the top bank, so they stay with the skill shot."""
-        self.lamps.alias(settings.BOOTHS_LAMP, [settings.BANK_LAMPS[settings.BOOTHS_BANK]])
+        """The Booths lamp is the right bank's lamp plus every standing right-bank target's lamp.
+
+        While the skill-shot cascade is running on L19-L23, Booths stays on L29 alone so the
+        cascade reads cleanly.
+        """
+        bank = settings.BOOTHS_BANK
+        if self.cascading:
+            self.lamps.alias(settings.BOOTHS_LAMP, [settings.BANK_LAMPS[bank]])
+            return
+        standing = [settings.DROP_LAMPS[t - 1] for t, switch in enumerate(self.DROP_SWITCHES[bank], 1)
+                    if (bank, t) not in self.down_targets and not self.machine.switches[switch].state]
+        self.lamps.alias(settings.BOOTHS_LAMP, [settings.BANK_LAMPS[bank], *standing])
 
     def _advance_craters(self):
         self.crater_index = (self.crater_index - 1) % 5
@@ -91,6 +101,7 @@ class ModernTargets(Mode):
             if not self.cascading:
                 self.cascading = True
                 self._schedule("drops", SCAN_MS, self._advance_drops)
+                self._show_booths()
                 self._show_lamps()
             self.machine.events.post("modern_skill_shot_ready")
             self.machine.events.post("modern_callout", pool="mc_skill_shot", queue=True)
@@ -104,6 +115,7 @@ class ModernTargets(Mode):
         if self.cascading:
             self.cascading = False
             self.delay.remove("drops")
+            self._show_booths()
             self._show_lamps()
         self.can_freeze = True
 
