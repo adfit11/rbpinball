@@ -10,6 +10,22 @@ from custom_code.modern.lamps import FLASH, director
 from custom_code.modern.scoring import award
 
 LOC = S.LOCATION_NAMES
+TARGET_SHOOT_POOLS = {
+    "bar": ("mc_shoot_bar", "bartender_shoot_bar", "cook_shoot_bar", "bandleader_shoot_bar",
+            "doorman_shoot_bar", "hostess_shoot_bar"),
+    "kitchen": ("mc_shoot_kitchen", "cook_shoot_kitchen", "bartender_shoot_kitchen",
+                "bandleader_shoot_kitchen", "coat_check_shoot_kitchen"),
+    "bandstand": ("mc_shoot_bandstand", "bandleader_shoot_bandstand", "bartender_shoot_bandstand",
+                  "doorman_shoot_bandstand", "hostess_shoot_bandstand"),
+    "coat_check": ("mc_shoot_coat_check", "coat_check_shoot_coat_check", "bartender_shoot_coat_check",
+                   "doorman_shoot_coat_check", "hostess_shoot_coat_check"),
+    "booths": ("mc_shoot_booths", "hostess_shoot_booths", "bartender_shoot_booths",
+               "cook_shoot_booths", "coat_check_shoot_booths"),
+    "jukebox": ("mc_shoot_jukebox", "bartender_shoot_jukebox", "bandleader_shoot_jukebox",
+                "doorman_shoot_jukebox"),
+    "bumpers": ("mc_shoot_bumpers", "bartender_shoot_bumpers", "bandleader_shoot_bumpers",
+                "hostess_shoot_bumpers"),
+}
 
 
 def drain_value(start, end, total_ms, elapsed_ms):
@@ -45,6 +61,16 @@ class SongRule:
         for loc in locations:
             self.lamps.set("song", S.LOCATIONS[loc][1], FLASH)
         self.machine.events.post("modern_song_targets", locations=",".join(locations))
+
+    def announce_target(self, target, queue=False):
+        pools = TARGET_SHOOT_POOLS.get(target)
+        if not pools:
+            return
+        last = getattr(self.songs, "_last_shoot_pool", None)
+        choices = [p for p in pools if p != last] or list(pools)
+        pool = random.choice(choices)
+        self.songs._last_shoot_pool = pool
+        self.machine.events.post("modern_callout", pool=pool, queue=queue)
 
     def shot(self, title=None, subtitle="", pool=None):
         """A mode shot: every playfield lamp bursts bottom to top, the screen flashes, and an optional overlay and callout."""
@@ -97,6 +123,7 @@ class HurryUp(SongRule):
         self.target = random.choice(LOC)
         self.started = self.now_ms()
         self.flash([self.target])
+        self.announce_target(self.target, queue=True)
         self.machine.events.post("modern_hurry_up_started", ms=S.HURRY_MS, start=S.HURRY_START, end=S.HURRY_END,
                                  target=S.LOCATIONS[self.target][0])
 
@@ -138,6 +165,7 @@ class Ladder(SongRule):
     def start(self):
         self.rung = 0
         self.flash(["kitchen"])
+        self.announce_target("kitchen", queue=True)
 
     def next_value(self):
         return S.LADDER_RUNGS[self.rung] if self.rung < len(S.LADDER_RUNGS) else None
@@ -175,6 +203,7 @@ class BuildAndCollect(SongRule):
     def start(self):
         self.pot, self.per_spin, self.collects = 0, S.POT_START, 0
         self.flash(["bandstand", "bar"])
+        self.announce_target("bandstand", queue=True)
 
     def on_spin(self):
         self.pot += self.per_spin
@@ -189,6 +218,8 @@ class BuildAndCollect(SongRule):
             self.collects += 1
             if self.collects >= S.POT_COLLECTS:
                 self.complete()
+            else:
+                self.announce_target("bandstand", queue=True)
 
     def status(self):
         return f"POT {self.pot:,}  •  collect at the Bar"
@@ -208,6 +239,7 @@ class RovingShot(SongRule):
         self.moved = self.now_ms()
         self.mode.machine.modes["modern"].take_green("song")
         self.flash([self.target])
+        self.announce_target(self.target, queue=True)
 
     def tick(self):
         now = self.now_ms()
@@ -215,6 +247,7 @@ class RovingShot(SongRule):
             self.target = random.choice([l for l in LOC if l != self.target])
             self.moved = now
             self.flash([self.target])
+            self.announce_target(self.target)
 
     def on_tap(self):
         if not self.freeze_used:
@@ -252,6 +285,7 @@ class JukeboxJackpot(SongRule):
         self.jackpots = 0
         for light in S.CRATER_LAMPS:
             self.lamps.set("song", light, FLASH)
+        self.announce_target("jukebox", queue=True)
 
     def value(self, crater):
         return S.JACKPOT_VALUES[crater - 1] + S.JACKPOT_STEP * self.jackpots
@@ -312,6 +346,7 @@ class OrderUp(SongRule):
     def start(self):
         self.destination, self.started = None, 0
         self.flash(["kitchen"])
+        self.announce_target("kitchen", queue=True)
 
     def on_hole_held(self, hole):
         if hole == "kitchen" and self.destination is None and not self.completed:
@@ -374,6 +409,8 @@ class RequestNight(SongRule):
             if not self.remaining:
                 self.pay(S.FINAL_REQUEST_AWARD, "final_request")
                 self.complete()
+            elif len(self.remaining) == 1:
+                self.announce_target(self.remaining[0], queue=True)
 
     def ambient_speed(self):
         return 1 + 0.2 * (len(LOC) - len(self.remaining))
@@ -394,6 +431,7 @@ class DanceFloor(SongRule):
     def start(self):
         self.hits = 0
         self.machine.game.player.modern_bumper_factor = S.DANCE_FACTOR
+        self.announce_target("bumpers", queue=True)
 
     def on_bumper(self):
         self.hits += 1
@@ -450,6 +488,7 @@ class HitMe(SongRule):
         self.target = LOC[self.index]
         self.flash([self.target])
         self._show_dial()
+        self.announce_target(self.target)
         self.machine.events.post("modern_overlay", title="HIT ME!", subtitle=S.LOCATIONS[self.target][0], ms=1200)
 
     def on_tap(self):
