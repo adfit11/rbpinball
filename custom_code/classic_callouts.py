@@ -14,7 +14,7 @@ MAX_QUEUE_SECS = 4
 # Ball, player and end-of-game lines follow the drain line, so they may wait longer.
 SEQUENCE_POOLS = {"ball_start", "last_ball", "shoot_again", "player_1", "player_2", "player_3", "player_4",
                   "game_over", "high_score", "extra_ball_lit", "extra_ball", "outlane_extra_lit",
-                  "special_lit", "special_collect", "jam_session"}
+                  "special_lit", "special_collect", "lock_1", "lock_2", "jam_session"}
 PREEMPT_POOLS = {"jam_session", "special_lit", "special_collect", "extra_ball_lit", "extra_ball"}
 SEQUENCE_QUEUE_SECS = 15
 # Routine shots (Bar, Kitchen) only speak when the announcer has been quiet this long.

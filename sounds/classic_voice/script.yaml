@@ -162,10 +162,22 @@ pools:
       - "Going to the Back Room, folks!"
   lock_1:
     speaker: mc
-    lines: ["Ball one's in the Back Room!", "One in the Back Room!"]
+    lines:
+      - "Ball one's in the Back Room!"
+      - "One in the Back Room!"
+      - {speaker: bartender, text: "First ball locked in the Back Room, sugar! Two more for a jam session!"}
+      - {speaker: bandleader, text: "Ball one is locked, cats! The band's warming up in the Back Room!"}
+      - {speaker: hostess, text: "One ball tucked away in the Back Room, darling! Keep 'em coming!"}
+      - {speaker: doorman, text: "Ball one checked into the Back Room. Two more and we open the doors!"}
   lock_2:
     speaker: mc
-    lines: ["Two in the Back Room! One more for the jam session!", "Ball two, locked! One more and we jam!"]
+    lines:
+      - "Two in the Back Room! One more for the jam session!"
+      - "Ball two, locked! One more and we jam!"
+      - {speaker: bartender, text: "Two balls locked, honey! One more lit button and it's multiball!"}
+      - {speaker: bandleader, text: "Ball two locked in! One more and everybody takes a solo!"}
+      - {speaker: cook, text: "Two in the Back Room! One more and this whole kitchen's gonna boil over!"}
+      - {speaker: coat_check, text: "That's ball two locked! Just one more lit button for jam session multiball!"}
   jam_session:
     speaker: mc
     lines:
