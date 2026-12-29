@@ -618,7 +618,8 @@ class ModernSongs(Mode):
     def completed(self, rule):
         player = self.machine.game.player
         player.modern_songs_completed_ball += 1
-        points = award(self.machine, S.SONG_COMPLETION_AWARD, "song_complete")
+        base = S.SONG_COMPLETION_AWARD + S.SONG_COMPLETION_SET_STEP * player.modern_sets_completed
+        points = award(self.machine, base, "song_complete")
         self.machine.events.post("modern_song_completed", title=rule.title, points=points)
         self.machine.events.post("modern_overlay", title="SONG COMPLETE!", subtitle=f"{rule.title}  +{points:,}",
                                  ms=2000)

@@ -28,6 +28,8 @@ SCORE_CRATER = 2_500
 SCORE_CRATER_LIT = 10_000
 SCORE_DROP_THE_NEEDLE = 25_000
 SCORE_SPECIAL = 500_000
+SPECIAL_SET_STEP = 250_000
+SCORE_EXTRA_BALL_OVERFLOW = 100_000
 
 # Nickels
 NICKEL_COSTS = (1, 1, 1, 1, 1)
@@ -95,6 +97,7 @@ GAME_START_CALLOUT_MS = 1_000  # the welcome waits for the new game's HUD to be 
 
 # Song modes (before the song multiplier) — balanced ~100K-200K per completed song
 SONG_COMPLETION_AWARD = 50_000
+SONG_COMPLETION_SET_STEP = 25_000
 HURRY_START, HURRY_END, HURRY_MS = 150_000, 25_000, 30_000
 LADDER_RUNGS = (15_000, 30_000, 45_000, 60_000)
 LADDER_HOLD_MS = 2_000  # long enough for the rung screen and callout
@@ -116,7 +119,9 @@ RENT_PARTY_BUILD_UP_MS = 8_000  # the riser and announcement before the locked b
 SCORE_LOCK_LIT = 10_000
 SCORE_BALL_LOCKED = 25_000
 JACKPOT_BASE, JACKPOT_INCREMENT, JACKPOTS_FOR_SUPER = 75_000, 25_000, 3
+JACKPOT_SET_STEP = 25_000
 SUPER_JACKPOT = 300_000
+SUPER_JACKPOT_SET_STEP = 100_000
 
 # Ambient lamp patterns: a background layer on lamps no feature is using (custom_code/modern/ambient.py).
 AMBIENT_ENABLED = True

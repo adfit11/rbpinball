@@ -110,7 +110,6 @@ class ModernJukebox(Mode):
     def _open_selector(self):
         if self.player.modern_artists_played == (1 << len(self.slots)) - 1:
             self.player.modern_artists_played = 0
-            self.player.modern_round_songs = 0
             self._show()
         self.selector_open = True
         self.highlight = self._next_selectable(-1)
@@ -348,7 +347,7 @@ class ModernJukebox(Mode):
         self.delay.remove("plunge_reminder")
         self.player.modern_song_active = 0
         self.machine.events.post("modern_song_ended", slot=song.slot, reason=reason)
-        if self.player.modern_songs_played >= settings.SPECIAL_AFTER_SONGS:
+        if self.player.modern_round_songs >= settings.SPECIAL_AFTER_SONGS:
             self.machine.events.post("modern_light_special")
 
     def _show_ovation(self, **kwargs):

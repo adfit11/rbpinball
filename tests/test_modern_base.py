@@ -307,7 +307,8 @@ class TestModernJukebox(ModernTestCase):
         self.player.modern_round_songs = 10
         self.shoot_crater(1)
         self.assertEqual(self.player.modern_artists_played, 0)
-        self.assertEqual(self.player.modern_round_songs, 0)
+        # Set progress resets when Special is collected at the Bar, not when the artist wheel wraps.
+        self.assertEqual(self.player.modern_round_songs, 10)
 
     def test_song_progression_multiplier_extra_ball_and_special(self):
         self.start_modern()
@@ -328,7 +329,54 @@ class TestModernJukebox(ModernTestCase):
         self.mock_event("modern_special_awarded")
         self.hit_location("bar")
         self.assertEventCalled("modern_special_awarded")
-        self.assertEqual(self.player.modern_special_state, 2)
+        # Collecting Special completes the Set: re-arms Special, resets the 10-record bar, and raises Nickel cost.
+        self.assertEqual(self.player.modern_special_state, 0)
+        self.assertEqual(self.player.modern_sets_completed, 1)
+        self.assertEqual(self.player.modern_round_songs, 0)
+        self.assertEqual(self.player.modern_nickel_cost, 2)
+        self.assertIn("mc_jukebox_price_up", pools)
+
+    def test_repeatable_sets_escalate_stakes_and_extra_ball_overflow(self):
+        self.start_modern()
+        jukebox = self.machine.modes["modern_jukebox"]
+        nickels = self.machine.modes["modern_nickels"]
+        party = self.machine.modes["modern_rent_party"]
+        song = jukebox.slots[0][1][0]
+        # Complete Set 1
+        for _ in range(10):
+            jukebox._start_song(song)
+            jukebox.end_song()
+        self.advance_time_and_run(.1)
+        self.hit_location("bar")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_sets_completed, 1)
+        self.assertEqual(nickels.cost(), 2)
+        self.assertEqual(party.jackpot_value(), settings.JACKPOT_BASE + settings.JACKPOT_SET_STEP)
+        self.assertEqual(party.super_jackpot_value(), settings.SUPER_JACKPOT + settings.SUPER_JACKPOT_SET_STEP)
+        # Complete Set 2 -> Special lights again and pays escalated Set 2 value (750K * 4x)
+        for _ in range(10):
+            jukebox._start_song(song)
+            jukebox.end_song()
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_special_state, 1)
+        awarded = []
+        self.machine.events.add_handler("modern_special_awarded", lambda points=0, **kwargs: awarded.append(points))
+        self.hit_location("bar")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_sets_completed, 2)
+        self.assertEqual(nickels.cost(), 3)
+        expected_special = (settings.SCORE_SPECIAL + settings.SPECIAL_SET_STEP) * self.player.modern_song_multiplier
+        self.assertEqual(awarded[-1], expected_special)
+        # Extra Ball overflow awards points instead of silently doing nothing
+        self.player.modern_extra_balls_earned = settings.MAX_EXTRA_BALLS
+        before = self.player.score
+        self.machine.events.post("modern_light_extra_ball")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_extra_ball_lit, 0)
+        self.assertEqual(
+            self.player.score - before,
+            settings.SCORE_EXTRA_BALL_OVERFLOW * self.player.modern_song_multiplier,
+        )
 
     def test_catalogue_files_exist_and_lengths_are_read(self):
         for _, songs in catalogue.load():

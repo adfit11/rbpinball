@@ -20,6 +20,7 @@ class ModernNickels(Mode):
         self.add_mode_event_handler("modern_floor_nickel", self._floor_nickel)
         self.add_mode_event_handler("modern_nickel_spent", self._spent)
         self.add_mode_event_handler("modern_extra_ball_lit", self._extra_ball_lit)
+        self.add_mode_event_handler("modern_set_completed", self._set_completed)
         for event in ("modern_song_started", "multiball_modern_rent_party_started"):
             self.add_mode_event_handler(event, self._suspend)
         for event in ("modern_song_ended", "modern_rent_party_ended"):
@@ -38,7 +39,12 @@ class ModernNickels(Mode):
         return director(self.machine)
 
     def cost(self):
-        return settings.NICKEL_COSTS[self.player.modern_nickel_step % len(settings.NICKEL_COSTS)]
+        base = settings.NICKEL_COSTS[self.player.modern_nickel_step % len(settings.NICKEL_COSTS)]
+        return base + self.player.modern_sets_completed
+
+    def _set_completed(self, **kwargs):
+        self.player.modern_nickel_cost = self.cost()
+        self._show()
 
     def hunting(self):
         party = self.machine.modes["modern_rent_party"]

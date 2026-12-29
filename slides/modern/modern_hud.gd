@@ -49,6 +49,7 @@ var lock_chip: PanelContainer
 var lock_pips: Pips
 var lock_state: Label
 var records_bar: PanelContainer
+var records_title: Label
 var records_track: RecordTrack
 var records_count: Label
 var status_strip: Label
@@ -593,8 +594,8 @@ func _build_records_bar() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	row.add_theme_constant_override("separation", 10)
 	records_bar.add_child(row)
-	var lbl := _label("RECORDS", 20, GOLD, title_font)
-	row.add_child(lbl)
+	records_title = _label("SET 1  •  RECORDS", 20, GOLD, title_font)
+	row.add_child(records_title)
 	records_track = RecordTrack.new()
 	row.add_child(records_track)
 	records_count = _label("0/10", 20, CREAM, title_font)
@@ -606,7 +607,9 @@ func _build_records_bar() -> void:
 func _render_records_bar(active: Dictionary) -> void:
 	if records_bar == null:
 		return
+	var set_num := int(active.get("modern_sets_completed", 0)) + 1
 	var played := mini(int(active.get("modern_round_songs", 0)), 10)
+	records_title.text = "SET %d  •  RECORDS" % set_num
 	records_track.set_played(played)
 	records_count.text = "%d/10" % played
 	records_count.add_theme_color_override("font_color", GOLD if played >= 10 else CREAM)
@@ -752,14 +755,15 @@ func _accent(text: String) -> String:
 
 
 func _render_status_strip(active: Dictionary) -> void:
+	var set_num := int(active.get("modern_sets_completed", 0)) + 1
 	var songs_n := int(active.get("modern_round_songs", 0))
 	var parts: Array = []
-	if songs_n < 5:
+	if set_num == 1 and songs_n < 5:
 		parts.append("5 RECORDS → 2× JUKE")
 	elif songs_n < 10:
 		parts.append("10 RECORDS → SPECIAL @ BAR")
 	else:
-		parts.append("10 RECORDS COMPLETE!")
+		parts.append("SPECIAL LIT @ BAR!")
 	var mult := maxi(1, int(active.get("modern_song_multiplier", 1)))
 	if mult > 1:
 		parts.append("JUKE %d×" % mult)
@@ -1638,7 +1642,12 @@ func _on_event(payload: Dictionary = {}) -> void:
 		"modern_special_lit":
 			show_overlay("SPECIAL IS LIT", "Shoot the Bar", 1500, TEAL)
 		"modern_special_awarded":
-			show_overlay("SPECIAL!", "Free game  •  +%s" % MPF.util.comma_sep(int(payload.get("points", 0))), 3000)
+			flash_screen(GOLD, 4)
+			var next_set := int(payload.get("set_num", 2))
+			var ncost := int(payload.get("nickel_cost", next_set))
+			show_overlay("SPECIAL!  SET %d NEXT!" % next_set,
+				"+%s  •  Jukebox price went up (%d visits/Nickel)!" % [MPF.util.comma_sep(int(payload.get("points", 0))), ncost],
+				4200, GOLD)
 		"modern_bonus_line":
 			var cnt := int(payload.get("count", 0))
 			var val := int(payload.get("value", 0))

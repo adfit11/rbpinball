@@ -133,6 +133,7 @@ characters:
       extra_ball: ["Extra ball! Extra ball! You earned it, baby!", "Well all right! That's an extra ball! Shoot again!", "Hold everything! Extra ball for the cat at the flippers!"]
       extra_ball_lit: ["Extra ball is lit in the kitchen!", "Kitchen's got an extra ball for you!"]
       special_lit: ["Special is lit at the bar!", "The bar's got a special for you!"]
+      jukebox_price_up: ["Set complete! Word got out — the cost to play the jukebox just went up!", "New set, higher stakes! The cost to play the jukebox just went up, baby!"]
       tilt_warning: ["Easy now! One more and you're out!", "Watch it, friend! Don't shake the joint!"]
       tilt: ["That's it! Out you go!", "Tilt! Bouncer's coming!"]
       song_start: ["Here's a hot one!", "Spin that record!", "Hit it!"]

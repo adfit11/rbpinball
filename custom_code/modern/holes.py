@@ -56,11 +56,24 @@ class ModernHoles(Mode):
             self.machine.events.post("modern_callout", pool="cook_extra_ball", queue=True)
             spoke = True
         if hole == "bar" and self.player.modern_special_state == 1 and not song:
-            self.player.modern_special_state = 2
+            sets = self.player.modern_sets_completed
+            base_special = settings.SCORE_SPECIAL + settings.SPECIAL_SET_STEP * sets
             self.machine.coils["c_Replay_Knock"].pulse()
-            points = award(self.machine, settings.SCORE_SPECIAL, "special")
-            self.machine.events.post("modern_special_awarded", points=points)
+            points = award(self.machine, base_special, "special")
+            self.player.modern_sets_completed += 1
+            self.player.modern_round_songs = 0
+            self.player.modern_special_state = 0
+            next_set = self.player.modern_sets_completed + 1
+            jukebox = self.machine.modes.get("modern_jukebox")
+            if jukebox and jukebox.active:
+                jukebox._show()
+            nickels = self.machine.modes.get("modern_nickels")
+            next_cost = nickels.cost() if (nickels and nickels.active) else (1 + self.player.modern_sets_completed)
+            self.machine.events.post("modern_set_completed", set_num=next_set, nickel_cost=next_cost)
+            self.machine.events.post("modern_special_awarded", points=points, set_num=next_set,
+                                     nickel_cost=next_cost)
             self.machine.events.post("modern_callout", pool="bartender_special")
+            self.machine.events.post("modern_callout", pool="mc_jukebox_price_up", queue=True)
             spoke = True
         if not spoke:
             self.machine.events.post("modern_callout", pool=settings.LOCATIONS[hole][2] + "_held", queue=True)
@@ -96,7 +109,13 @@ class ModernHoles(Mode):
 
     def _light_extra_ball(self, **kwargs):
         player = self.player
-        if player.modern_extra_ball_lit or player.modern_extra_balls_earned >= settings.MAX_EXTRA_BALLS:
+        if player.modern_extra_ball_lit:
+            return
+        if player.modern_extra_balls_earned >= settings.MAX_EXTRA_BALLS:
+            points = award(self.machine, settings.SCORE_EXTRA_BALL_OVERFLOW, "extra_ball_overflow")
+            self.machine.events.post("modern_extra_ball_overflow", points=points)
+            self.machine.events.post("modern_overlay", title="EXTRA BALL BONUS!",
+                                     subtitle=f"Max Extra Balls reached  •  +{points:,}", ms=2200, style="gold")
             return
         player.modern_extra_ball_lit = 1
         self.machine.events.post("modern_extra_ball_lit")
