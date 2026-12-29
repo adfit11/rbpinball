@@ -318,7 +318,7 @@ class PartyTime(SongRule):
     key = "party_time"
     title, goal = "PARTY TIME", "Double scoring and the Bouncer is ready. Survive the song!"
     how = ('Every score is doubled and the Bouncer is armed', 'Survive the song for 100K + 50K & Encore +1×')
-    ambient = "wander"  # no single target: lamps drift all over the table
+    ambient = "party"  # full-table Party Time dance light show (keeps Bouncer visible)
 
     def start(self):
         self.machine.game.player.modern_score_factor = S.PARTY_FACTOR

@@ -15,7 +15,7 @@ from custom_code.modern import settings as S
 
 FLIPPERS = (0.47, 0.86)
 BUMPERS = (0.38, 0.52)  # between the top and bottom bumpers
-RANKS = {"base": 0, "guide": 1, "wander": 1, "ripple": 1, "multiball": 2}
+RANKS = {"base": 0, "guide": 1, "wander": 1, "ripple": 1, "party": 1, "multiball": 2}
 
 
 def _lamps(*nums):
@@ -237,4 +237,64 @@ class Multiball(Pattern):
         return self.frames[self.index][1]
 
 
-PATTERNS = {"base": Base, "guide": Guide, "wander": Wander, "ripple": Ripple, "multiball": Multiball}
+class PartyShow(Pattern):
+    """Big Mama Thornton's Party Time: full-table juke-joint dance show (waves, cross-table strobes, spotlight sweep, rings)."""
+    step_ms = 10
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.frames, self.index, self.left = [], 0, 0
+
+    def build(self, free):
+        lamps = sorted(free, key=lambda l: -xy(l)[1])
+        if not lamps:
+            return [(10, set())]
+        rows, row_y = [], None
+        for light in lamps:
+            if row_y is None or row_y - xy(light)[1] > 0.035:
+                rows.append([])
+                row_y = xy(light)[1]
+            rows[-1].append(light)
+        cx = sum(xy(l)[0] for l in lamps) / len(lamps)
+        cy = sum(xy(l)[1] for l in lamps) / len(lamps)
+        left_half = {l for l in lamps if xy(l)[0] < cx}
+        right_half = set(lamps) - left_half
+        frames = []
+        # 1. Sweeping dance-floor wave up and down the playfield
+        for i in list(range(len(rows))) + list(range(len(rows) - 2, 0, -1)):
+            frames.append((6, {l for r in rows[max(0, i - 1):i + 2] for l in r}))
+        # 2. Left <-> right juke-joint cross-table strobe
+        for i in range(6):
+            frames.append((14, left_half if i % 2 == 0 else right_half))
+        # 3. Rotating spotlight sweep around the center of the playfield
+        slices = 12
+        for s in range(slices):
+            ang = (s / slices) * math.tau - math.pi
+            lit = set()
+            for l in lamps:
+                a = math.atan2(xy(l)[1] - cy, xy(l)[0] - cx)
+                diff = abs((a - ang + math.pi) % math.tau - math.pi)
+                if diff < 0.65:
+                    lit.add(l)
+            frames.append((7, lit))
+        # 4. Expanding rings from center out to the edges
+        for step in range(9):
+            r = 0.05 + step * 0.055
+            frames.append((6, {l for l in lamps if abs(math.dist(xy(l), (cx, cy)) - r) < 0.065}))
+        # 5. Energetic alternating sparkle bursts
+        for _ in range(10):
+            frames.append((9, set(self.rng.sample(lamps, max(1, len(lamps) // 2)))))
+        return frames
+
+    def step(self, free, targets, path_lamps=None):
+        if not self.frames:
+            self.frames = self.build(free)
+            self.index, self.left = 0, self.frames[0][0]
+        self.left -= 1
+        if self.left <= 0:
+            self.index = (self.index + 1) % len(self.frames)
+            self.left = self.frames[self.index][0]
+        return self.frames[self.index][1]
+
+
+PATTERNS = {"base": Base, "guide": Guide, "wander": Wander, "ripple": Ripple, "party": PartyShow, "multiball": Multiball}

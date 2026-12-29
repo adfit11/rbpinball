@@ -32,7 +32,7 @@ class TestAmbientPatterns:
 
     def test_wander_and_multiball_cover_the_table(self):
         free = list(S.LAMP_XY)
-        for name, at_least in (("wander", 8), ("multiball", 30)):
+        for name, at_least in (("wander", 8), ("party", 35), ("multiball", 30)):
             pattern = ambient.PATTERNS[name](rng=random.Random(1))
             seen = set()
             for _ in range(200):
