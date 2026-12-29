@@ -115,7 +115,7 @@ class TestModernNickels(ModernTestCase):
         self.assertEventCalled("modern_nickel_awarded")
         self.assertEqual(self.player.modern_nickel, 1)
         self.assertEqual(self.player.modern_nickel_target, "")
-        self.assertEqual(nickels.cost(), 2)
+        self.assertEqual(nickels.cost(), 1)
 
     def test_wrong_location_refuses_and_keeps_target(self):
         self.start_modern()
@@ -474,7 +474,6 @@ class TestModernBallFeatures(ModernTestCase):
         nickels = self.machine.modes["modern_nickels"]
         self.player.modern_nickel_target = "booths"
         self.player.modern_nickel_cost = cost
-        self.player.modern_nickel_step = settings.NICKEL_COSTS.index(cost)
         nickels._show()
         return self.machine.modes["modern_targets"], director(self.machine)
 

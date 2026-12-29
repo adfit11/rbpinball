@@ -30,7 +30,7 @@ SCORE_DROP_THE_NEEDLE = 25_000
 SCORE_SPECIAL = 500_000
 
 # Nickels
-NICKEL_COSTS = (1, 2, 3, 4, 5)
+NICKEL_COSTS = (1, 1, 1, 1, 1)
 
 # Input
 SELECT_SWITCH = "s_green_button_right_56"
