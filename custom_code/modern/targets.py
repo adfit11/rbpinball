@@ -51,6 +51,8 @@ class ModernTargets(Mode):
             self.add_mode_event_handler(f"drop_target_bank_{bank}_up", self._bank_up, bank=bank)
         self.add_mode_event_handler("modern_freeze", self._freeze)
         self.add_mode_event_handler("balldevice_bd_trough_ejecting_ball", self._serve)
+        self.add_mode_event_handler("modern_song_started", self._song_started)
+        self.add_mode_event_handler("modern_song_ended", self._song_ended)
         for switch in self.machine.switches.values():
             if switch.name not in SKILL_IGNORED and not switch.name.startswith(("s_top_drop", "s_right_drop")):
                 self.add_mode_event_handler(switch.name + "_active", self._playfield_hit)
@@ -70,8 +72,20 @@ class ModernTargets(Mode):
     def _schedule(self, name, delay, callback):
         self.delay.reset(ms=delay, name=name, callback=callback)
 
+    def _drops_cascading(self):
+        return self.cascading and not song_mode_running(self.machine)
+
+    def _song_started(self, **kwargs):
+        self.delay.remove("drops")
+        self._show_lamps()
+
+    def _song_ended(self, **kwargs):
+        if self._drops_cascading():
+            self._schedule("drops", SCAN_MS, self._advance_drops)
+            self._show_lamps()
+
     def _advance_drops(self):
-        if not self.cascading:
+        if not self._drops_cascading():
             return
         self.drop_index = self.drop_index % 5 + 1
         self._show_lamps()
@@ -102,7 +116,8 @@ class ModernTargets(Mode):
         if not self.ball_active:
             self.ball_active = True
             self.machine.events.post("modern_ball_in_play")
-            self._schedule("drops", RESUME_MS, self._advance_drops)
+            if self._drops_cascading():
+                self._schedule("drops", RESUME_MS, self._advance_drops)
             self._schedule("craters", RESUME_MS, self._advance_craters)
         self.can_freeze = True
 
@@ -114,7 +129,7 @@ class ModernTargets(Mode):
         self.delay.remove("craters")
         self.machine.events.post("modern_lamps_frozen")
         wait_ms = FREEZE_MS if self.ball_active else SKILL_SHOT_FREEZE_MS
-        if self.cascading:
+        if self._drops_cascading():
             self._schedule("drops", wait_ms, self._advance_drops)
         self._schedule("craters", wait_ms, self._advance_craters)
 
@@ -127,7 +142,7 @@ class ModernTargets(Mode):
         return lit
 
     def _drop_hit(self, bank, target, **kwargs):
-        lit = self.cascading and target == self.drop_index
+        lit = self._drops_cascading() and target == self.drop_index
         self.down_targets.add((bank, target))
         self.player.modern_bonus_drops += 1
         if lit:
@@ -213,7 +228,7 @@ class ModernTargets(Mode):
             return
         lamps = self.lamps
         for index, light in enumerate(settings.DROP_LAMPS, 1):
-            lamps.set("drops", light, STEADY if self.cascading and index == self.drop_index else 0)
+            lamps.set("drops", light, STEADY if self._drops_cascading() and index == self.drop_index else 0)
         for crater, light in enumerate(settings.CRATER_LAMPS, 1):
             lamps.set("craters", light, STEADY if self.crater_lit(crater) else 0)
         for bank, light in settings.BANK_LAMPS.items():
