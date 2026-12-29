@@ -101,13 +101,13 @@ func set_tag(p: PanelContainer, text: String, centre: Vector2, done := false) ->
 func _init() -> void:
 	size = Vector2(1280, 720)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var frame := put(self, TextureRect.new(), Rect2(0, 0, 1280, 720)) as TextureRect
+	frame.texture = load("res://images/modern/stage/frame.png")
+	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	video_slot = put(self, ColorRect.new(), WINDOW)
 	(video_slot as ColorRect).color = Color.BLACK
 	video_slot.clip_contents = true
 	_build_intro()
-	var frame := put(self, TextureRect.new(), Rect2(0, 0, 1280, 720)) as TextureRect
-	frame.texture = load("res://images/modern/stage/frame.png")
-	frame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	device = put(self, TextureRect.new(), LEFT)
 	device.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	device.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED

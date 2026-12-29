@@ -72,8 +72,8 @@ class SimMonitorColors(CustomCode):
 
     def _hook_virtual_ball_devices(self):
         self._hook_clear_switch("c_trough_release", "s_trough_1_40")
-        self._hook_clear_switch("c_hole_kicker_top", "s_hole_kicker_top_23")
-        self._hook_clear_switch("c_side_kicker_left", "s_side_kicker_left_43")
+        self._hook_clear_switch("c_hole_kicker_top", "s_hole_kicker_top_23", latch_until_eject=True)
+        self._hook_clear_switch("c_side_kicker_left", "s_side_kicker_left_43", latch_until_eject=True)
         self._hook_clear_switch("c_subway_kicker", "s_subway_kicker_0", delay_s=0.05)
 
         subway_lock = self.machine.coils.get("c_subway_lock")
@@ -116,18 +116,33 @@ class SimMonitorColors(CustomCode):
 
             outhole.pulse = _pulse_outhole
 
-    def _hook_clear_switch(self, coil_name, switch_name, delay_s=0.0):
+    def _hook_clear_switch(self, coil_name, switch_name, delay_s=0.0, latch_until_eject=False):
         coil = self.machine.coils.get(coil_name)
         sw = self.machine.switches.get(switch_name)
         if not coil or not sw:
             return
+        latched = [False]
+        if latch_until_eject:
+            self.machine.switch_controller.add_switch_handler(
+                switch_name, lambda: latched.__setitem__(0, True), state=1
+            )
+            self.machine.switch_controller.add_switch_handler(
+                switch_name,
+                lambda _sw=sw: self.machine.clock.loop.call_soon(
+                    lambda: self.machine.switch_controller.process_switch(_sw.name, state=1)
+                    if latched[0] and not self.machine.switch_controller.is_active(_sw) else None
+                ),
+                state=0,
+            )
         orig_pulse = coil.pulse
 
         def _clear(_sw=sw):
+            latched[0] = False
             if self.machine.switch_controller.is_active(_sw):
                 self.machine.switch_controller.process_switch(_sw.name, state=0)
 
         def _pulse_and_clear(*args, _orig=orig_pulse, _delay=delay_s, **kw):
+            latched[0] = False
             result = _orig(*args, **kw)
             if _delay:
                 self.machine.clock.loop.call_later(_delay, _clear)
