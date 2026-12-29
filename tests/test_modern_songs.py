@@ -244,9 +244,9 @@ class TestModernSongs(ModernTestCase):
         rule.on_location(rule.destination)
         self.assertTrue(rule.completed)
 
-    def test_request_night_all_five(self):
+    def test_request_night_any_four(self):
         rule = self.start_slot(8)
-        for loc in S.LOCATION_NAMES:
+        for loc in S.LOCATION_NAMES[:S.REQUESTS_TO_COMPLETE]:
             rule.on_location(loc)
         self.assertTrue(rule.completed)
 

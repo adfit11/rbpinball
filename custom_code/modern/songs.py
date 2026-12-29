@@ -395,33 +395,35 @@ class OrderUp(SongRule):
 
 class RequestNight(SongRule):
     key = "request_night"
-    title, goal, ends_on_complete = "REQUEST NIGHT", "Take a request at every location", True
-    how = ('Hit all 5 spots: Bar, Kitchen, Booths (right drops), Bandstand & Coat Check', 'Complete all 5 for +50K & Encore +1×')
+    title, goal, ends_on_complete = "REQUEST NIGHT", "Take a request at any 4 locations", True
+    how = ('Hit any 4 of the 5 spots: Bar, Kitchen, Booths, Bandstand & Coat Check', 'Complete 4 requests for +50K & Encore +1×')
 
     def start(self):
         self.remaining = list(LOC)
+        self.done = 0
         self.flash(self.remaining)
 
     def on_location(self, location):
-        if location in self.remaining:
+        if location in self.remaining and not self.completed:
             self.remaining.remove(location)
-            self.pay(S.REQUEST_VALUES[len(LOC) - len(self.remaining) - 1], "request")
+            self.done += 1
+            self.pay(S.REQUEST_VALUES[self.done - 1], "request")
             self.shot()
-            self.flash(self.remaining)
-            if not self.remaining:
+            if self.done >= S.REQUESTS_TO_COMPLETE:
+                self.lamps.clear("song")
                 self.pay(S.FINAL_REQUEST_AWARD, "final_request")
                 self.complete()
-            elif len(self.remaining) == 1:
-                self.announce_target(self.remaining[0], queue=True)
+            else:
+                self.flash(self.remaining)
 
     def ambient_speed(self):
-        return 1 + 0.2 * (len(LOC) - len(self.remaining))
+        return 1 + 0.2 * self.done
 
     def status(self):
-        return "STILL TO VISIT: " + ", ".join(S.LOCATIONS[loc][0].removeprefix("the ").upper() for loc in self.remaining)
+        return "OPEN SPOTS: " + ", ".join(S.LOCATIONS[loc][0].removeprefix("the ").upper() for loc in self.remaining)
 
     def progress(self):
-        return len(LOC) - len(self.remaining), len(LOC)
+        return self.done, S.REQUESTS_TO_COMPLETE
 
 
 class DanceFloor(SongRule):
@@ -456,7 +458,7 @@ class DanceFloor(SongRule):
 class HitMe(SongRule):
     key = "hit_me"
     title, goal, ends_on_complete = "HIT ME!", "Tap green to stop the dial, then hit the lit location", True
-    how = ('Tap Right Green to stop the dial, then shoot where it lands', 'Hit 3 targets (45K each) for +50K & Encore +1×')
+    how = ('Tap Right Green to stop the dial, then shoot where it lands', 'Hit 2 targets (60K each) for +50K & Encore +1×')
 
     def start(self):
         self.hits = 0

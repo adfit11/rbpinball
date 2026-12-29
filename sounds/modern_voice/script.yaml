@@ -147,7 +147,7 @@ characters:
       mode_jukebox_jackpot: ["Every button's a jackpot!", "The jukebox is paying out!"]
       mode_party_time: ["Party time! Everything pays double!", "The bouncer's watching your back. Party on!"]
       mode_order_up: ["Order up! Grab it from the kitchen!", "Hot plate coming through!"]
-      mode_request_night: ["Request night! Take every request in the house!", "Everybody's got a request tonight!"]
+      mode_request_night: ["Request night! Hit any four spots around the house!", "Everybody's got a request! Hit four locations!"]
       mode_dance_floor: ["Pack that dance floor!", "Get those dancers moving!"]
       mode_hit_me: ["Hit me! Stop that dial!", "Spin it and hit it!"]
       lock_lit: ["Play the jukebox! Lock is lit!", "Hit the jukebox! Lock is lit!"]
