@@ -255,9 +255,10 @@ class ModernRentParty(Mode):
             return
         outhole = self.machine.ball_devices.get("bd_outhole")
         trough = self.machine.ball_devices.get("bd_trough")
-        if (outhole and trough and self.machine.playfield.balls > 1
+        outhole_sw = self.machine.switches.get("s_trough_3_20")
+        if (outhole and trough and outhole_sw and self.machine.playfield.balls > 1
                 and outhole.state == "idle" and trough.state == "idle"
-                and not self.machine.switch_controller.is_active("s_trough_3_20")):
+                and not self.machine.switch_controller.is_active(outhole_sw)):
             self.machine.switch_controller.process_switch("s_trough_3_20", state=1)
         self.delay.reset(ms=300, name="debug_multiball_drain", callback=self._debug_drain_step)
 
