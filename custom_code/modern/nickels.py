@@ -52,18 +52,20 @@ class ModernNickels(Mode):
 
     def _resume(self, **kwargs):
         self.suspended = max(0, self.suspended - 1)
-        self._show()
+        if self.hunting() and not self.player.modern_nickel_target:
+            self._direct()
+        else:
+            self._show()
 
     def _direct(self, exclude=""):
-        if self.player.modern_nickel:
+        if self.player.modern_nickel or not self.hunting():
             self.player.modern_nickel_target = ""
         else:
             # The Kitchen shares L45 with Extra Ball, so it is never the target while extra ball is lit.
             blocked = {exclude, "kitchen" if self.player.modern_extra_ball_lit else ""}
             choices = [l for l in settings.LOCATION_NAMES if l not in blocked]
             self.player.modern_nickel_target = random.choice(choices)
-            if self.hunting():
-                self._announce_target()
+            self._announce_target()
         self._show()
 
     def _announce_target(self):

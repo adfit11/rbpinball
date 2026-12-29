@@ -717,6 +717,10 @@ func _render_card(active: Dictionary) -> void:
 			line = mode_status
 			done = mode_done
 			goal = mode_goal
+	elif task_title_text == "RENT PARTY!" and not rent_live:
+		label = "RENT PARTY!"
+		title = _accent("THE BACK ROOM IS FULL!")
+		line = task_detail_text
 	elif skill_shot_ready:
 		label = "SKILL SHOT"
 		title = _accent("DROP THE NEEDLE")
