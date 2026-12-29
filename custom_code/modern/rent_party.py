@@ -181,7 +181,7 @@ class ModernRentParty(Mode):
             self.machine.events.post("modern_callout", pool="doorman_gate_crasher")
         self.machine.events.post("modern_rent_party_started", gate_crasher=crasher, jackpot=self.jackpot_value())
         self.machine.events.post("modern_overlay", title="RENT PARTY MULTIBALL!",
-                                 subtitle="3 balls in play! Every lit button is a JACKPOT",
+                                 subtitle="3 balls in play! Hit the Jukebox for JACKPOTS",
                                  ms=3500, style="gold")
         self.machine.events.post("modern_callout", pool="mc_rent_party")
 

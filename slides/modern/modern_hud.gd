@@ -545,16 +545,16 @@ func _render_card(active: Dictionary) -> void:
 		detail = "Tap Right Green to freeze the cascade (5 s)"
 	elif int(active.get("modern_nickel", 0)) > 0 and int(active.get("modern_locked_balls", 0)) >= 2:
 		label = "RENT PARTY READY"
-		title = "HIT LIT BUTTON FOR " + _accent("MULTIBALL")
-		line = "2 balls locked  •  one more lit button launches 3-ball Rent Party!"
+		title = "HIT THE " + _accent("JUKEBOX")
+		line = "2 balls locked  •  Play the Juke to launch 3-ball Rent Party!"
 	elif int(active.get("modern_nickel", 0)) > 0:
 		var locked_n := int(active.get("modern_locked_balls", 0))
-		title = "HIT A " + _accent("LIT BUTTON")
+		title = "PLAY THE " + _accent("JUKEBOX")
 		if locked_n == 1:
-			line = "Nickel ready  •  lock Ball 2 & pick an artist (plunge to start)"
+			line = "Nickel ready  •  hit the Jukebox to lock Ball 2 & pick an artist"
 			detail = "Next Nickel after this launches 3-ball Rent Party Multiball!"
 		else:
-			line = "Nickel ready  •  lock Ball 1 & pick an artist (plunge to start)"
+			line = "Nickel ready  •  hit the Jukebox to lock Ball 1 & pick an artist"
 			detail = "2 artist rounds lock 2 balls  •  3rd Nickel launches Rent Party Multiball"
 	else:
 		var target := str(active.get("modern_nickel_target", ""))
@@ -568,7 +568,7 @@ func _render_card(active: Dictionary) -> void:
 			title = "GET A " + _accent("NICKEL")
 			line = "Visit the club staff"
 		if locked_n >= 2:
-			detail = "2 balls locked  •  1 more Nickel + lit button starts RENT PARTY MULTIBALL!"
+			detail = "2 balls locked  •  1 more Nickel + hit the Jukebox for RENT PARTY MULTIBALL!"
 		elif locked_n == 1:
 			detail = "1 ball locked  •  1 more song, then your next Nickel starts Rent Party Multiball"
 		else:
@@ -1234,7 +1234,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 	match e:
 		"modern_splash_show":
 			show_overlay("WELCOME TO THE JUKE JOINT",
-				"Hit the club staff for a NICKEL, then shoot a lit JUKEBOX button. " +
+				"Hit the club staff for a NICKEL, then PLAY THE JUKEBOX. " +
 				"Songs 1 & 2 lock the ball and serve to the plunger; your 3rd Nickel launches RENT PARTY 3-BALL MULTIBALL!\nPress START to skip.", 5800, TEAL)
 		"modern_nickel_directed":
 			_set_caption("Shoot the %s  (%d / %d)" % [payload.get("location_name", ""), int(payload.get("progress", 0)), int(payload.get("cost", 1))])
@@ -1242,9 +1242,9 @@ func _on_event(payload: Dictionary = {}) -> void:
 			_set_caption("Not here! Try %s" % payload.get("target", ""))
 		"modern_nickel_awarded":
 			var l_now := int(MPF.game.player.get("modern_locked_balls", 0))
-			var n_sub := "RENT PARTY READY! Hit a lit button for 3-ball Multiball!" if l_now >= 2 else ("Hit a lit button to lock Ball %d & pick a song" % (l_now + 1))
+			var n_sub := "RENT PARTY READY! Hit the Jukebox for 3-ball Multiball!" if l_now >= 2 else ("Play the Juke to lock Ball %d & pick a song" % (l_now + 1))
 			show_overlay("NICKEL!", "+%s  •  %s" % [MPF.util.comma_sep(int(payload.get("points", 0))), n_sub], 1800, GOLD if l_now >= 2 else BRASS)
-			_set_caption("RENT PARTY READY — hit a lit jukebox button!" if l_now >= 2 else "Shoot the jukebox, hit a lit button")
+			_set_caption("RENT PARTY READY — hit the Jukebox!" if l_now >= 2 else "Play the Jukebox!")
 		"modern_floor_nickel":
 			show_overlay("NICKEL ON THE FLOOR!", "", 1200)
 		"modern_jukebox_no_nickel":
@@ -1423,7 +1423,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 				_play_rent_party()
 			rent_live = true
 			super_lit = false
-			rent_text = "Lit buttons pay %s" % commas(int(payload.get("jackpot", 0)))
+			rent_text = "Hit the Jukebox for %s" % commas(int(payload.get("jackpot", 0)))
 			rent_done = 0
 			rent_goal = 3
 		"modern_song_shot":
