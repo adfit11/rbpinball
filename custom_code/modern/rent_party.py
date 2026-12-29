@@ -3,6 +3,7 @@
 import random
 
 from mpf.core.mode import Mode
+from mpf.platforms.virtual import VirtualHardwarePlatform
 
 from custom_code.modern import settings as S
 from custom_code.modern.jukebox import song_mode_running
@@ -56,6 +57,7 @@ class ModernRentParty(Mode):
         self.total = 0
         self.building = False
         self.launching = False
+        self._debug_draining = False
         self.add_mode_event_handler("multiball_lock_modern_subway_lock_full", self._build_up)
         self.add_mode_event_handler("classic_subway_arrival_unconfirmed", self._cancel_launch)
         self.add_mode_event_handler("modern_location_hit", self._location)
@@ -68,6 +70,8 @@ class ModernRentParty(Mode):
         self.add_mode_event_handler("modern_song_ended", self._on_song_ended)
         for event in ("modern_selector_opened", "modern_song_started", "modern_song_ended", "player_modern_nickel"):
             self.add_mode_event_handler(event, self._show_lock)
+        if isinstance(self.machine.default_platform, VirtualHardwarePlatform):
+            self.add_mode_event_handler("s_flipper_left_active", self._debug_end_multiball)
         self._update_locks()
         self._show_lock()
 
@@ -237,8 +241,28 @@ class ModernRentParty(Mode):
         pool = "mc_jackpot_1" if step == 1 else ("mc_jackpot_2" if step == 2 else "mc_jackpot")
         self.machine.events.post("modern_callout", pool=pool)
 
+    def _debug_end_multiball(self, **kwargs):
+        """Monitor/virtual-only testing shortcut: Left Flipper drains extra balls down to 1 ball in play."""
+        if not self.multiball or self._debug_draining or self.machine.game.balls_in_play <= 1:
+            return
+        self._debug_draining = True
+        self._debug_drain_step()
+
+    def _debug_drain_step(self):
+        if not self.multiball or self.machine.game.balls_in_play <= 1:
+            self._debug_draining = False
+            return
+        outhole = self.machine.ball_devices.get("bd_outhole")
+        trough = self.machine.ball_devices.get("bd_trough")
+        if (outhole and trough and self.machine.playfield.balls > 1
+                and outhole.state == "idle" and trough.state == "idle"
+                and not self.machine.switch_controller.is_active("s_trough_3_20")):
+            self.machine.switch_controller.process_switch("s_trough_3_20", state=1)
+        self.delay.reset(ms=300, name="debug_multiball_drain", callback=self._debug_drain_step)
+
     def _party_ended(self, **kwargs):
-        self.multiball, self.super_lit, self.launching = False, False, False
+        self.multiball, self.super_lit, self.launching, self._debug_draining = False, False, False, False
+        self.delay.remove("debug_multiball_drain")
         self.lamps.clear("rent_party")
         self.lamps.clear_ambient("rent_party")
         self._update_locks()
@@ -247,6 +271,8 @@ class ModernRentParty(Mode):
         self.machine.events.post("modern_overlay", title="RENT PARTY TOTAL", subtitle=f"{self.total:,}", ms=2500)
 
     def mode_stop(self, **kwargs):
+        self._debug_draining = False
+        self.delay.remove("debug_multiball_drain")
         self.lamps.clear("rent_party")
         self.lamps.clear("lock")
         self.lamps.clear_ambient("rent_party")
