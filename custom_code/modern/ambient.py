@@ -95,8 +95,13 @@ class Stream(Pattern):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.run, self.pos, self.wait, self.turn, self.sparks = [], 0, 0, 0, {}
+        self._last_targets = ()
 
     def step(self, free, targets, path_lamps=None):
+        target_key = tuple(targets)
+        if target_key != self._last_targets:
+            self._last_targets = target_key
+            self.run, self.pos, self.wait = [], 0, 0
         lit = set()
         if self.twinkle:
             self.sparks = {l: n - 1 for l, n in self.sparks.items() if n > 1}

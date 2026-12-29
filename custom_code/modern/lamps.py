@@ -7,7 +7,7 @@ A virtual lamp (the Booths) is an alias the targets mode points at a group of re
 import logging
 
 from custom_code.modern import settings
-from custom_code.modern.ambient import PATTERNS, RANKS
+from custom_code.modern.ambient import JUKEBOX_SPOT, PATTERNS, RANKS
 
 LOG = logging.getLogger("modern.lamps")
 WATCHED = {light for (_, light, _) in settings.LOCATIONS.values() if light}
@@ -71,6 +71,11 @@ class LampDirector:
 
     def ambient_targets(self):
         """Where each flashing request is, so a stream can lead the player to it."""
+        game = self.machine.game
+        player = game.player if game else None
+        key = max(self.ambients, key=lambda k: RANKS[self.ambients[k][0]])
+        if key == "base" and player and player.modern_nickel:
+            return [JUKEBOX_SPOT]
         spots = []
         for (_, light), state in sorted(self.requests.items()):
             real = [l for l in self._real(light) if l in settings.LAMP_XY and l not in settings.LOCK_LAMPS]

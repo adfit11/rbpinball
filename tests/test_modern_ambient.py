@@ -128,3 +128,11 @@ class TestAmbientLamps(ModernTestCase):
         lamps.clear_ambient("song")
         self.lit_lamps(.2)
         self.assertEqual(lamps.ambient_override, set())
+
+    def test_holding_nickel_directs_stream_only_to_jukebox(self):
+        self.start_modern()
+        lamps = self.machine.modes["modern"].lamps
+        lamps.set("gate", S.LOCATIONS["coat_check"][1], FLASH)
+        lamps.set("special", S.LOCATIONS["bar"][1], FLASH)
+        self.give_nickel()
+        self.assertEqual(lamps.ambient_targets(), [ambient.JUKEBOX_SPOT])
