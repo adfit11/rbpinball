@@ -18,10 +18,10 @@ high_score:
       - HIGH SCORE 3
   defaults:
     score:
-      - ADF: 425000
-      - RUTH: 310000
-      - LOUIS: 248000
-      - ETTA: 196000
+      - "---": 0
+      - "---": 0
+      - "---": 0
+      - "---": 0
 
 slide_player:
   high_score_enter_initials:

@@ -24,6 +24,8 @@ class TestClassicSubway(MpfGameTestCase):
             self.hit_and_release_switch("s_flipper_right")
         self.hit_and_release_switch("s_start_47")
         self.advance_time_and_run(1)
+        self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(1)
         self.hit_and_release_switch("s_10_points_15")
         # Crater contact right after the serve's trough eject is ignored.
         self.advance_time_and_run(1.5)

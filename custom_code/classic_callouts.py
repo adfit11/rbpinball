@@ -13,7 +13,9 @@ SELECTION_SCRIPT = os.path.join("sounds", "selection_voice", "script.yaml")
 MAX_QUEUE_SECS = 4
 # Ball, player and end-of-game lines follow the drain line, so they may wait longer.
 SEQUENCE_POOLS = {"ball_start", "last_ball", "shoot_again", "player_1", "player_2", "player_3", "player_4",
-                  "game_over", "high_score"}
+                  "game_over", "high_score", "extra_ball_lit", "extra_ball", "outlane_extra_lit",
+                  "special_lit", "special_collect", "jam_session"}
+PREEMPT_POOLS = {"jam_session", "special_lit", "special_collect", "extra_ball_lit", "extra_ball"}
 SEQUENCE_QUEUE_SECS = 15
 # Routine shots (Bar, Kitchen) only speak when the announcer has been quiet this long.
 ROUTINE_GAP_SECS = 6
@@ -43,14 +45,14 @@ def pick(lines, last=None):
     return random.choice([line for line in lines if line is not last] or lines)
 
 
-def play_line(mode, line, wait=MAX_QUEUE_SECS, calling_context="classic_voice"):
+def play_line(mode, line, wait=MAX_QUEUE_SECS, calling_context="classic_voice", action="play"):
     """Queue a line on GMC's voice bus, ducking the music, with the same BCP trigger a sound_player sends."""
     machine = mode.machine
     client = machine.bcp.transport.get_named_client("local_display") if machine.options.get("bcp") else None
     if client:
         machine.bcp.interface.bcp_trigger_client(
             client, name="sounds_play", context=mode.name, calling_context=calling_context, priority=mode.priority,
-            settings={line["sound"]: {"action": "play", "bus": "voice", "max_queue_time": wait, "ducking": DUCKING}})
+            settings={line["sound"]: {"action": action, "bus": "voice", "max_queue_time": wait, "ducking": DUCKING}})
 
 
 class ClassicCallouts(Mode):
@@ -61,6 +63,12 @@ class ClassicCallouts(Mode):
         self.last = {}
         self.last_spoken = self.machine.clock.get_time()
         self.in_play = False
+        self.splash_queue = None
+        self.splash_shown = False
+        self.add_mode_event_handler("ball_starting", self._ball_starting, priority=10000)
+        self.add_mode_event_handler("s_start_47_active", self._end_splash)
+        self.add_mode_event_handler("game_will_end", self._end_splash)
+        self.add_mode_event_handler("game_ending", self._end_splash)
         handlers = {
             "ball_started": self._ball_started,
             "ball_will_end": self._ball_will_end,
@@ -68,6 +76,7 @@ class ClassicCallouts(Mode):
             "high_score_enter_initials": self._high_score,
             "tilt_warning": self._say_pool("tilt_warning"),
             "tilt": self._tilt,
+            "classic_skill_shot_hit": self._say_pool("skill_shot"),
             "classic_ball_save_qualified": self._lit_drop,
             "player_classic_bonus_multiplier": self._bonus_multiplier,
             "classic_open_gate": self._gate_open,
@@ -79,6 +88,12 @@ class ClassicCallouts(Mode):
             "ball_hold_classic_firepit_held_ball": self._firepit,
             "extra_ball_classic_firepit_extra_awarded": self._say_pool("extra_ball"),
             "extra_ball_classic_outlane_extra_awarded": self._say_pool("extra_ball"),
+            "classic_outlane_extra_lit": self._say_pool("outlane_extra_lit"),
+            "classic_special_one_left": self._say_pool("special_one_left"),
+            "classic_special_lit": self._say_pool("special_lit"),
+            "classic_award_special": self._say_pool("special_collect"),
+            "classic_spinner_1000_lit": self._say_pool("bandstand_hot"),
+            "classic_freeze": self._freeze,
             "classic_lock_qualified": self._lock_qualified,
             "multiball_lock_classic_subway_lock_locked_ball": self._locked,
             "multiball_classic_subway_started": self._say_pool("jam_session"),
@@ -105,12 +120,38 @@ class ClassicCallouts(Mode):
         self.last_spoken = now
         self.machine.events.post("classic_voice", pool=pool, speaker=line["speaker"], file="res://" + line["path"],
                                  text=line["text"])
-        play_line(self, line, SEQUENCE_QUEUE_SECS if pool in SEQUENCE_POOLS else MAX_QUEUE_SECS)
+        play_line(
+            self,
+            line,
+            SEQUENCE_QUEUE_SECS if pool in SEQUENCE_POOLS else MAX_QUEUE_SECS,
+            action="replace" if pool in PREEMPT_POOLS else "play",
+        )
 
     def _say_pool(self, pool):
         def handler(**kwargs):
             self.say(pool)
         return handler
+
+    def _ball_starting(self, queue=None, **kwargs):
+        if self.splash_shown or queue is None:
+            return
+        self.splash_shown = True
+        self.delay.add(ms=500, name="welcome", callback=self.say, pool="game_start")
+        queue.wait()
+        self.splash_queue = queue
+        self.machine.variables.set_machine_var("classic_splash_active", 1)
+        self.machine.events.post("classic_splash_show")
+
+    def _end_splash(self, **kwargs):
+        if self.splash_queue is None:
+            return
+        queue, self.splash_queue = self.splash_queue, None
+        self.machine.variables.set_machine_var("classic_splash_active", 0)
+        self.machine.events.post("classic_splash_hide")
+        queue.clear()
+
+    def mode_stop(self, **kwargs):
+        self._end_splash()
 
     def _ball_started(self, is_extra_ball=False, **kwargs):
         self.in_play = True
@@ -120,7 +161,8 @@ class ClassicCallouts(Mode):
             self.say("shoot_again")
             return
         if player == 1 and ball == 1:
-            self.say("game_start")
+            if not self.splash_shown:
+                self.say("game_start")
             return
         if game.num_players > 1:
             self.say(f"player_{player}")
@@ -144,10 +186,13 @@ class ClassicCallouts(Mode):
     def _bonus_multiplier(self, value, prev_value=1, **kwargs):
         self.bonus_raised = value > prev_value
 
-    def _lit_drop(self, **kwargs):
-        # Once the bonus multiplier is maxed, a lit drop only re-arms the saver.
+    def _lit_drop(self, newly_armed=True, **kwargs):
+        # Once the bonus multiplier is maxed, only announce Bouncer when it actually re-arms.
         raised, self.bonus_raised = self.bonus_raised, False
-        self.say(f"encore_x{self.machine.game.player.classic_bonus_multiplier}" if raised else "bouncer_lit")
+        if raised:
+            self.say(f"encore_x{self.machine.game.player.classic_bonus_multiplier}")
+        elif newly_armed:
+            self.say("bouncer_lit")
 
     def _bank_down(self, bank, **kwargs):
         # Runs before classic_targets records this bank, so a different stored bank means both are down.
@@ -178,13 +223,21 @@ class ClassicCallouts(Mode):
 
     def _bonus_units(self, value, prev_value=0, **kwargs):
         if self.in_play and value == 19 and prev_value < 19:
+            self.machine.events.post("classic_bar_tab_lit")
             self.say("bar_tab_lit")
 
     def _saucer(self, **kwargs):
-        if self.machine.game.player.classic_bonus_units == 19:
+        player = self.machine.game.player
+        if player.classic_special_ready:
+            return
+        if player.classic_bonus_units == 19:
             self.say("bar_tab_collect")
         else:
             self.say("bar", routine=True)
+
+    def _freeze(self, **kwargs):
+        if self.in_play:
+            self.say("freeze", routine=True)
 
     def _firepit(self, **kwargs):
         if not (self.machine.game.player.classic_extra_ball_ready or self.machine.game.player.classic_outlane_extra_ready):

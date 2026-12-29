@@ -64,6 +64,8 @@ class TestGameSelection(MpfGameTestCase):
 
         self.hit_and_release_switch("s_start_47")
         self.advance_time_and_run(1)
+        self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(1)
         self.assertModeRunning("classic")
         self.assertPlayerCount(2)
         self.hit_and_release_switch(green_button)
@@ -137,13 +139,15 @@ class TestGameSelection(MpfGameTestCase):
         self.machine.events.remove_handler_by_key(denial)
         self.hit_and_release_switch("s_start_47")
         self.advance_time_and_run(1)
+        self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(1)
         self.assertGameIsRunning()
         self.assertEventCalled("game_started", 1)
         self.assertEqual(self.machine.variables.get_machine_var("session_game"), "classic")
         self.assertEqual(self.machine.variables.get_machine_var("session_players"), 2)
 
         self.machine.game.end_game()
-        self.advance_time_and_run(1)
+        self.advance_time_and_run(7)
         self.assertGameIsNotRunning()
         self.assert_selection("game", "modern", 1)
         self.assertEqual(self.machine.variables.get_machine_var("session_game"), "")
@@ -159,11 +163,10 @@ class TestGameSelection(MpfGameTestCase):
                     self.choose_game_and_count(game, count)
                     previous_starts = self._events.get("ball_started", 0)
                     self.hit_and_release_switch("s_start_47")
-                    # Modern holds the first ball behind its rules splash until Start is pressed again.
+                    # Both Classic and Modern hold the first ball behind their rules splash until Start is pressed again.
                     self.advance_time_and_run(1)
-                    if game == "modern":
-                        self.hit_and_release_switch("s_start_47")
-                        self.advance_time_and_run(1)
+                    self.hit_and_release_switch("s_start_47")
+                    self.advance_time_and_run(1)
                     self.assertGameIsRunning()
                     self.assertPlayerCount(count)
                     self.assertPlayerNumber(1)
@@ -205,6 +208,8 @@ class TestGameSelection(MpfGameTestCase):
         self.machine.events.remove_handler_by_key(denial)
         self.hit_and_release_switch("s_start_47")
         self.advance_time_and_run(1)
+        self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(1)
         self.assertPlayerCount(2)
         self.assertEventCalled("ball_started", 1)
 
@@ -217,6 +222,8 @@ class TestGameSelection(MpfGameTestCase):
         for count in (1, 4):
             with self.subTest(players=count):
                 self.choose_game_and_count("classic", count)
+                self.hit_and_release_switch("s_start_47")
+                self.advance_time_and_run(.1)
                 self.hit_and_release_switch("s_start_47")
                 self.advance_time_and_run(1)
                 self.assertPlayerCount(count)
@@ -232,7 +239,7 @@ class TestGameSelection(MpfGameTestCase):
                         served += 1
                         self.assertEventCalled("balldevice_bd_trough_ejecting_ball", served)
 
-                        self.hit_switch_and_run("s_trough_3_20", 1)
+                        self.hit_switch_and_run("s_trough_3_20", 4)
                         self.release_switch_and_run("s_trough_3_20", .1)
                         final_turn = ball == 3 and player == count
                         self.hit_switch_and_run("s_trough_1_40", 1 if final_turn else .1)
@@ -249,6 +256,8 @@ class TestGameSelection(MpfGameTestCase):
         self.hit_switch_and_run("s_trough_1_40", 1)
         self.choose_game_and_count("classic", 2)
         self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(1)
+        self.hit_and_release_switch("s_start_47")
         self.release_switch_and_run("s_trough_1_40", 2)
         player = self.machine.game.player
 
@@ -261,8 +270,14 @@ class TestGameSelection(MpfGameTestCase):
 
         self.hit_switch_and_run("s_trough_3_20", .1)
         self.assertPlayerNumber(1)
-        self.advance_time_and_run(1)
+        self.advance_time_and_run(2.8)
+        self.assertEqual(player.score, 4100)
+        self.assertPlayerNumber(1)
+        # Base bonus + Encore chime + 2s hold before advancing to Player 2
+        self.advance_time_and_run(1.5)
         self.assertEqual(player.score, 8100)
+        self.assertPlayerNumber(1)
+        self.advance_time_and_run(2.0)
         self.assertPlayerNumber(2)
         self.assertEqual(self.machine.game.player.score, 0)
         self.assertEqual(player.classic_counting_bonus, 0)
@@ -271,7 +286,9 @@ class TestGameSelection(MpfGameTestCase):
         self.hit_switch_and_run("s_trough_1_40", 1)
         self.choose_game_and_count("classic", 1)
         self.hit_and_release_switch("s_start_47")
-        self.advance_time_and_run(1.2)
+        self.advance_time_and_run(1)
+        self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(1.0)
         self.hit_and_release_switch("s_green_button_right_56")
         self.release_switch_and_run("s_trough_1_40", 2)
         self.assertLightColor("l_xxx_19", "white")
@@ -307,6 +324,8 @@ class TestGameSelection(MpfGameTestCase):
         self.hit_switch_and_run("s_trough_1_40", 1)
         self.choose_game_and_count("classic", 1)
         self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(1)
+        self.hit_and_release_switch("s_start_47")
         self.release_switch_and_run("s_trough_1_40", 2)
         self.hit_and_release_switch("s_10_points_15")
         player = self.machine.game.player
@@ -327,6 +346,8 @@ class TestGameSelection(MpfGameTestCase):
         self.hit_switch_and_run("s_trough_1_40", 1)
         self.choose_game_and_count("classic", 2)
         self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(1)
+        self.hit_and_release_switch("s_start_47")
         self.release_switch_and_run("s_trough_1_40", 2)
         self.hit_and_release_switch("s_10_points_15")
         player = self.machine.game.player
@@ -344,13 +365,15 @@ class TestGameSelection(MpfGameTestCase):
         self.release_switch_and_run("s_side_kicker_left_43", .1)
         self.hit_and_release_switch("s_10_points_15")
         self.mock_event("ball_started")
-        self.hit_switch_and_run("s_trough_3_20", 2)
+        self.hit_switch_and_run("s_trough_3_20", 8)
         self.assertEventCalledWith("ball_started", player=1, ball=1, balls_remaining=2, is_extra_ball=True)
         self.assertPlayerNumber(1)
 
     def test_classic_right_outlane_qualifies_firepit_extra_ball(self):
         self.hit_switch_and_run("s_trough_1_40", 1)
         self.choose_game_and_count("classic", 1)
+        self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(1)
         self.hit_and_release_switch("s_start_47")
         self.release_switch_and_run("s_trough_1_40", 2)
         self.hit_and_release_switch("s_outlane_right_5")
@@ -362,7 +385,9 @@ class TestGameSelection(MpfGameTestCase):
         self.hit_switch_and_run("s_trough_1_40", 1)
         self.choose_game_and_count("classic", 1)
         self.hit_and_release_switch("s_start_47")
-        self.advance_time_and_run(1.2)
+        self.advance_time_and_run(1)
+        self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(1.0)
         self.hit_and_release_switch("s_green_button_right_56")
         self.release_switch_and_run("s_trough_1_40", 2)
         player = self.machine.game.player

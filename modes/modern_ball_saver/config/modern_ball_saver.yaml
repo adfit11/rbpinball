@@ -5,3 +5,9 @@ mode:
   start_events: mode_modern_started
   stop_events: ball_will_end
   priority: 104
+
+light_player:
+  player_modern_ball_saver_ready{value == 1}:
+    l_bouncer_monitor: on
+  player_modern_ball_saver_ready{value == 0}:
+    l_bouncer_monitor: off

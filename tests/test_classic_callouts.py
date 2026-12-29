@@ -69,6 +69,8 @@ class TestClassicCallouts(MpfGameTestCase):
         for _ in range(players - 1):
             self.hit_and_release_switch("s_flipper_right")
         self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(.6)
+        self.hit_and_release_switch("s_start_47")
         self.advance_time_and_run(1)
         self.hit_and_release_switch("s_10_points_15")
         self.advance_time_and_run(1.5)
@@ -98,10 +100,21 @@ class TestClassicCallouts(MpfGameTestCase):
         self.start_classic()
         targets = self.machine.modes["classic_targets"]
         self.spoken.clear()
-        for expected in ["encore_x2", "encore_x3", "encore_x4", "encore_x5", "bouncer_lit"]:
+        for expected in ["encore_x2", "encore_x3", "encore_x4", "encore_x5"]:
             targets._drop_hit("top_bank", targets.drop_index)
             self.advance_time_and_run(.1)
             self.assertEqual(self.spoken[-1], expected)
+        # Bouncer is already armed — another lit drop at 5x should not re-announce it.
+        count = len(self.spoken)
+        targets._drop_hit("top_bank", targets.drop_index)
+        self.advance_time_and_run(.1)
+        self.assertEqual(len(self.spoken), count)
+        # After Bouncer saves a ball, the next lit drop re-arms and announces it.
+        self.hit_and_release_switch("s_outlane_left_6")
+        self.advance_time_and_run(.1)
+        targets._drop_hit("top_bank", targets.drop_index)
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.spoken[-1], "bouncer_lit")
 
     def test_banks_light_gate_then_extra_ball(self):
         self.start_classic()
@@ -127,9 +140,33 @@ class TestClassicCallouts(MpfGameTestCase):
         for _ in range(5):
             targets._crater_hit(4)
             self.advance_time_and_run(.1)
-        self.assertEqual(self.spoken, ["volume_4x", "bar_tab_lit"])
+        self.assertEqual(self.spoken, ["volume_4x", "bandstand_hot", "bar_tab_lit"])
         self.advance_time_and_run(8)
         self.assertEqual(self.spoken[-1], "volume_down")
+
+    def test_special_freeze_and_outlane_extra_callouts(self):
+        self.start_classic()
+        targets = self.machine.modes["classic_targets"]
+        self.advance_time_and_run(10)
+        self.spoken.clear()
+        self.hit_and_release_switch("s_green_button_right_56")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.spoken, ["freeze"])
+
+        self.spoken.clear()
+        for crater in (1, 2, 3, 4):
+            targets._crater_hit(crater)
+            self.advance_time_and_run(.1)
+        self.assertIn("special_lit", self.spoken)
+        self.spoken.clear()
+        self.post_event("ball_hold_classic_saucer_held_ball")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.spoken, ["special_collect"])
+
+        self.spoken.clear()
+        self.hit_and_release_switch("s_outlane_right_5")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.spoken, ["outlane_extra_lit"])
 
     def test_bar_tab_collect_and_quiet_bar(self):
         self.start_classic()
@@ -196,8 +233,9 @@ class TestClassicCallouts(MpfGameTestCase):
         (sound, settings), = trigger.call_args.kwargs["settings"].items()
         self.assertRegex(sound, r"^classic_jam_session_0\d$")
         self.assertEqual(settings["bus"], "voice")
+        self.assertEqual(settings["action"], "replace")
         self.assertEqual(settings["ducking"]["bus"], "music")
-        self.assertEqual(settings["max_queue_time"], 4)
+        self.assertEqual(settings["max_queue_time"], 15)
 
     def test_next_ball_and_game_end_lines_wait_behind_the_drain(self):
         self.start_classic()

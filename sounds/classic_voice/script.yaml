@@ -120,11 +120,46 @@ pools:
   extra_ball:
     speaker: cook
     lines: ["Order up! One extra ball!", "Extra ball, hot off the stove!", "Here you go! Extra ball, now get!"]
+  outlane_extra_lit:
+    speaker: cook
+    lines:
+      - "Quick! Straight to the Kitchen for an extra ball!"
+      - "Right outlane lit the Kitchen! Don't touch nothing else, come get it!"
+  special_one_left:
+    speaker: bartender
+    lines:
+      - "One button left for the Special, sugar!"
+      - "Just one more button and Special's on the house, honey!"
+  special_lit:
+    speaker: bartender
+    lines:
+      - "All four buttons! Special's lit at the Bar, sugar!"
+      - "Special's on the house, honey! Come see me at the Bar!"
+  special_collect:
+    speaker: bartender
+    lines:
+      - "Special on the house! Fifty thousand and an extra ball, sugar!"
+      - "Look at that! Special at the Bar — extra ball and fifty grand!"
+  skill_shot:
+    speaker: mc
+    lines:
+      - "Bullseye! Right on the money, folks!"
+      - "What a plunge! Skill shot nailed!"
+  bandstand_hot:
+    speaker: bandleader
+    lines:
+      - "Bandstand's red hot! One thousand a spin, cats!"
+      - "Light up that Bandstand! A grand every spin!"
+  freeze:
+    speaker: mc
+    lines:
+      - "Hold it right there! Lights frozen!"
+      - "Freeze the lights and take your shot!"
   lock_lit:
     speaker: mc
     lines:
-      - "The Back Room's open! Shoot the jukebox, hit a lit button!"
-      - "Lock is lit! Send one to the Back Room!"
+      - "Lit button! Heading straight for the Back Room!"
+      - "Going to the Back Room, folks!"
   lock_1:
     speaker: mc
     lines: ["Ball one's in the Back Room!", "One in the Back Room!"]
@@ -134,9 +169,9 @@ pools:
   jam_session:
     speaker: mc
     lines:
-      - "Jam session! Three balls on the floor!"
-      - "Open the Back Room! It's a jam session!"
-      - {speaker: bandleader, text: "Everybody take a solo! Jam session!"}
+      - "Multiball! Jam session! Three balls on the floor!"
+      - "Open the Back Room! It's a jam session multiball!"
+      - {speaker: bandleader, text: "Everybody take a solo! Jam session multiball!"}
   jam_session_over:
     speaker: bandleader
     lines: ["That's the end of the jam, cats. Back to one ball.", "Jam's over. Keep it swinging!"]

@@ -18,6 +18,7 @@ class ClassicHoles(Mode):
     def mode_start(self, **kwargs):
         self.player.classic_extra_ball_ready = 0
         self.player.classic_outlane_extra_ready = 0
+        self.player.classic_special_ready = 0
         self.add_mode_event_handler("ball_hold_classic_saucer_held_ball", self._saucer_captured)
         self.add_mode_event_handler("ball_hold_classic_firepit_held_ball", self._firepit_captured)
         self.add_mode_event_handler("s_outlane_right_5_active", self._right_outlane)
@@ -26,8 +27,19 @@ class ClassicHoles(Mode):
 
     def _saucer_captured(self, **kwargs):
         self.player.score += 3000 * self.player.classic_playfield_multiplier
+        if self.player.classic_special_ready:
+            self.player.classic_special_ready = 0
+            points = 50000 * self.player.classic_playfield_multiplier
+            self.player.score += points
+            self.machine.coils["c_Replay_Knock"].pulse()
+            self.machine.events.post("classic_award_special", points=points)
         if self.player.classic_bonus_units == 19:
             self.player.classic_counting_bonus = 1
+            self.machine.events.post(
+                "classic_bar_tab_collect",
+                total=19000 * self.player.classic_bonus_multiplier,
+                multiplier=self.player.classic_bonus_multiplier,
+            )
             self.delay.add(ms=150, callback=self._seismic_tick)
         else:
             self.delay.add(ms=1000, callback=self._release, hole="saucer")
@@ -54,10 +66,12 @@ class ClassicHoles(Mode):
         self.machine.playfield.mark_playfield_active_from_device_action(self.name)
         if self.player.classic_gate_open:
             self.player.score += 1000 * self.player.classic_playfield_multiplier
+            self.machine.events.post("classic_side_door_save")
             self.machine.events.post("classic_close_gate")
         else:
             self.player.score += 5000 * self.player.classic_playfield_multiplier
             self.player.classic_outlane_extra_ready = 1
+            self.machine.events.post("classic_outlane_extra_lit")
 
     def _cancel_outlane_extra(self, **kwargs):
         self.player.classic_outlane_extra_ready = 0

@@ -14,16 +14,48 @@ class ClassicSubway(Mode):
     MIN_OPEN_SECONDS = .05
     EJECTORS = ("bd_trough", "bd_classic_subway_lock", "bd_classic_subway_kicker")
     CRATERS = ("s_ramp_1_34", "s_ramp_2_24", "s_ramp_3_14", "s_ramp_4_4")
+    LOCK_LAMPS = (17, 18)
 
     def mode_start(self, **kwargs):
         self._last_hits = {}
         self._opened = {}
         self._quiet_until = -100
+        self._flash_on = True
         for crater, switch in enumerate(self.CRATERS, 1):
             self.add_mode_event_handler(switch + "_active", self._crater_hit, switch=switch, crater=crater)
             self.add_mode_event_handler(switch + "_inactive", self._crater_open, switch=switch)
         for device in self.EJECTORS:
             self.add_mode_event_handler("balldevice_{}_ejecting_ball".format(device), self._eject)
+        self.add_mode_event_handler("player_classic_locks", self._refresh_lock_lamps)
+        self.add_mode_event_handler("player_classic_multiball", self._refresh_lock_lamps)
+        self._refresh_lock_lamps()
+
+    def _refresh_lock_lamps(self, **kwargs):
+        self.delay.remove("lock_flash")
+        if self.player.classic_multiball:
+            self._flash_on = True
+            self._show_lock_lamps()
+            self.delay.reset(ms=200, name="lock_flash", callback=self._toggle_lock_flash)
+        else:
+            self._show_lock_lamps()
+
+    def _toggle_lock_flash(self):
+        if not self.player.classic_multiball:
+            return
+        self._flash_on = not self._flash_on
+        self._show_lock_lamps()
+        self.delay.reset(ms=200, name="lock_flash", callback=self._toggle_lock_flash)
+
+    def _show_lock_lamps(self):
+        if self.player.classic_multiball:
+            lit = set(self.LOCK_LAMPS) if self._flash_on else set()
+        else:
+            locks = self.player.classic_locks
+            lit = {lamp for index, lamp in enumerate(self.LOCK_LAMPS, 1) if locks >= index}
+        for number in self.LOCK_LAMPS:
+            self.machine.lights[f"l_xxx_{number:02d}"].color(
+                "white" if number in lit else "black", priority=self.priority, key=self.name
+            )
 
     def _crater_open(self, switch, **kwargs):
         self._opened[switch] = self.machine.clock.get_time()
@@ -44,8 +76,15 @@ class ClassicSubway(Mode):
 
     def _crater_passed(self, crater):
         targets = self.machine.modes["classic_targets"]
-        if targets.crater_index and crater >= targets.crater_index:
+        lit = bool(targets.crater_index and crater >= targets.crater_index)
+        if lit:
             self.machine.events.post("classic_lock_qualified")
+        self.machine.events.post("classic_crater_passed", crater=crater, lit=lit)
+
+    def mode_stop(self, **kwargs):
+        self.delay.remove("lock_flash")
+        for number in self.LOCK_LAMPS:
+            self.machine.lights[f"l_xxx_{number:02d}"].remove_from_stack_by_key(self.name)
 
     def _arrived(self, elapsed_ms):
         device = self.machine.ball_devices["bd_classic_subway_lock"]

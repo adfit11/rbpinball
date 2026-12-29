@@ -1,0 +1,10 @@
+[gd_resource type="AudioStreamRandomizer" load_steps=3 format=3]
+
+[ext_resource type="AudioStream" path="res://sounds/effects/cash_register_ring1.mp3" id="1_ring1"]
+[ext_resource type="AudioStream" path="res://sounds/effects/cash_register_ring2.mp3" id="2_ring2"]
+
+[resource]
+playback_mode = 1
+streams_count = 2
+stream_0/stream = ExtResource("1_ring1")
+stream_1/stream = ExtResource("2_ring2")

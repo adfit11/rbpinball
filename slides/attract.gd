@@ -168,7 +168,7 @@ func _show_choice(choice: Label, title: String, selected: bool) -> void:
 
 func _render_showcase() -> void:
 	var showcase: bool = MPF.game.machine_vars.get("attract_showcase", false)
-	selection.visible = not showcase
+	selection.visible = true
 	if showcase:
 		page_timer.start()
 	else:

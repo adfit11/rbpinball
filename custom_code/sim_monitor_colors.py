@@ -30,6 +30,9 @@ class SimMonitorColors(CustomCode):
     def on_load(self):
         if not isinstance(self.machine.default_platform, VirtualHardwarePlatform):
             return
+        if type(self.machine.default_platform) is VirtualHardwarePlatform:
+            self._hook_drop_bank_resets()
+            self._hook_virtual_ball_devices()
         if getattr(Light, "_sim_monitor", False):
             return
         shown = {}
@@ -49,3 +52,87 @@ class SimMonitorColors(CustomCode):
         Light._sim_monitor = True
         Light.get_monitorable_state = get_monitorable_state
         Light._schedule_update = _schedule_update
+
+    def _hook_drop_bank_resets(self, **kwargs):
+        for bank in self.machine.drop_target_banks.values():
+            coil = bank.config.get("reset_coil")
+            if not coil:
+                continue
+            switches = [dt.config["switch"] for dt in bank.drop_targets]
+            orig_pulse = coil.pulse
+
+            def _pulse_and_reset(*args, _orig=orig_pulse, _switches=switches, **kw):
+                result = _orig(*args, **kw)
+                for sw in _switches:
+                    if self.machine.switch_controller.is_active(sw):
+                        self.machine.switch_controller.process_switch(sw.name, state=0)
+                return result
+
+            coil.pulse = _pulse_and_reset
+
+    def _hook_virtual_ball_devices(self):
+        self._hook_clear_switch("c_trough_release", "s_trough_1_40")
+        self._hook_clear_switch("c_hole_kicker_top", "s_hole_kicker_top_23")
+        self._hook_clear_switch("c_side_kicker_left", "s_side_kicker_left_43")
+        self._hook_clear_switch("c_subway_kicker", "s_subway_kicker_0", delay_s=0.05)
+
+        subway_lock = self.machine.coils.get("c_subway_lock")
+        kicker_sw = self.machine.switches.get("s_subway_kicker_0")
+        if subway_lock and kicker_sw:
+            orig_lock = subway_lock.pulse
+
+            def _pulse_subway_lock(*args, _orig=orig_lock, _sw=kicker_sw, **kw):
+                result = _orig(*args, **kw)
+                self.machine.clock.loop.call_later(
+                    0.15, lambda: self.machine.switch_controller.process_switch(_sw.name, state=1)
+                    if not self.machine.switch_controller.is_active(_sw) else None
+                )
+                return result
+
+            subway_lock.pulse = _pulse_subway_lock
+
+        outhole = self.machine.coils.get("c_outhole")
+        outhole_sw = self.machine.switches.get("s_trough_3_20")
+        trough_sw = self.machine.switches.get("s_trough_1_40")
+        trough = self.machine.ball_devices.get("bd_trough")
+        if outhole and outhole_sw and trough_sw and trough:
+            orig_outhole = outhole.pulse
+
+            def _pulse_outhole(*args, _orig=orig_outhole, _out=outhole_sw, _tr=trough_sw, _bd=trough, **kw):
+                result = _orig(*args, **kw)
+                if self.machine.switch_controller.is_active(_out):
+                    self.machine.switch_controller.process_switch(_out.name, state=0)
+                if not self.machine.switch_controller.is_active(_tr):
+                    will_fill = _bd.balls >= 2
+                    self.machine.clock.loop.call_later(
+                        0.10, lambda: self.machine.switch_controller.process_switch(_tr.name, state=1)
+                    )
+                    if not will_fill:
+                        self.machine.clock.loop.call_later(
+                            0.20, lambda: self.machine.switch_controller.process_switch(_tr.name, state=0)
+                            if self.machine.switch_controller.is_active(_tr) else None
+                        )
+                return result
+
+            outhole.pulse = _pulse_outhole
+
+    def _hook_clear_switch(self, coil_name, switch_name, delay_s=0.0):
+        coil = self.machine.coils.get(coil_name)
+        sw = self.machine.switches.get(switch_name)
+        if not coil or not sw:
+            return
+        orig_pulse = coil.pulse
+
+        def _clear(_sw=sw):
+            if self.machine.switch_controller.is_active(_sw):
+                self.machine.switch_controller.process_switch(_sw.name, state=0)
+
+        def _pulse_and_clear(*args, _orig=orig_pulse, _delay=delay_s, **kw):
+            result = _orig(*args, **kw)
+            if _delay:
+                self.machine.clock.loop.call_later(_delay, _clear)
+            else:
+                _clear()
+            return result
+
+        coil.pulse = _pulse_and_clear

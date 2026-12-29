@@ -1228,7 +1228,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 			bonus_text = bonus_lines[-1]
 		"modern_bonus_total":
 			show_overlay("STANDING OVATION ×%d" % int(payload.get("ovation", 1)),
-				"Bonus %s" % MPF.util.comma_sep(int(payload.get("points", 0))), 1600, TEAL)
+				"Bonus %s" % MPF.util.comma_sep(int(payload.get("points", 0))), 2000, TEAL)
 			bonus_lines.clear()
 		"modern_bonus_void":
 			show_overlay("NO BONUS", "Tilted", 1500)

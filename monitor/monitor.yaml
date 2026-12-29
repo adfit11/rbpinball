@@ -1,5 +1,13 @@
 device_size: 0.04
 light:
+  l_bouncer_monitor:
+    size: 0.04
+    x: 0.044
+    y: 0.655
+  l_side_door_monitor:
+    size: 0.04
+    x: 0.712
+    y: 0.56
   l_xxx_03:
     x: 0.1469
     y: 0.906

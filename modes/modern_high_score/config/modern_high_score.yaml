@@ -18,10 +18,10 @@ high_score:
       - HIGH SCORE 3
   defaults:
     score:
-      - LJ: 20000000
-      - RB: 15000000
-      - BJT: 10000000
-      - EJ: 5000000
+      - "---": 0
+      - "---": 0
+      - "---": 0
+      - "---": 0
 
 slide_player:
   high_score_enter_initials:

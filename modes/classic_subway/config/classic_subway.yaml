@@ -54,3 +54,8 @@ variable_player:
     classic_multiball:
       int: 0
       action: set
+
+sound_player:
+  multiball_classic_subway_started:
+    jackpot:
+      bus: effects
