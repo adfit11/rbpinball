@@ -20,6 +20,7 @@ class ClassicSubway(Mode):
         self._last_hits = {}
         self._opened = {}
         self._quiet_until = -100
+        self._pending_arrivals = 0
         self._flash_on = True
         for crater, switch in enumerate(self.CRATERS, 1):
             self.add_mode_event_handler(switch + "_active", self._crater_hit, switch=switch, crater=crater)
@@ -72,7 +73,13 @@ class ClassicSubway(Mode):
             return
         self._last_hits[switch] = now
         self._crater_passed(crater)
-        self.delay.add(ms=self.TRAVEL_MS, callback=self._arrived, elapsed_ms=self.TRAVEL_MS)
+        in_play = max(1, self.machine.game.balls_in_play) if self.machine.game else 1
+        if self._pending_arrivals < in_play:
+            self._pending_arrivals += 1
+            self.delay.add(ms=self.TRAVEL_MS, callback=self._arrived, elapsed_ms=self.TRAVEL_MS)
+        else:
+            self.info_log("Skipped duplicate subway arrival for %s (%d already in transit for %d ball(s) in play)",
+                          switch, self._pending_arrivals, in_play)
 
     def _crater_passed(self, crater):
         targets = self.machine.modes["classic_targets"]
@@ -92,9 +99,11 @@ class ClassicSubway(Mode):
         if (self.machine.variables.get_machine_var("lisy_hardware") and counter._last_count == 0
                 and not self.machine.switch_controller.is_active(self.machine.switches["s_subway_lock_10"])):
             if elapsed_ms >= self.FIRST_BALL_TIMEOUT_MS:
+                self._pending_arrivals = max(0, self._pending_arrivals - 1)
                 device.log.error("Crater ball did not reach subway switch 10")
                 self.machine.events.post("classic_subway_arrival_unconfirmed")
                 return
             self.delay.add(ms=100, callback=self._arrived, elapsed_ms=elapsed_ms + 100)
             return
+        self._pending_arrivals = max(0, self._pending_arrivals - 1)
         counter.crater_ball_arrived()
