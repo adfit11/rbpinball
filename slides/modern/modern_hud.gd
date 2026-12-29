@@ -48,6 +48,9 @@ var card_detail: Label
 var lock_chip: PanelContainer
 var lock_pips: Pips
 var lock_state: Label
+var records_bar: PanelContainer
+var records_track: RecordTrack
+var records_count: Label
 var status_strip: Label
 var freeze_pill: Label
 var freeze_hide_ms := 0
@@ -244,6 +247,43 @@ class Pips extends Control:
 				draw_arc(c, radius - 1.5, 0, TAU, 40, Color("#ffcf5a"), 3.0)
 
 
+class RecordTrack extends Control:
+	## Ten miniature 45 RPM vinyl records representing records played of 10 (milestones at #5 and #10).
+	const TOTAL := 10
+	const RADIUS := 11.5
+	const GAP := 6.0
+	var played := 0
+
+	func _init() -> void:
+		custom_minimum_size = Vector2(TOTAL * (RADIUS * 2.0) + (TOTAL - 1) * GAP + 8.0, RADIUS * 2.0 + 8.0)
+
+	func set_played(count: int) -> void:
+		var clamped := clampi(count, 0, TOTAL)
+		if clamped != played:
+			played = clamped
+			queue_redraw()
+
+	func _draw() -> void:
+		var step := RADIUS * 2.0 + GAP
+		var cy := size.y / 2.0
+		for i in TOTAL:
+			var c := Vector2(RADIUS + 4.0 + i * step, cy)
+			var milestone := (i == 4 or i == 9)
+			if i < played:
+				draw_circle(c, RADIUS + 3.0, Color(1.0, 0.81, 0.35, 0.32))
+				draw_circle(c, RADIUS, Color("#ffcf5a"))
+				draw_arc(c, RADIUS - 3.0, 0.2, PI * 0.85, 16, Color(0.28, 0.14, 0.02, 0.45), 1.4)
+				draw_arc(c, RADIUS - 3.0, PI + 0.2, PI * 1.85, 16, Color(0.28, 0.14, 0.02, 0.45), 1.4)
+				draw_circle(c, 4.4, Color("#4a0e1b"))
+				draw_circle(c, 1.5, Color("#f6e7c8"))
+			else:
+				draw_circle(c, RADIUS, Color(0.08, 0.06, 0.07, 0.92))
+				var rim := Color("#ffcf5a", 0.65) if milestone else Color("#f6e7c8", 0.28)
+				draw_arc(c, RADIUS - 0.8, 0, TAU, 32, rim, 1.8 if milestone else 1.2)
+				draw_circle(c, 4.2, Color(0.22, 0.13, 0.15, 0.85))
+				draw_circle(c, 1.4, Color(0.03, 0.02, 0.02, 0.95))
+
+
 func _place(node: Control, x: float, y: float, w: float, h: float) -> Control:
 	node.position = Vector2(x, y)
 	node.size = Vector2(w, h)
@@ -384,6 +424,7 @@ func _build() -> void:
 	stage = SongStage.new()
 	add_child(stage)
 	_build_rent_party_screen()
+	_build_records_bar()
 
 	overlay_root = Control.new()
 	_place(overlay_root, 0, 0, 1280, 720)
@@ -447,8 +488,8 @@ func _build_rent_party_screen() -> void:
 	rent_screen.add_child(bg)
 
 	var frame := _panel(Color(BURGUNDY, 0.96), GOLD)
-	frame.position = Vector2(44, 24)
-	frame.size = Vector2(1192, 672)
+	frame.position = Vector2(44, 20)
+	frame.size = Vector2(1192, 622)
 	rent_screen.add_child(frame)
 
 	var root := VBoxContainer.new()
@@ -538,6 +579,44 @@ func _build_rent_party_screen() -> void:
 
 	rent_screen.visible = false
 	add_child(rent_screen)
+
+
+func _build_records_bar() -> void:
+	## Constant 10-record vinyl progress tracker visible across base play, artist rounds, and Rent Party.
+	records_bar = _panel(Color(0.05, 0.02, 0.03, 0.92), Color(GOLD, 0.75))
+	var box := records_bar.get_theme_stylebox("panel") as StyleBoxFlat
+	box.content_margin_top = 4
+	box.content_margin_bottom = 4
+	box.content_margin_left = 14
+	box.content_margin_right = 14
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 10)
+	records_bar.add_child(row)
+	var lbl := _label("RECORDS", 20, GOLD, title_font)
+	row.add_child(lbl)
+	records_track = RecordTrack.new()
+	row.add_child(records_track)
+	records_count = _label("0/10", 20, CREAM, title_font)
+	records_count.custom_minimum_size = Vector2(56, 0)
+	row.add_child(records_count)
+	add_child(records_bar)
+
+
+func _render_records_bar(active: Dictionary) -> void:
+	if records_bar == null:
+		return
+	var played := mini(int(active.get("modern_round_songs", 0)), 10)
+	records_track.set_played(played)
+	records_count.text = "%d/10" % played
+	records_count.add_theme_color_override("font_color", GOLD if played >= 10 else CREAM)
+	records_bar.visible = true
+	records_bar.reset_size()
+	var bar_w := records_bar.get_combined_minimum_size().x
+	if stage.visible:
+		records_bar.position = Vector2(1256.0 - bar_w, 663.0)
+	else:
+		records_bar.position = Vector2((1280.0 - bar_w) / 2.0, 658.0)
 
 
 func _render_rent_party_screen(active: Dictionary, number: int) -> void:
@@ -652,6 +731,7 @@ func _render() -> void:
 		node.visible = not staged
 	lock_chip.visible = lock_chip.visible and not staged
 	_render_rent_party_screen(active, number)
+	_render_records_bar(active)
 	if stage.visible:
 		var scores := []
 		for pl in MPF.game.players:
@@ -673,12 +753,13 @@ func _accent(text: String) -> String:
 
 func _render_status_strip(active: Dictionary) -> void:
 	var songs_n := int(active.get("modern_round_songs", 0))
-	var next_m := "SPECIAL @ BAR (10)"
+	var parts: Array = []
 	if songs_n < 5:
-		next_m = "2× JUKE AT 5"
-	elif songs_n >= 10:
-		next_m = "10 SONGS COMPLETE!"
-	var parts: Array = ["SONGS %d/10 (%s)" % [mini(songs_n, 10), next_m]]
+		parts.append("5 RECORDS → 2× JUKE")
+	elif songs_n < 10:
+		parts.append("10 RECORDS → SPECIAL @ BAR")
+	else:
+		parts.append("10 RECORDS COMPLETE!")
 	var mult := maxi(1, int(active.get("modern_song_multiplier", 1)))
 	if mult > 1:
 		parts.append("JUKE %d×" % mult)
