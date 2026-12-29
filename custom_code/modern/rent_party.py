@@ -107,7 +107,8 @@ class ModernRentParty(Mode):
             self.super_lit = False
             self.lamps.clear("rent_party")
             self.total += award(self.machine, S.SUPER_JACKPOT, "super_jackpot")
-            self.machine.events.post("modern_super_jackpot")
+            self.machine.events.post("modern_super_jackpot", total=self.total, value=S.SUPER_JACKPOT,
+                                     next_value=self.jackpot_value())
             self.machine.events.post("modern_overlay", title="SUPER JACKPOT!", subtitle="The rent is paid!",
                                      ms=2500, style="gold")
             self.machine.events.post("modern_callout", pool="mc_super_jackpot")
@@ -179,9 +180,10 @@ class ModernRentParty(Mode):
             self.machine.events.post("modern_overlay", title="GATE CRASHER!",
                                      subtitle=f"Player {self.player.number} crashed the party!", ms=2500, style="red")
             self.machine.events.post("modern_callout", pool="doorman_gate_crasher")
-        self.machine.events.post("modern_rent_party_started", gate_crasher=crasher, jackpot=self.jackpot_value())
+        self.machine.events.post("modern_rent_party_started", gate_crasher=crasher, jackpot=self.jackpot_value(),
+                                 super_value=S.SUPER_JACKPOT, jackpots_for_super=S.JACKPOTS_FOR_SUPER, total=0)
         self.machine.events.post("modern_overlay", title="RENT PARTY MULTIBALL!",
-                                 subtitle="3 balls in play! Hit the Jukebox for JACKPOTS",
+                                 subtitle="Hit the Jukebox 3× for Jackpots → Shoot the Bar for Super Jackpot!",
                                  ms=3500, style="gold")
         self.machine.events.post("modern_callout", pool="mc_rent_party")
 
@@ -193,15 +195,22 @@ class ModernRentParty(Mode):
             return
         self.total += award(self.machine, self.jackpot_value(), "jackpot")
         self.jackpots += 1
-        self.machine.events.post("modern_jackpot", count=self.jackpots, next_value=self.jackpot_value())
-        self.machine.events.post("modern_overlay", title="JACKPOT!", subtitle=f"Next {self.jackpot_value():,}", ms=1500,
-                                 style="gold")
-        self.machine.events.post("modern_callout", pool="mc_jackpot")
-        if self.jackpots == S.JACKPOTS_FOR_SUPER:
+        self.machine.events.post("modern_jackpot", count=self.jackpots, next_value=self.jackpot_value(),
+                                 total=self.total, jackpots_for_super=S.JACKPOTS_FOR_SUPER)
+        step = self.jackpots % S.JACKPOTS_FOR_SUPER
+        if step == 0 and not self.super_lit:
             self.super_lit = True
             self.lamps.set("rent_party", S.LOCATIONS["bar"][1], FLASH)
-            self.machine.events.post("modern_super_jackpot_lit")
-            self.machine.events.post("modern_overlay", title="SUPER JACKPOT LIT", subtitle="Shoot the Bar!", ms=2000)
+            self.machine.events.post("modern_super_jackpot_lit", value=S.SUPER_JACKPOT, total=self.total)
+            self.machine.events.post("modern_overlay", title="SUPER JACKPOT LIT!",
+                                     subtitle=f"Shoot the Bar for {S.SUPER_JACKPOT:,}!", ms=2200, style="gold")
+            self.machine.events.post("modern_callout",
+                                     pool=random.choice(("mc_super_jackpot_lit", "bartender_super_jackpot_lit")))
+            return
+        self.machine.events.post("modern_overlay", title="JACKPOT!", subtitle=f"Next {self.jackpot_value():,}", ms=1500,
+                                 style="gold")
+        pool = "mc_jackpot_1" if step == 1 else ("mc_jackpot_2" if step == 2 else "mc_jackpot")
+        self.machine.events.post("modern_callout", pool=pool)
 
     def _party_ended(self, **kwargs):
         self.multiball, self.super_lit = False, False

@@ -65,7 +65,21 @@ var mode_goal := 0
 var rent_live := false
 var rent_text := ""
 var rent_done := 0
-var rent_goal := 0
+var rent_goal := 3
+var rent_next_jackpot := 75000
+var rent_super_value := 300000
+var rent_total := 0
+var rent_screen: Control
+var rent_score_label: Label
+var rent_total_label: Label
+var rent_meta_label: Label
+var rent_pips: Array = []
+var rent_pip_labels: Array = []
+var rent_next_label: Label
+var rent_super_panel: PanelContainer
+var rent_super_title: Label
+var rent_super_sub: Label
+var rent_caption_label: Label
 var bonus_text := ""
 var overlay_root: Control
 var selector: Control
@@ -366,6 +380,7 @@ func _build() -> void:
 
 	stage = SongStage.new()
 	add_child(stage)
+	_build_rent_party_screen()
 
 	overlay_root = Control.new()
 	_place(overlay_root, 0, 0, 1280, 720)
@@ -392,7 +407,7 @@ func _build_selector() -> void:
 	box.add_theme_constant_override("separation", 10)
 	selector.add_child(box)
 	box.add_child(_label("PICK A RECORD", 54, GOLD, title_font))
-	box.add_child(_label("Ball locked! Tap Right Green to browse  •  Hold to pick  •  Plunge when ready to start", 20, CREAM))
+	box.add_child(_label("Ball locked! Tap Right Green to browse  •  Hold to pick  •  Ball releases after instructions", 20, CREAM))
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 12)
@@ -413,6 +428,169 @@ func _build_selector() -> void:
 	box.add_child(selector_timer)
 	selector.visible = false
 	add_child(selector)
+
+
+func _build_rent_party_screen() -> void:
+	rent_screen = Control.new()
+	rent_screen.size = Vector2(1280, 720)
+	rent_screen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var bg := ColorRect.new()
+	bg.color = Color(0.08, 0.02, 0.04, 0.94)
+	bg.size = Vector2(1280, 720)
+	rent_screen.add_child(bg)
+
+	var frame := _panel(Color(BURGUNDY, 0.96), GOLD)
+	frame.position = Vector2(44, 24)
+	frame.size = Vector2(1192, 672)
+	rent_screen.add_child(frame)
+
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 14)
+	frame.add_child(root)
+
+	# Header: title + live score / multiball total
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 20)
+	root.add_child(header)
+
+	var title_box := VBoxContainer.new()
+	title_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_box.add_theme_constant_override("separation", 2)
+	header.add_child(title_box)
+	var title_lbl := _label("RENT PARTY MULTIBALL", 52, GOLD, title_font)
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title_box.add_child(title_lbl)
+	rent_meta_label = _label("3 BALLS IN PLAY  •  PLAYER 1  •  BALL 1", 20, CREAM)
+	rent_meta_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	title_box.add_child(rent_meta_label)
+
+	var score_panel := _panel(Color(TEAL, 0.92), GOLD)
+	score_panel.custom_minimum_size = Vector2(260, 86)
+	header.add_child(score_panel)
+	var s_box := VBoxContainer.new()
+	score_panel.add_child(s_box)
+	s_box.add_child(_label("PLAYER SCORE", 15, CREAM))
+	rent_score_label = _label("0", 34, GOLD, title_font)
+	s_box.add_child(rent_score_label)
+
+	var total_panel := _panel(Color(TEAL, 0.92), GOLD)
+	total_panel.custom_minimum_size = Vector2(260, 86)
+	header.add_child(total_panel)
+	var t_box := VBoxContainer.new()
+	total_panel.add_child(t_box)
+	t_box.add_child(_label("RENT PARTY TOTAL", 15, CREAM))
+	rent_total_label = _label("0", 34, GOLD, title_font)
+	t_box.add_child(rent_total_label)
+
+	# Step 1: Hit the Jukebox 3 times for Jackpots
+	var step1 := _panel(Color(0.06, 0.22, 0.24, 0.95), CREAM)
+	root.add_child(step1)
+	var s1_box := VBoxContainer.new()
+	s1_box.add_theme_constant_override("separation", 12)
+	step1.add_child(s1_box)
+	s1_box.add_child(_label("STEP 1: HIT THE JUKEBOX 3 TIMES FOR JACKPOTS", 28, GOLD, title_font))
+
+	var pips_row := HBoxContainer.new()
+	pips_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	pips_row.add_theme_constant_override("separation", 24)
+	s1_box.add_child(pips_row)
+	rent_pips.clear()
+	rent_pip_labels.clear()
+	for i in range(3):
+		var pip := _panel(Color(0.12, 0.08, 0.10, 0.95), CREAM)
+		pip.custom_minimum_size = Vector2(310, 96)
+		var p_box := VBoxContainer.new()
+		p_box.alignment = BoxContainer.ALIGNMENT_CENTER
+		pip.add_child(p_box)
+		p_box.add_child(_label("JUKEBOX JACKPOT %d" % (i + 1), 18, CREAM))
+		var status_lbl := _label("NEXT", 28, GOLD, title_font)
+		p_box.add_child(status_lbl)
+		pips_row.add_child(pip)
+		rent_pips.append(pip)
+		rent_pip_labels.append(status_lbl)
+
+	rent_next_label = _label("Next Jukebox Jackpot: 75,000  (climbs +25,000 each hit)", 22, CREAM)
+	s1_box.add_child(rent_next_label)
+
+	# Step 2: Shoot the Bar for Super Jackpot
+	rent_super_panel = _panel(Color(0.06, 0.22, 0.24, 0.95), CREAM)
+	rent_super_panel.custom_minimum_size = Vector2(0, 148)
+	root.add_child(rent_super_panel)
+	var s2_box := VBoxContainer.new()
+	s2_box.alignment = BoxContainer.ALIGNMENT_CENTER
+	s2_box.add_theme_constant_override("separation", 6)
+	rent_super_panel.add_child(s2_box)
+	rent_super_title = _label("STEP 2: COLLECT SUPER JACKPOT AT THE BAR", 32, GOLD, title_font)
+	s2_box.add_child(rent_super_title)
+	rent_super_sub = _label("Hit 3 Jukebox Jackpots to light the Bar for 300,000 points!", 24, CREAM)
+	s2_box.add_child(rent_super_sub)
+
+	rent_caption_label = _label("", 22, CREAM)
+	rent_caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	rent_caption_label.custom_minimum_size = Vector2(0, 34)
+	root.add_child(rent_caption_label)
+
+	rent_screen.visible = false
+	add_child(rent_screen)
+
+
+func _render_rent_party_screen(active: Dictionary, number: int) -> void:
+	if rent_screen == null:
+		return
+	var show_rent := rent_live and not stage.visible
+	rent_screen.visible = show_rent
+	if not show_rent:
+		return
+	var mult := int(active.get("modern_song_multiplier", 1))
+	var ball_num := int(active.get("ball", 1))
+	var score_val := int(active.get("score", 0))
+	rent_meta_label.text = "3 BALLS IN PLAY  •  PLAYER %d  •  BALL %d  •  JUKE %d×" % [number, ball_num, mult]
+	rent_score_label.text = commas(score_val)
+	rent_total_label.text = commas(rent_total)
+	var goal := maxi(1, rent_goal)
+	var cycle_hits := goal if super_lit else (rent_done % goal)
+	for i in range(3):
+		var pip: PanelContainer = rent_pips[i]
+		var lbl: Label = rent_pip_labels[i]
+		var sb := pip.get_theme_stylebox("panel") as StyleBoxFlat
+		if i < cycle_hits:
+			sb.bg_color = GOLD
+			sb.border_color = CREAM
+			lbl.text = "✓ COLLECTED"
+			lbl.add_theme_color_override("font_color", BURGUNDY)
+		elif i == cycle_hits and not super_lit:
+			sb.bg_color = Color(TEAL, 0.98)
+			sb.border_color = GOLD
+			lbl.text = commas(rent_next_jackpot * mult)
+			lbl.add_theme_color_override("font_color", GOLD)
+		else:
+			sb.bg_color = Color(0.12, 0.08, 0.10, 0.9)
+			sb.border_color = Color(CREAM, 0.4)
+			lbl.text = "LOCKED"
+			lbl.add_theme_color_override("font_color", Color(CREAM, 0.55))
+	var remaining := maxi(0, goal - cycle_hits)
+	if super_lit:
+		rent_next_label.text = "All 3 Jackpots hit! Keep hitting the Jukebox for %s — or shoot the BAR!" % commas(rent_next_jackpot * mult)
+	else:
+		rent_next_label.text = "Hit the Jukebox (%d more for Super Jackpot)  •  Next Jackpot: %s" % [remaining, commas(rent_next_jackpot * mult)]
+	var s2_sb := rent_super_panel.get_theme_stylebox("panel") as StyleBoxFlat
+	if super_lit:
+		s2_sb.bg_color = GOLD
+		s2_sb.border_color = CREAM
+		rent_super_title.text = "★ SUPER JACKPOT LIT — SHOOT THE BAR! ★"
+		rent_super_title.add_theme_color_override("font_color", BURGUNDY)
+		rent_super_sub.text = "COLLECT %s POINTS AT THE BAR NOW!" % commas(rent_super_value * mult)
+		rent_super_sub.add_theme_color_override("font_color", BURGUNDY)
+	else:
+		s2_sb.bg_color = Color(0.06, 0.22, 0.24, 0.95)
+		s2_sb.border_color = CREAM
+		rent_super_title.text = "STEP 2: COLLECT SUPER JACKPOT AT THE BAR"
+		rent_super_title.add_theme_color_override("font_color", GOLD)
+		rent_super_sub.text = "%d more Jukebox Jackpot%s to light the Bar for %s points!" % [
+			remaining, "" if remaining == 1 else "s", commas(rent_super_value * mult)]
+		rent_super_sub.add_theme_color_override("font_color", CREAM)
+	rent_caption_label.text = caption_plain
 
 
 # Rendering --------------------------------------------------------------
@@ -464,11 +642,12 @@ func _render() -> void:
 	lock_chip.modulate = Color(1, 1, 1, 0.35) if song_live else Color.WHITE  # locks don't advance during a song
 	_render_status_strip(active)
 	_render_card(active)
-	var staged := stage.visible
+	var staged := stage.visible or rent_live
 	for node in [score_label, sub_line, card, status_strip]:
 		node.visible = not staged
 	lock_chip.visible = lock_chip.visible and not staged
-	if staged:
+	_render_rent_party_screen(active, number)
+	if stage.visible:
 		var scores := []
 		for pl in MPF.game.players:
 			scores.append(int(pl.get("score", 0)))
@@ -1211,6 +1390,8 @@ func _set_caption(text: String, speaker: String = "") -> void:
 		caption.text = "[center]%s[/center]" % text
 	else:
 		caption.text = ""
+	if rent_caption_label != null:
+		rent_caption_label.text = caption_plain
 
 
 func _voice_done() -> void:
@@ -1423,21 +1604,29 @@ func _on_event(payload: Dictionary = {}) -> void:
 				_play_rent_party()
 			rent_live = true
 			super_lit = false
-			rent_text = "Hit the Jukebox for %s" % commas(int(payload.get("jackpot", 0)))
+			rent_next_jackpot = int(payload.get("jackpot", 75000))
+			rent_super_value = int(payload.get("super_value", 300000))
+			rent_goal = int(payload.get("jackpots_for_super", 3))
+			rent_total = int(payload.get("total", 0))
+			rent_text = "Hit the Jukebox for %s" % commas(rent_next_jackpot)
 			rent_done = 0
-			rent_goal = 3
 		"modern_song_shot":
 			flash_screen(GOLD)
 		"modern_jackpot":
 			flash_screen(GOLD, 2)
-			rent_text = "Next jackpot %s" % commas(int(payload.get("next_value", 0)))
-			rent_done = int(payload.get("count", 0))
+			rent_next_jackpot = int(payload.get("next_value", rent_next_jackpot))
+			rent_done = int(payload.get("count", rent_done + 1))
+			rent_total = int(payload.get("total", rent_total))
+			rent_text = "Next jackpot %s" % commas(rent_next_jackpot)
 		"modern_super_jackpot_lit":
 			super_lit = true
+			rent_super_value = int(payload.get("value", rent_super_value))
+			rent_total = int(payload.get("total", rent_total))
 			rent_text = "SUPER JACKPOT AT THE BAR!"
-			rent_goal = 0
 		"modern_super_jackpot":
 			super_lit = false
+			rent_total = int(payload.get("total", rent_total))
+			rent_next_jackpot = int(payload.get("next_value", rent_next_jackpot))
 			rent_text = "SUPER JACKPOT COLLECTED!"
 		"modern_rent_party_ended":
 			rent_live = false
