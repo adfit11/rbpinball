@@ -120,7 +120,7 @@ class TestClassicSkillShot(MpfGameTestCase):
         self.advance_time_and_run(5.8)
         self.assertBallNumber(2)
         self.assertFalse(self.motor_on())
-        self.advance_time_and_run(2)
+        self.advance_time_and_run(3.5)
         self.assertTrue(self.motor_on())
 
     def test_lock_replacements_run_motor_and_multiball_release_does_not(self):

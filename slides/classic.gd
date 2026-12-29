@@ -28,6 +28,7 @@ var in_jam_session := false
 const EVENTS := [
 	"ball_will_end",
 	"ball_started",
+	"classic_next_ball_announce",
 	"classic_bonus_line",
 	"classic_voice",
 	"classic_volume_started",
@@ -626,6 +627,25 @@ func _on_event(payload: Dictionary = {}) -> void:
 			if between_balls:
 				between_balls = false
 				_play_house_band()
+			_render()
+		"classic_next_ball_announce":
+			var pnum := int(payload.get("player", 1))
+			var bnum := int(payload.get("ball", 1))
+			var nplayers := int(payload.get("num_players", 1))
+			var is_eb := bool(payload.get("is_extra_ball", false))
+			var is_last := bool(payload.get("is_last_ball", false))
+			receipt_panel.visible = false
+			card.visible = true
+			if is_eb:
+				_show_big_overlay("EXTRA BALL", "SHOOT AGAIN!", "PLAYER %d  •  SAME PLAYER SHOOTS AGAIN" % pnum, 2400, TEAL)
+			elif nplayers > 1:
+				var kicker := "FINAL BALL" if is_last else "BALL %d" % bnum
+				var sub := "GIVE IT EVERYTHING!" if is_last else "STEP UP TO THE TABLE"
+				_show_big_overlay(kicker, "PLAYER %d UP!" % pnum, sub, 2800, BRASS)
+			elif is_last:
+				_show_big_overlay("PLAYER %d" % pnum, "FINAL BALL!", "BALL %d — MAKE IT COUNT!" % bnum, 2400, BURGUNDY)
+			else:
+				_show_big_overlay("PLAYER %d" % pnum, "BALL %d" % bnum, "STEP UP TO THE PLUNGER", 2400, BRASS)
 			_render()
 		"classic_bonus_line":
 			var stage := str(payload.get("stage", ""))

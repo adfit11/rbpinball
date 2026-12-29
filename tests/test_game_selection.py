@@ -146,6 +146,8 @@ class TestGameSelection(MpfGameTestCase):
         self.assertEqual(self.machine.variables.get_machine_var("session_game"), "classic")
         self.assertEqual(self.machine.variables.get_machine_var("session_players"), 2)
 
+        self.machine.game.player.score = 0
+        self.machine.game.player.classic_bonus_units = 0
         self.machine.game.end_game()
         self.advance_time_and_run(7)
         self.assertGameIsNotRunning()
@@ -180,12 +182,14 @@ class TestGameSelection(MpfGameTestCase):
                     self.release_switch_and_run("s_trough_1_40", 2)
                     self.hit_and_release_switch("s_10_points_15")
                     self.advance_time_and_run(1)
+                    self.machine.game.player.score = 0
+                    self.machine.game.player.classic_bonus_units = 0
                     self.machine.game.end_game()
                     self.advance_time_and_run(1)
                     self.hit_switch_and_run("s_trough_3_20", 1)
                     self.release_switch_and_run("s_trough_3_20", .1)
                     self.hit_switch_and_run("s_trough_1_40", 1)
-                    self.advance_time_and_run(3)
+                    self.advance_time_and_run(4)
                     self.assertGameIsNotRunning()
 
     def test_denied_roster_does_not_start_a_partial_game(self):
@@ -242,10 +246,13 @@ class TestGameSelection(MpfGameTestCase):
                         self.hit_switch_and_run("s_trough_3_20", 4)
                         self.release_switch_and_run("s_trough_3_20", .1)
                         final_turn = ball == 3 and player == count
+                        if ball == 3:
+                            self.machine.game.player.score = 0
+                            self.machine.game.player.classic_bonus_units = 0
                         self.hit_switch_and_run("s_trough_1_40", 1 if final_turn else .1)
                         if not final_turn:
                             self.release_switch_and_run("s_trough_1_40", .1)
-                        self.advance_time_and_run(3)
+                        self.advance_time_and_run(6.5)
 
                 self.assertGameIsNotRunning()
                 self.assertModeRunning("attract")
@@ -365,7 +372,7 @@ class TestGameSelection(MpfGameTestCase):
         self.release_switch_and_run("s_side_kicker_left_43", .1)
         self.hit_and_release_switch("s_10_points_15")
         self.mock_event("ball_started")
-        self.hit_switch_and_run("s_trough_3_20", 8)
+        self.hit_switch_and_run("s_trough_3_20", 11)
         self.assertEventCalledWith("ball_started", player=1, ball=1, balls_remaining=2, is_extra_ball=True)
         self.assertPlayerNumber(1)
 

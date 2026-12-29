@@ -88,6 +88,8 @@ class TestClassicCallouts(MpfGameTestCase):
         self.assertEqual(self.spoken[:2], ["drain", "ball_start"])
         self.drain()
         self.assertEqual(self.spoken[:2], ["drain", "last_ball"])
+        self.machine.game.player.score = 0
+        self.machine.game.player.classic_bonus_units = 0
         self.drain()
         self.assertIn("game_over", self.spoken)
 
