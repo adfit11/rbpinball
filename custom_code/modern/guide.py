@@ -23,6 +23,8 @@ def current_task(machine):
     party = modes["modern_rent_party"]
     if party.active and party.multiball:
         return "RENT PARTY!", "Hit the Jukebox for jackpots. Three jackpots light the SUPER JACKPOT at the Bar."
+    if party.active and (party.building or party.launching):
+        return "RENT PARTY!", "3rd ball locked — get ready for RENT PARTY 3-BALL MULTIBALL!"
     jukebox = modes["modern_jukebox"]
     if jukebox.active and jukebox.selector_open:
         return "PICK A SONG", "Tap green to move to the next artist. Hold green to play it."

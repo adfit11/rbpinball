@@ -41,6 +41,9 @@ class ModernNickels(Mode):
         return settings.NICKEL_COSTS[self.player.modern_nickel_step % len(settings.NICKEL_COSTS)]
 
     def hunting(self):
+        party = self.machine.modes["modern_rent_party"]
+        if party.active and (party.multiball or party.building or party.launching):
+            return False
         return not self.suspended and not song_mode_running(self.machine) and not self.player.modern_nickel
 
     def _suspend(self, **kwargs):

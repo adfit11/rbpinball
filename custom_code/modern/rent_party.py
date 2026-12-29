@@ -55,7 +55,9 @@ class ModernRentParty(Mode):
         self.super_lit = False
         self.total = 0
         self.building = False
+        self.launching = False
         self.add_mode_event_handler("multiball_lock_modern_subway_lock_full", self._build_up)
+        self.add_mode_event_handler("classic_subway_arrival_unconfirmed", self._cancel_launch)
         self.add_mode_event_handler("modern_location_hit", self._location)
         self.add_mode_event_handler("modern_crater_entered", self._crater)
         self.add_mode_event_handler("multiball_lock_modern_subway_lock_locked_ball", self._locked)
@@ -141,9 +143,14 @@ class ModernRentParty(Mode):
         """Called by the jukebox when spending a Nickel on a lit crater; locks the ball."""
         if (lit and not self.multiball and self.machine.game.balls_in_play == 1
                 and self.locked_balls < S.LOCKS_FOR_MULTIBALL):
+            if self.locked_balls >= S.LOCKS_FOR_MULTIBALL - 1:
+                self.launching = True
             self.machine.events.post("modern_lock_qualified")
             return True
         return False
+
+    def _cancel_launch(self, **kwargs):
+        self.launching = False
 
     def _locked(self, total_balls_locked=0, **kwargs):
         self.lock_owners.append(self.player.number)
@@ -182,6 +189,7 @@ class ModernRentParty(Mode):
         crasher = any(owner != self.player.number for owner in owners)
         self._owners = []
         self.building = False
+        self.launching = False
         self.multiball, self.jackpots, self.super_lit, self.total = True, 0, False, 0
         self.lamps.set_ambient("rent_party", "multiball")
         self._show_party_lamps()
@@ -225,7 +233,7 @@ class ModernRentParty(Mode):
         self.machine.events.post("modern_callout", pool=pool)
 
     def _party_ended(self, **kwargs):
-        self.multiball, self.super_lit = False, False
+        self.multiball, self.super_lit, self.launching = False, False, False
         self.lamps.clear("rent_party")
         self.lamps.clear_ambient("rent_party")
         self._update_locks()

@@ -81,10 +81,10 @@ class ModernJukebox(Mode):
                 self.machine.events.post("modern_jukebox_no_nickel")
                 self.machine.events.post("modern_callout", pool="mc_needs_nickel")
             return
-        self.machine.events.post("modern_nickel_spent")
         rent_party = self.machine.modes["modern_rent_party"]
         if rent_party.active and rent_party.qualify_lock(lit):
             if rent_party.locked_balls >= settings.LOCKS_FOR_MULTIBALL - 1:
+                self.machine.events.post("modern_nickel_spent")
                 return  # 3rd lock triggers Rent Party 3-ball multiball directly
             # Lock 1 or Lock 2: ball stays locked; replacement ball is served to shooter when instructions finish.
             self.awaiting_plunge = True
@@ -92,9 +92,11 @@ class ModernJukebox(Mode):
             self.lock_ball_locked = False
             self.pending_plunge_serve = False
             self._open_selector()
+            self.machine.events.post("modern_nickel_spent")
             return
         self.machine.events.post("modern_jukebox_hold_enable")
         self._open_selector()
+        self.machine.events.post("modern_nickel_spent")
 
     @property
     def busy(self):
