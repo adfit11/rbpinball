@@ -91,6 +91,8 @@ var selector_timer: Label
 var select_ring: ProgressBar
 var music: AudioStreamPlayer
 var effects: AudioStreamPlayer  # one-shot effects such as the Rent Party riser
+var spin_sfx: AudioStreamPlayer  # pitched spinner/record sound for Big Joe Turner's Build & Collect
+var spin_sound: AudioStream
 var rent_party_song: AudioStream
 var music_fade: Tween  # fades the house band out while the record crackles, and a song out when its round ends
 var voice: AudioStreamPlayer
@@ -394,6 +396,9 @@ func _build() -> void:
 	effects = AudioStreamPlayer.new()
 	effects.bus = "effects"
 	add_child(effects)
+	spin_sfx = AudioStreamPlayer.new()
+	spin_sfx.bus = "effects"
+	add_child(spin_sfx)
 	voice = AudioStreamPlayer.new()
 	voice.bus = "voice"
 	voice.finished.connect(_voice_done)
@@ -840,6 +845,19 @@ func _show_spin(payload: Dictionary) -> void:
 	spin_hide_ms = Time.get_ticks_msec() + SPIN_SHOW_MS
 	spin_gain.scale = Vector2(1.5, 1.5)
 	create_tween().tween_property(spin_gain, "scale", Vector2.ONE, 0.2)
+	_play_spin_sfx()
+
+
+func _play_spin_sfx() -> void:
+	if spin_sound == null:
+		spin_sound = _load_audio("res://sounds/modern_sfx/record_spin.mp3")
+		if spin_sound is AudioStreamMP3:
+			spin_sound.loop = false
+	if spin_sfx and spin_sound:
+		spin_sfx.stream = spin_sound
+		spin_sfx.pitch_scale = lerpf(0.95, 1.65, clampf(spin_record.speed / 40.0, 0.0, 1.0))
+		spin_sfx.volume_db = -2.0
+		spin_sfx.play()
 
 
 func _spin_process(delta: float) -> void:
