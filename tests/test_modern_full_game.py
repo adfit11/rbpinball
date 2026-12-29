@@ -145,3 +145,40 @@ class TestModernThreeSetSimulation(ModernTestCase):
             self.player.score - score_before,
             S.SCORE_EXTRA_BALL_OVERFLOW * self.player.modern_song_multiplier,
         )
+
+    def test_multiplayer_standings_between_balls_and_at_game_end(self):
+        announces = []
+        finals = []
+        self.machine.events.add_handler("modern_next_ball_announce", lambda **kwargs: announces.append(kwargs))
+        self.machine.events.add_handler("modern_multiplayer_final_scores", lambda **kwargs: finals.append(kwargs))
+
+        self.start_modern(players=2)
+        # Player 1 scores on Ball 1 then drains; bonus applies before Player 2's standings event fires
+        self.hit_and_release_switch("s_top_bumpers_35")
+        self.advance_time_and_run(.2)
+        p1_pre_bonus = self.machine.game.player_list[0].score
+        self.drain_all_balls()
+        self.advance_time_and_run(12.0)
+
+        self.assertEqual(self.player.number, 2)
+        self.assertTrue(announces)
+        last = announces[-1]
+        self.assertEqual(last["player"], 2)
+        self.assertEqual(last["num_players"], 2)
+        scores = [int(x) for x in last["scores"].split(",")]
+        self.assertEqual(len(scores), 2)
+        self.assertGreater(scores[0], p1_pre_bonus)  # bonus already applied before standings show
+        self.assertEqual(self.machine.game.balls_in_play, 1)  # ball already served into shooter
+
+        # Drain remaining balls to finish the 2-player game
+        for _ in range(5):
+            if self.machine.game is None:
+                break
+            self.hit_and_release_switch("s_10_points_15")
+            self.advance_time_and_run(.2)
+            self.drain_all_balls()
+            self.advance_time_and_run(12.0)
+
+        self.assertEqual(len(finals), 1)
+        self.assertEqual(finals[0]["num_players"], 2)
+        self.assertEqual(len(finals[0]["scores"].split(",")), 2)

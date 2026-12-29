@@ -149,7 +149,7 @@ class TestGameSelection(MpfGameTestCase):
         self.machine.game.player.score = 0
         self.machine.game.player.classic_bonus_units = 0
         self.machine.game.end_game()
-        self.advance_time_and_run(7)
+        self.advance_time_and_run(10)
         self.assertGameIsNotRunning()
         self.assert_selection("game", "modern", 1)
         self.assertEqual(self.machine.variables.get_machine_var("session_game"), "")
@@ -189,7 +189,7 @@ class TestGameSelection(MpfGameTestCase):
                     self.hit_switch_and_run("s_trough_3_20", 1)
                     self.release_switch_and_run("s_trough_3_20", .1)
                     self.hit_switch_and_run("s_trough_1_40", 1)
-                    self.advance_time_and_run(4)
+                    self.advance_time_and_run(14)
                     self.assertGameIsNotRunning()
 
     def test_denied_roster_does_not_start_a_partial_game(self):
@@ -252,7 +252,7 @@ class TestGameSelection(MpfGameTestCase):
                         self.hit_switch_and_run("s_trough_1_40", 1 if final_turn else .1)
                         if not final_turn:
                             self.release_switch_and_run("s_trough_1_40", .1)
-                        self.advance_time_and_run(6.5)
+                        self.advance_time_and_run(10.0 if final_turn else 6.5)
 
                 self.assertGameIsNotRunning()
                 self.assertModeRunning("attract")

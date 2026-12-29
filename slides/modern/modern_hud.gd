@@ -142,7 +142,9 @@ const HURRY_GREEN := Color("#5ad65a")
 const HURRY_RED := Color("#ff3b30")
 const HURRY_PANIC_MS := 5000.0
 const SongStage := preload("res://slides/modern/song_stage.gd")
+const MultiplayerStandings := preload("res://slides/multiplayer_standings.gd")
 var stage: SongStage  # the artist-mode screen: handbill frame, device, instructions and the video window
+var standings: MultiplayerStandings
 var pending_video := ""  # the song's video waits until the stage's instructions are read
 
 const EVENTS := [
@@ -151,7 +153,7 @@ const EVENTS := [
 	"modern_selector_highlight", "modern_artist_chosen", "modern_selector_closed", "modern_song_started",
 	"modern_song_ended", "modern_song_paused", "modern_song_resumed", "modern_voice",
 	"modern_select_progress", "modern_lamps_frozen", "modern_skill_shot_ready", "modern_ball_in_play", "modern_drop_the_needle", "modern_ball_saver_ready", "modern_ball_saved",
-	"modern_gate_ready", "modern_open_gate", "modern_side_door_save", "modern_next_ball_announce",
+	"modern_gate_ready", "modern_open_gate", "modern_side_door_save", "modern_next_ball_announce", "modern_multiplayer_final_scores",
 	"modern_extra_ball_lit", "modern_award_extra_ball", "modern_ball_locked", "modern_special_lit", "modern_special_awarded",
 	"modern_bonus_line", "modern_bonus_total", "modern_bonus_void", "tilt_warning", "tilt",
 	"modern_overlay", "modern_mode_status", "modern_task", "ball_will_end", "modern_floor_nickel", "game_ending", "ball_started",
@@ -163,6 +165,8 @@ const EVENTS := [
 
 func _ready() -> void:
 	_build()
+	standings = MultiplayerStandings.new()
+	add_child(standings)
 	for e in EVENTS:
 		MPF.server.add_event_handler(e, _on_event)
 	MPF.game.player_update.connect(_on_player_update)
@@ -1611,8 +1615,12 @@ func _on_event(payload: Dictionary = {}) -> void:
 			skill_shot_ready = true
 		"modern_ball_in_play":
 			skill_shot_ready = false
+			if standings != null:
+				standings.hide_standings()
 		"modern_drop_the_needle":
 			skill_shot_ready = false
+			if standings != null:
+				standings.hide_standings()
 			show_overlay("DROP THE NEEDLE!", "+25,000  •  Encore up  •  Bouncer armed", 1800)
 		"modern_ball_saver_ready":
 			show_overlay("BALL SAVER LIT!", "The Bouncer has your back", 2000, TEAL)
@@ -1659,15 +1667,27 @@ func _on_event(payload: Dictionary = {}) -> void:
 			var nplayers := int(payload.get("num_players", 1))
 			var is_eb := bool(payload.get("is_extra_ball", false))
 			var is_last := bool(payload.get("is_last_ball", false))
-			if is_eb:
+			if nplayers > 1 and standings != null:
+				var scores := MultiplayerStandings.parse_scores(str(payload.get("scores", "")))
+				if scores.size() <= 1:
+					scores = []
+					for p in MPF.game.players:
+						scores.append(int(p.get("score", 0)))
+				standings.show_between_balls(scores, pnum, bnum, is_eb, is_last)
+			elif is_eb:
 				show_overlay("EXTRA BALL — SHOOT AGAIN!", "Player %d  •  Same player shoots again" % pnum, 2400, TEAL)
-			elif nplayers > 1:
-				var sub := "FINAL BALL — Give it everything!" if is_last else "Ball %d  •  Step up to the plunger" % bnum
-				show_overlay("PLAYER %d UP!" % pnum, sub, 2800, BRASS)
 			elif is_last:
 				show_overlay("FINAL BALL!", "Player %d  •  Ball %d — Make it count!" % [pnum, bnum], 2400, BURGUNDY)
 			else:
 				show_overlay("BALL %d" % bnum, "Player %d  •  Step up to the plunger" % pnum, 2400, BRASS)
+		"modern_multiplayer_final_scores":
+			if standings != null:
+				var scores := MultiplayerStandings.parse_scores(str(payload.get("scores", "")))
+				if scores.size() <= 1:
+					scores = []
+					for p in MPF.game.players:
+						scores.append(int(p.get("score", 0)))
+				standings.show_final_scores(scores)
 		"modern_bonus_total":
 			var mult := int(payload.get("ovation", 1))
 			var pts := int(payload.get("points", 0))
@@ -1748,5 +1768,6 @@ func _on_event(payload: Dictionary = {}) -> void:
 			if stage.visible:
 				stage.set_status(mode_status, mode_done, mode_goal)
 		"game_ending":
-			show_overlay("LAST CALL", "Thanks for coming to the juke joint", 3000)
+			if MPF.game.players.size() <= 1:
+				show_overlay("LAST CALL", "Thanks for coming to the juke joint", 3000)
 	_render()

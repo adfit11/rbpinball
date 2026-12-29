@@ -168,3 +168,49 @@ class TestClassicFullGameSimulation(MpfGameTestCase):
         self.assertGreater(player.score, score_before_bonus)
         self.assertEqual(player.ball, ball_before_drain)
         self.assertEqual(self.machine.game.balls_in_play, 1)
+
+    def test_multiplayer_standings_between_balls_and_at_game_end(self):
+        announces = []
+        finals = []
+        self.machine.events.add_handler("classic_next_ball_announce", lambda **kwargs: announces.append(kwargs))
+        self.machine.events.add_handler("classic_multiplayer_final_scores", lambda **kwargs: finals.append(kwargs))
+
+        # Start 2-player Classic and dismiss rules splash
+        self.hit_switch_and_run("s_trough_1_40", 1)
+        self.hit_switch_and_run("s_trough_2_30", 1)
+        self.hit_and_release_switch("s_flipper_left")
+        self.hit_and_release_switch("s_start_47")
+        self.hit_and_release_switch("s_flipper_right")
+        self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(.2)
+        self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(2.0)
+
+        self.hit_and_release_switch("s_top_bumpers_35")
+        self.advance_time_and_run(.2)
+        p1_pre_bonus = self.machine.game.player_list[0].score
+        self.drain_all_balls()
+        self.advance_time_and_run(8.0)
+
+        self.assertEqual(self.machine.game.player.number, 2)
+        self.assertTrue(announces)
+        last = announces[-1]
+        self.assertEqual(last["player"], 2)
+        self.assertEqual(last["num_players"], 2)
+        scores = [int(x) for x in last["scores"].split(",")]
+        self.assertEqual(len(scores), 2)
+        self.assertGreater(scores[0], p1_pre_bonus)
+        self.assertEqual(self.machine.game.balls_in_play, 1)
+
+        # Drain remaining balls to finish the 2-player game
+        for _ in range(5):
+            if self.machine.game is None:
+                break
+            self.hit_and_release_switch("s_top_bumpers_35")
+            self.advance_time_and_run(.2)
+            self.drain_all_balls()
+            self.advance_time_and_run(8.0)
+
+        self.assertEqual(len(finals), 1)
+        self.assertEqual(finals[0]["num_players"], 2)
+        self.assertEqual(len(finals[0]["scores"].split(",")), 2)
