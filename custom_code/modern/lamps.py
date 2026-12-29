@@ -57,7 +57,9 @@ class LampDirector:
             self.pattern.kick()
 
     def ambient_free(self, name):
-        """Lamps the non-directional ambient layer may light (ripple takes 1-10; party takes the whole table except Bouncer)."""
+        """Lamps the non-directional ambient layer may light (ripple: 1-10; party: all except Bouncer; build_up: all)."""
+        if name == "build_up":
+            return list(settings.LAMP_XY)
         if name == "party":
             return [l for l in settings.LAMP_XY if l != settings.SHOOT_AGAIN_LAMP]
         busy = {settings.SHOOT_AGAIN_LAMP, *settings.LOCK_LAMPS, *WATCHED, *settings.CRATER_LAMPS}
@@ -93,7 +95,9 @@ class LampDirector:
         name, source = self.ambients[key]
         if key != self.pattern_key or not isinstance(self.pattern, PATTERNS[name]):
             self.pattern, self.pattern_key = PATTERNS[name](source), key
-        if name == "party":
+        if name == "build_up":
+            override = set(settings.LAMP_XY)
+        elif name == "party":
             override = set(settings.LAMP_XY) - {settings.SHOOT_AGAIN_LAMP}
         elif name == "ripple":
             override = set(settings.SONG_LAMPS)

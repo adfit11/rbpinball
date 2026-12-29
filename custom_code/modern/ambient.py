@@ -15,7 +15,7 @@ from custom_code.modern import settings as S
 
 FLIPPERS = (0.47, 0.86)
 BUMPERS = (0.38, 0.52)  # between the top and bottom bumpers
-RANKS = {"base": 0, "guide": 1, "wander": 1, "ripple": 1, "party": 1, "multiball": 2}
+RANKS = {"base": 0, "guide": 1, "wander": 1, "ripple": 1, "party": 1, "build_up": 2, "multiball": 2}
 
 
 def _lamps(*nums):
@@ -297,4 +297,63 @@ class PartyShow(Pattern):
         return self.frames[self.index][1]
 
 
-PATTERNS = {"base": Base, "guide": Guide, "wander": Wander, "ripple": Ripple, "party": PartyShow, "multiball": Multiball}
+class BuildUp(Pattern):
+    """Accelerating 8-second Rent Party build-up show: rising sweeps -> cross-table pulses -> rapid radial bursts -> crescendo strobe."""
+    step_ms = 20
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.total_ms = 0
+        self.phase_tick = 0
+        self.accum = 0.0
+
+    def step(self, free, targets, path_lamps=None):
+        self.total_ms += self.step_ms
+        lamps = sorted(free, key=lambda l: -xy(l)[1])
+        if not lamps:
+            return set()
+        progress = min(1.0, self.total_ms / float(S.RENT_PARTY_BUILD_UP_MS))
+        # Accelerate from 1x at start up to 4x at the crescendo peak
+        rate = 1.0 + 3.0 * (progress ** 1.4)
+        self.accum += rate
+        if self.accum < 3.0:
+            return self.lit
+        self.accum -= 3.0
+        self.phase_tick += 1
+
+        rows, row_y = [], None
+        for light in lamps:
+            if row_y is None or row_y - xy(light)[1] > 0.035:
+                rows.append([])
+                row_y = xy(light)[1]
+            rows[-1].append(light)
+        cx = sum(xy(l)[0] for l in lamps) / len(lamps)
+        cy = sum(xy(l)[1] for l in lamps) / len(lamps)
+
+        # Phase 4 (last 1.2s): full-table crescendo strobe right into the drop
+        if progress >= 0.85:
+            return set(lamps) if self.phase_tick % 2 == 0 else set()
+        # Phase 3 (5.0s - 6.8s): rapid alternating full-table checkerboard + expanding rings
+        if progress >= 0.62:
+            if (self.phase_tick // 4) % 2 == 0:
+                return set(lamps[self.phase_tick % 2::2])
+            r = 0.04 + (self.phase_tick % 6) * 0.08
+            return {l for l in lamps if abs(math.dist(xy(l), (cx, cy)) - r) < 0.09}
+        # Phase 2 (2.5s - 5.0s): converging sweeps + left/right cross-table pulses
+        if progress >= 0.30:
+            if (self.phase_tick // 6) % 2 == 0:
+                half = max(1, len(rows) // 2)
+                i = self.phase_tick % half
+                band = set(rows[i]) | set(rows[len(rows) - 1 - i])
+                if i + 1 < len(rows):
+                    band |= set(rows[i + 1])
+                return band
+            left = {l for l in lamps if xy(l)[0] < cx}
+            return left if self.phase_tick % 2 == 0 else (set(lamps) - left)
+        # Phase 1 (0 - 2.5s): rising sweeps from the flippers up toward the top of the table
+        i = self.phase_tick % len(rows)
+        return {l for r in rows[max(0, i - 1):i + 2] for l in r}
+
+
+PATTERNS = {"base": Base, "guide": Guide, "wander": Wander, "ripple": Ripple,
+            "party": PartyShow, "build_up": BuildUp, "multiball": Multiball}

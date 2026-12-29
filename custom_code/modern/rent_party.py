@@ -181,6 +181,7 @@ class ModernRentParty(Mode):
     def _build_up(self, **kwargs):
         """The third lock holds every ball while the riser plays; the multiball starts when it peaks."""
         self.building = True
+        self.lamps.set_ambient("rent_party", "build_up")
         self.machine.events.post("modern_rent_party_build_up", ms=S.RENT_PARTY_BUILD_UP_MS)
         self.machine.events.post("modern_overlay", title="THE BACK ROOM IS FULL!", subtitle="Get ready for the RENT PARTY…",
                                  ms=S.RENT_PARTY_BUILD_UP_MS, style="gold")
