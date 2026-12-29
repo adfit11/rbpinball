@@ -11,3 +11,10 @@ slide_player:
   mode_classic_display_started:
     classic:
       action: play
+  classic_splash_show:
+    classic_splash:
+      action: play
+      priority: 200
+  classic_splash_hide:
+    classic_splash:
+      action: remove

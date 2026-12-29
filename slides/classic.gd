@@ -28,8 +28,6 @@ var in_jam_session := false
 const EVENTS := [
 	"ball_will_end",
 	"ball_started",
-	"classic_splash_show",
-	"classic_splash_hide",
 	"classic_bonus_line",
 	"classic_voice",
 	"classic_volume_started",
@@ -98,7 +96,6 @@ var receipt_encore_key: Label
 var receipt_encore_val: Label
 var receipt_total_row: HBoxContainer
 var receipt_total_val: Label
-var splash_root: Control
 
 var volume_total_ms := 0.0
 var volume_remaining_ms := 0.0
@@ -135,7 +132,6 @@ func _ready() -> void:
 	MPF.game.player_update.connect(_on_player_update)
 	for event_name in EVENTS:
 		MPF.server.add_event_handler(event_name, _on_event)
-	splash_root.visible = int(MPF.game.machine_vars.get("classic_splash_active", 0)) != 0
 	_render()
 
 	music = AudioStreamPlayer.new()
@@ -447,37 +443,6 @@ func _build() -> void:
 	overlay_root = _place(Control.new(), 0, 220, 1280, 420)
 	overlay_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	# Classic Rules Splash (shown before Ball 1, dismissed by START)
-	splash_root = _place(Control.new(), 0, 0, 1280, 720)
-	var dim_bg := ColorRect.new()
-	dim_bg.color = Color(0.05, 0.03, 0.03, 0.90)
-	dim_bg.size = DESIGN
-	splash_root.add_child(dim_bg)
-
-	var splash_card := _panel(Color(BURGUNDY, 0.98), GOLD, 40, 28)
-	splash_card.position = Vector2(96, 68)
-	splash_card.size = Vector2(1088, 584)
-	var sbox := VBoxContainer.new()
-	sbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	sbox.add_theme_constant_override("separation", 16)
-	splash_card.add_child(sbox)
-	sbox.add_child(_label("CLASSIC VOLCANO RULES", 24, GOLD))
-	sbox.add_child(_label("WELCOME TO THE JUKE JOINT", 58, CREAM, title_font))
-	for rule in [
-		["LIT DROPS", "Tap Right Green to freeze (5 s skill shot / 2 s in play). Hit lit drops for Encore 2×–5× & Bouncer."],
-		["DROP BANKS", "Clear a bank → Coat Check opens Side Door. Clear both banks → Extra Ball at the Kitchen."],
-		["JUKEBOX BUTTONS", "Buttons 2–4 start 2×–4× Volume & 1,000 Bandstand. Hit all 4 → Special (50K + EB) at the Bar."],
-		["BACK ROOM", "Lock 3 lit jukebox buttons to launch 3-Ball Jam Session Multiball!"],
-	]:
-		var line := _rich(24)
-		line.autowrap_mode = TextServer.AUTOWRAP_WORD
-		line.custom_minimum_size = Vector2(980, 0)
-		line.text = "[color=#ffcf5a]%s:[/color]  %s" % [rule[0], rule[1]]
-		sbox.add_child(line)
-	sbox.add_child(_label("PRESS START TO PLAY", 34, GOLD, title_font))
-	splash_root.add_child(splash_card)
-	splash_root.visible = false
-
 
 func _set_badge(key: String, active: bool, fill: Color = BRASS, text_override: String = "") -> void:
 	var item: Dictionary = badges[key]
@@ -643,10 +608,6 @@ func _reset_receipt() -> void:
 func _on_event(payload: Dictionary = {}) -> void:
 	var event_name: String = payload.get("name", "")
 	match event_name:
-		"classic_splash_show":
-			splash_root.visible = true
-		"classic_splash_hide":
-			splash_root.visible = false
 		"ball_will_end":
 			between_balls = true
 			in_jam_session = false
@@ -657,7 +618,6 @@ func _on_event(payload: Dictionary = {}) -> void:
 			_play_between_balls()
 			_render()
 		"ball_started":
-			splash_root.visible = false
 			in_jam_session = false
 			bonus_stage_label = ""
 			bonus_stage_title = ""
