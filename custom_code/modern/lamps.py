@@ -60,7 +60,7 @@ class LampDirector:
         busy = {settings.SHOOT_AGAIN_LAMP, *settings.LOCK_LAMPS}
         if name != "multiball":
             busy |= set(settings.MULTIPLIER_LAMPS) | set(settings.OVATION_LAMPS)
-            busy |= WATCHED | set(settings.DROP_LAMPS) | {settings.BANK_LAMPS["right_bank"], settings.SPECIAL_LAMP}
+            busy |= WATCHED | set(settings.DROP_LAMPS) | set(settings.BANK_LAMPS.values()) | {settings.SPECIAL_LAMP}
         return [l for l in settings.LAMP_XY if l not in busy and self.state(l) == OFF]
 
     def ambient_targets(self):

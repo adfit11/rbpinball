@@ -20,6 +20,22 @@ var neon_font: Font = load("res://fonts/modern/Monoton-Regular.ttf")
 var body_font: Font = load("res://fonts/modern/Oswald-Variable.ttf")
 
 const NAMES := {"bar": "Bar", "kitchen": "Kitchen", "bandstand": "Bandstand", "coat_check": "Coat Check", "booths": "Booths"}
+const SPEAKER_COLORS := {
+	"MC": "#ffcf5a",
+	"THE MC": "#ffcf5a",
+	"BARTENDER": "#ff9e5a",
+	"EARL": "#ff9e5a",
+	"COOK": "#ff7b7b",
+	"MAMA RUTH": "#ff7b7b",
+	"BANDLEADER": "#78d6c6",
+	"REVEREND": "#78d6c6",
+	"HOSTESS": "#e599f7",
+	"MISS RUBY": "#e599f7",
+	"COAT CHECK": "#ffd480",
+	"HATTIE": "#ffd480",
+	"DOORMAN": "#9ec5fe",
+	"BIG OTIS": "#9ec5fe",
+}
 var score_label: Label  # the current player's score, as big as the screen allows
 var sub_line: RichTextLabel  # player, ball and the other players' scores
 var card: PanelContainer  # the one goal card: the nickel hunt, a mode, Rent Party or the bonus
@@ -33,7 +49,10 @@ var lock_chip: PanelContainer
 var lock_pips: Pips
 var lock_state: Label
 var status_strip: Label
-var caption: Label
+var freeze_pill: Label
+var freeze_hide_ms := 0
+var caption: RichTextLabel
+var caption_plain := ""
 var skill_shot_ready := false
 var super_lit := false
 var song_live := false
@@ -111,7 +130,7 @@ const EVENTS := [
 	"modern_nickel_awarded", "modern_jukebox_no_nickel", "modern_selector_opened",
 	"modern_selector_highlight", "modern_artist_chosen", "modern_selector_closed", "modern_song_started",
 	"modern_song_ended", "modern_song_paused", "modern_song_resumed", "modern_voice",
-	"modern_select_progress", "modern_skill_shot_ready", "modern_ball_in_play", "modern_drop_the_needle", "modern_ball_saver_ready", "modern_ball_saved",
+	"modern_select_progress", "modern_lamps_frozen", "modern_skill_shot_ready", "modern_ball_in_play", "modern_drop_the_needle", "modern_ball_saver_ready", "modern_ball_saved",
 	"modern_gate_ready", "modern_open_gate", "modern_side_door_save", "modern_next_ball_announce",
 	"modern_extra_ball_lit", "modern_award_extra_ball", "modern_ball_locked", "modern_special_lit", "modern_special_awarded",
 	"modern_bonus_line", "modern_bonus_total", "modern_bonus_void", "tilt_warning", "tilt",
@@ -280,7 +299,9 @@ func _build() -> void:
 	_place(lock_chip, 440, 530, 0, 0)
 
 	status_strip = _place(_label("", 20, GOLD), 40, 594, 1200, 34)
-	caption = _place(_label("", 26, CREAM), 90, 640, 1100, 40)
+	freeze_pill = _place(_label("LIGHTS FROZEN!", 22, GOLD, title_font), 440, 560, 400, 30)
+	freeze_pill.visible = false
+	caption = _place(_rich(26), 90, 640, 1100, 42)
 
 	select_ring = ProgressBar.new()
 	select_ring.show_percentage = false
@@ -473,7 +494,7 @@ func _render_status_strip(active: Dictionary) -> void:
 		parts.append("JUKE %d×" % mult)
 	if int(active.get("modern_extra_ball_lit", 0)) > 0:
 		parts.append("EXTRA BALL @ KITCHEN")
-	if int(active.get("modern_special_lit", 0)) > 0:
+	if int(active.get("modern_special_state", 0)) == 1:
 		parts.append("SPECIAL @ BAR")
 	if int(active.get("modern_ball_saver_ready", 0)) > 0:
 		parts.append("BOUNCER READY")
@@ -494,8 +515,9 @@ func _render_card(active: Dictionary) -> void:
 	var song_mode := task_title_text.begins_with("SONG MODE: ")
 	if bonus_text != "":
 		label = "END OF BALL"
-		title = _accent("BONUS")
+		title = _accent("BONUS RECEIPT")
 		line = bonus_text
+		detail = "\n".join(bonus_lines)
 	elif rent_live:
 		label = "MULTIBALL  •  SUPER JACKPOT!" if super_lit else "MULTIBALL"
 		title = _accent("SUPER JACKPOT AT THE BAR") if super_lit else _accent("RENT PARTY")
@@ -553,9 +575,11 @@ func _process(delta: float) -> void:
 	_spin_process(delta)
 	_hurry_process(delta)
 	_dial_process(delta)
+	if freeze_pill.visible and Time.get_ticks_msec() >= freeze_hide_ms:
+		freeze_pill.visible = false
 	if stage.visible:
 		stage.tick(delta)
-		stage.caption.text = caption.text
+		stage.caption.text = caption_plain
 		hurry_root.visible = false
 		stage.device.visible = not dial_root.visible
 		if stage.slot == 1 and hurry_secs.text != "":
@@ -1153,12 +1177,29 @@ func _say(path: String) -> void:
 	_set_duck(true)
 
 
+func _set_caption(text: String, speaker: String = "") -> void:
+	caption_plain = text
+	if speaker != "":
+		var key := speaker.to_upper()
+		var col := "#ffcf5a"
+		for k in SPEAKER_COLORS:
+			if key.contains(k):
+				col = SPEAKER_COLORS[k]
+				break
+		var body := text.trim_prefix(speaker + ": ")
+		caption.text = "[center][color=%s][b]%s:[/b][/color] %s[/center]" % [col, speaker, body]
+	elif text != "":
+		caption.text = "[center]%s[/center]" % text
+	else:
+		caption.text = ""
+
+
 func _voice_done() -> void:
 	if voice_queue.is_empty():
 		_set_duck(false)
 		return
 	var next: Array = voice_queue.pop_front()
-	caption.text = next[0]
+	_set_caption(str(next[0]), str(next[2]) if next.size() > 2 else "")
 	_say(next[1])
 
 
@@ -1177,18 +1218,18 @@ func _on_event(payload: Dictionary = {}) -> void:
 				"Hit the club staff to earn a NICKEL. Shoot the JUKEBOX and hit a lit button to play a song. " +
 				"Every song is a mode. Complete the top drop bank to light a lock for RENT PARTY multiball.\nPress START to skip.", 5800, TEAL)
 		"modern_nickel_directed":
-			caption.text = "Shoot the %s  (%d / %d)" % [payload.get("location_name", ""), int(payload.get("progress", 0)), int(payload.get("cost", 1))]
+			_set_caption("Shoot the %s  (%d / %d)" % [payload.get("location_name", ""), int(payload.get("progress", 0)), int(payload.get("cost", 1))])
 		"modern_nickel_refused":
-			caption.text = "Not here! Try %s" % payload.get("target", "")
+			_set_caption("Not here! Try %s" % payload.get("target", ""))
 		"modern_nickel_awarded":
 			show_overlay("NICKEL!", "+%s  •  Hit a lit button" % MPF.util.comma_sep(int(payload.get("points", 0))), 1500)
-			caption.text = "Shoot the jukebox, hit a lit button"
+			_set_caption("Shoot the jukebox, hit a lit button")
 		"modern_floor_nickel":
 			show_overlay("NICKEL ON THE FLOOR!", "", 1200)
 		"modern_jukebox_no_nickel":
-			caption.text = "The jukebox needs a nickel"
+			_set_caption("The jukebox needs a nickel")
 		"modern_selector_opened":
-			caption.text = ""  # the nickel hunt's direction no longer applies
+			_set_caption("")  # the nickel hunt's direction no longer applies
 			_show_selector(payload)
 			_play_artist_pick()
 		"modern_selector_highlight":
@@ -1250,14 +1291,18 @@ func _on_event(payload: Dictionary = {}) -> void:
 			music.stream_paused = false
 			artist_video.paused = false
 		"modern_voice":
-			var line := "%s: \"%s\"" % [payload.get("speaker", ""), payload.get("text", "")]
+			var speaker := str(payload.get("speaker", ""))
+			var line := "%s: \"%s\"" % [speaker, payload.get("text", "")]
 			var just_started := Time.get_ticks_msec() - voice_started_ms < VOICE_CUT_MS
 			if voice.playing and (payload.get("queue", false) or just_started):
-				voice_queue.append([line, str(payload.get("file", ""))])
+				voice_queue.append([line, str(payload.get("file", "")), speaker])
 			else:
 				voice_queue.clear()
-				caption.text = line
+				_set_caption(line, speaker)
 				_say(str(payload.get("file", "")))
+		"modern_lamps_frozen":
+			freeze_pill.visible = true
+			freeze_hide_ms = Time.get_ticks_msec() + 900
 		"modern_select_progress":
 			var p := float(payload.get("progress", 0))
 			select_ring.visible = p > 0.0 and p < 1.0
@@ -1299,8 +1344,10 @@ func _on_event(payload: Dictionary = {}) -> void:
 		"modern_special_awarded":
 			show_overlay("SPECIAL!", "Free game  •  +%s" % MPF.util.comma_sep(int(payload.get("points", 0))), 3000)
 		"modern_bonus_line":
-			bonus_lines.append("%s  %d × %s" % [payload.get("label", ""), int(payload.get("count", 0)), MPF.util.comma_sep(int(payload.get("value", 0)))])
-			bonus_text = bonus_lines[-1]
+			var cnt := int(payload.get("count", 0))
+			var val := int(payload.get("value", 0))
+			bonus_lines.append("%s:  %d × %s  =  %s" % [payload.get("label", ""), cnt, MPF.util.comma_sep(val), MPF.util.comma_sep(cnt * val)])
+			bonus_text = "Subtotal  %s" % MPF.util.comma_sep(int(payload.get("subtotal", 0)))
 		"modern_next_ball_announce":
 			var pnum := int(payload.get("player", 1))
 			var bnum := int(payload.get("ball", 1))
@@ -1317,9 +1364,12 @@ func _on_event(payload: Dictionary = {}) -> void:
 			else:
 				show_overlay("BALL %d" % bnum, "Player %d  •  Step up to the plunger" % pnum, 2400, BRASS)
 		"modern_bonus_total":
-			show_overlay("ENCORE ×%d" % int(payload.get("ovation", 1)),
-				"Bonus %s" % MPF.util.comma_sep(int(payload.get("points", 0))), 2000, TEAL)
-			bonus_lines.clear()
+			var mult := int(payload.get("ovation", 1))
+			var pts := int(payload.get("points", 0))
+			bonus_lines.append("ENCORE ×%d  →  TOTAL BONUS %s" % [mult, MPF.util.comma_sep(pts)])
+			bonus_text = "+%s" % MPF.util.comma_sep(pts)
+			show_overlay("ENCORE ×%d" % mult,
+				"Bonus %s" % MPF.util.comma_sep(pts), 2000, TEAL)
 		"modern_bonus_void":
 			show_overlay("NO BONUS", "Tilted", 1500)
 		"tilt_warning":

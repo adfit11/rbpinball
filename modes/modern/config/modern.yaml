@@ -28,6 +28,36 @@ sound_player:
   modern_ball_locked:
     jackpot:
       bus: effects
+  modern_nickel_awarded:
+    cash_register_effect:
+      bus: effects
+  modern_drop_the_needle:
+    jackpot:
+      bus: effects
+  modern_bank_completed:
+    right_drops_effect:
+      bus: effects
+  modern_booths_full:
+    right_drops_effect:
+      bus: effects
+  modern_ball_saver_ready:
+    right_drops_effect:
+      bus: effects
+  modern_ball_saved:
+    outlane:
+      bus: effects
+  modern_open_gate:
+    right_drops_effect:
+      bus: effects
+  modern_side_door_save:
+    outlane:
+      bus: effects
+  modern_special_awarded:
+    jackpot:
+      bus: effects
+  modern_lamps_frozen:
+    right_drops_effect:
+      bus: effects
   modern_artist_chosen:
     record_crackle:
       bus: effects
