@@ -4,6 +4,7 @@ from mpf.core.mode import Mode
 
 from custom_code.modern import settings
 
+START_DELAY_MS = 3000
 STEP_MS = 600
 FINISH_DELAY_MS = 2000
 
@@ -32,7 +33,7 @@ class ModernBonus(Mode):
         self.lines = bonus_lines(self.player)
         self.total = 0
         self.index = 0
-        self.delay.add(ms=STEP_MS, callback=self._step)
+        self.delay.add(ms=START_DELAY_MS, callback=self._step)
 
     def _step(self):
         if self.index < len(self.lines):

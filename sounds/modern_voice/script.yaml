@@ -101,7 +101,7 @@ characters:
       song_complete: ["Now that's how you do it!", "The crowd loves it!", "Encore! Encore!"]
       song_failed: ["Aw, the record skipped!", "Better luck next time!"]
       multiplier: ["Song multiplier is up!", "The joint is getting hotter!"]
-      bonus: ["Take a bow!", "Standing ovation!"]
+      bonus: ["Take a bow!", "Encore!"]
       mode_hurry_up: ["Hurry up! That shot won't wait all night!", "Quick now, before it cools off!"]
       mode_ladder: ["Climb that ladder, one rung at a time!", "Kitchen's cooking, keep it coming!"]
       mode_build_and_collect: ["Spin the bandstand, build that pot!", "Fill the pot, then cash it at the bar!"]

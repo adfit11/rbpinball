@@ -7,7 +7,8 @@ from tests.modern_helpers import ModernTestCase
 class TestModernSongs(ModernTestCase):
 
     def start_slot(self, slot):
-        self.start_modern()
+        if not self.machine.game:
+            self.start_modern()
         self.player.modern_nickel = 1  # keep the nickel hunt quiet
         jukebox = self.machine.modes["modern_jukebox"]
         jukebox._start_song(jukebox.slots[slot - 1][1][0])

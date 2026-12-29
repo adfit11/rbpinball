@@ -46,16 +46,16 @@ pools:
     lines: ["Player four, you're on!", "Player four, take the floor!"]
   encore_x2:
     speaker: mc
-    lines: ["Encore! Double bonus!", "Encore! Bonus times two, and the Bouncer's at the door!"]
+    lines: ["Encore! Double Song Bonus!", "Encore! Song Bonus times two, and the Bouncer's at the door!"]
   encore_x3:
     speaker: mc
-    lines: ["Encore! Triple bonus!", "They want more! Bonus times three!"]
+    lines: ["Encore! Triple Song Bonus!", "They want more! Song Bonus times three!"]
   encore_x4:
     speaker: mc
-    lines: ["Another encore! Four times bonus!", "Bonus times four! The crowd won't let you leave!"]
+    lines: ["Another encore! Four times Song Bonus!", "Song Bonus times four! The crowd won't let you leave!"]
   encore_x5:
     speaker: mc
-    lines: ["Curtain call! Five times bonus!", "Bonus times five! That's a standing ovation!"]
+    lines: ["Curtain call! Five times Song Bonus!", "Song Bonus times five! Maximum Encore!"]
   bouncer_lit:
     speaker: doorman
     lines: ["The Bouncer's at the door. Left lane's covered.", "I got the left lane, friend. Go on and play."]
@@ -102,15 +102,15 @@ pools:
   bar_tab_lit:
     speaker: bartender
     lines:
-      - "Your tab's full, sugar! Settle up at the Bar!"
-      - "Honey, that tab is maxed! Come see me at the Bar!"
-      - "Bar tab's ready! Step on up, baby!"
+      - "Your Song Bonus is full, sugar! Collect it at the Bar!"
+      - "Honey, that Song Bonus is maxed! Come see me at the Bar!"
+      - "Song Bonus is ready! Step on up, baby!"
   bar_tab_collect:
     speaker: bartender
     lines:
-      - "Paid in full! Here's your bar tab, honey!"
-      - "Settle up, sugar! That tab pays out!"
-      - "Lord have mercy, look at that tab!"
+      - "Paid in full! Here's your Song Bonus, honey!"
+      - "Settle up, sugar! That Song Bonus pays out!"
+      - "Lord have mercy, look at that Song Bonus!"
   bar:
     speaker: bartender
     lines: ["Pull up a stool, sugar.", "What are you drinking, honey?", "Sit a spell, baby."]
@@ -190,9 +190,9 @@ pools:
   drain:
     speaker: mc
     lines:
-      - "Last call! Let's count that bonus!"
+      - "Last call! Let's count that Song Bonus!"
       - "Oh, that one got away. Count it up!"
-      - "That's the set! Let's see that bonus!"
+      - "That's the set! Let's see that Song Bonus!"
   game_over:
     speaker: mc
     lines:

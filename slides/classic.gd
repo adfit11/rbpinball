@@ -334,7 +334,7 @@ func _build() -> void:
 	_place(status_row, 24, 456, 1232, 64)
 
 	var bonus_chip := _panel(DARK_CHIP, Color(GOLD, 0.6), 14, 6)
-	bonus_value_label = _label("BONUS  1,000  •  1× ENCORE", 22, CREAM)
+	bonus_value_label = _label("SONG BONUS  1,000  •  1× ENCORE", 22, CREAM)
 	bonus_chip.add_child(bonus_value_label)
 	status_row.add_child(bonus_chip)
 
@@ -382,7 +382,7 @@ func _build() -> void:
 		["side_door", "SIDE DOOR"],
 		["bandstand", "BANDSTAND 1K"],
 		["extra_ball", "EXTRA BALL"],
-		["bar_tab", "BAR TAB"],
+		["bar_tab", "SONG BONUS"],
 		["special", "SPECIAL"],
 	]:
 		var chip := _panel(DARK_CHIP, Color(DIM, 0.45), 11, 4)
@@ -400,12 +400,12 @@ func _build() -> void:
 	rbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	rbox.add_theme_constant_override("separation", 12)
 	receipt_panel.add_child(rbox)
-	rbox.add_child(_label("BAR TAB RECEIPT", 24, GOLD))
-	receipt_status = _label("Tallying bonus...", 30, WARM)
+	rbox.add_child(_label("SONG BONUS RECEIPT", 24, GOLD))
+	receipt_status = _label("Tallying Song Bonus...", 30, WARM)
 	rbox.add_child(receipt_status)
 
 	receipt_base_row = HBoxContainer.new()
-	receipt_base_key = _label("BASE BONUS", 32, CREAM)
+	receipt_base_key = _label("SONG BONUS", 32, CREAM)
 	receipt_base_key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	receipt_base_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	receipt_base_val = _label("+0", 34, GOLD, title_font)
@@ -427,7 +427,7 @@ func _build() -> void:
 	rbox.add_child(receipt_encore_row)
 
 	receipt_total_row = HBoxContainer.new()
-	var total_key := _label("TOTAL BONUS", 38, GOLD, title_font)
+	var total_key := _label("TOTAL SONG BONUS", 38, GOLD, title_font)
 	total_key.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	total_key.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
 	receipt_total_val = _label("+0", 42, GOLD, title_font)
@@ -500,7 +500,7 @@ func _render() -> void:
 	var spinner_hot := int(active.get("classic_spinner_value", 100)) >= 1000
 
 	# Status chips
-	bonus_value_label.text = "BONUS  %s  •  %d× ENCORE" % [
+	bonus_value_label.text = "SONG BONUS  %s  •  %d× ENCORE" % [
 		MPF.util.comma_sep(bonus_units * 1000), bonus_mult
 	]
 	for i in range(special_pips.size()):
@@ -539,7 +539,7 @@ func _render() -> void:
 			card_detail.text = bonus_stage_detail
 		else:
 			card_label.text = "BALL DRAINED"
-			card_title.text = "BAR TAB"
+			card_title.text = "SONG BONUS"
 			card_detail.text = "Tallying %s × %d× Encore..." % [MPF.util.comma_sep(bonus_units * 1000), bonus_mult]
 	elif multiball:
 		card_label.text = "3-BALL MULTIBALL"
@@ -554,9 +554,9 @@ func _render() -> void:
 		card_title.text = "SHOOT THE BAR"
 		card_detail.text = "Collect 50,000 × Volume + Extra Ball at the top saucer"
 	elif bonus_units >= 19:
-		card_label.text = "BAR TAB FULL"
+		card_label.text = "SONG BONUS FULL"
 		card_title.text = "SHOOT THE BAR"
-		card_detail.text = "Collect full %s × %d× Encore bonus now" % [MPF.util.comma_sep(19000), bonus_mult]
+		card_detail.text = "Collect full %s × %d× Encore Song Bonus now" % [MPF.util.comma_sep(19000), bonus_mult]
 	elif outlane_eb:
 		card_label.text = "RIGHT OUTLANE BONUS"
 		card_title.text = "SHOOT THE KITCHEN!"
@@ -600,7 +600,7 @@ func _render() -> void:
 
 func _reset_receipt() -> void:
 	receipt_status.visible = true
-	receipt_status.text = "Tallying bonus..."
+	receipt_status.text = "Tallying Song Bonus..."
 	receipt_base_row.visible = false
 	receipt_encore_row.visible = false
 	receipt_total_row.visible = false
@@ -656,9 +656,9 @@ func _on_event(payload: Dictionary = {}) -> void:
 			receipt_status.visible = false
 			if stage == "encore":
 				bonus_stage_label = "ENCORE MULTIPLIER  ×%d" % mult
-				bonus_stage_title = "+%s TOTAL BONUS" % MPF.util.comma_sep(total_pts)
-				bonus_stage_detail = "%s base × %d× Encore" % [MPF.util.comma_sep(base_pts), mult]
-				receipt_base_key.text = "BASE BONUS (%d × 1,000)" % units
+				bonus_stage_title = "+%s TOTAL SONG BONUS" % MPF.util.comma_sep(total_pts)
+				bonus_stage_detail = "%s Song Bonus × %d× Encore" % [MPF.util.comma_sep(base_pts), mult]
+				receipt_base_key.text = "SONG BONUS (%d × 1,000)" % units
 				receipt_base_val.text = "+%s" % MPF.util.comma_sep(base_pts)
 				receipt_base_row.visible = true
 				receipt_encore_val.text = "×%d" % mult
@@ -666,10 +666,10 @@ func _on_event(payload: Dictionary = {}) -> void:
 				receipt_total_val.text = "+%s" % MPF.util.comma_sep(total_pts)
 				receipt_total_row.visible = true
 			else:
-				bonus_stage_label = "BAR TAB BONUS"
-				bonus_stage_title = "+%s BASE BONUS" % MPF.util.comma_sep(base_pts)
+				bonus_stage_label = "SONG BONUS"
+				bonus_stage_title = "+%s SONG BONUS" % MPF.util.comma_sep(base_pts)
 				bonus_stage_detail = "%d × 1,000" % units
-				receipt_base_key.text = "BASE BONUS (%d × 1,000)" % units
+				receipt_base_key.text = "SONG BONUS (%d × 1,000)" % units
 				receipt_base_val.text = "+%s" % MPF.util.comma_sep(base_pts)
 				receipt_base_row.visible = true
 				receipt_encore_row.visible = false
@@ -704,7 +704,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 			_show_overlay("SKILL SHOT!", "Lit top drop nailed  •  +5,000", 1800, BRASS)
 		"classic_encore_step":
 			var emult := int(payload.get("multiplier", 2))
-			_show_overlay("ENCORE ×%d!" % emult, "End-of-ball bonus multiplied ×%d" % emult, 1600, BRASS)
+			_show_overlay("ENCORE ×%d!" % emult, "End-of-ball Song Bonus multiplied ×%d" % emult, 1600, BRASS)
 		"classic_open_gate":
 			_show_overlay("SIDE DOOR OPEN", "Right outlane returns to the shooter", 1600, TEAL)
 		"classic_bouncer_save":
@@ -712,10 +712,10 @@ func _on_event(payload: Dictionary = {}) -> void:
 		"classic_side_door_save":
 			_show_overlay("SIDE DOOR SAVE!", "Returned to the shooter lane", 1700, TEAL)
 		"classic_bar_tab_lit":
-			_show_overlay("BAR TAB FULL!", "Shoot the Bar to collect full bonus", 2000, BRASS)
+			_show_overlay("SONG BONUS FULL!", "Shoot the Bar to collect full Song Bonus", 2000, BRASS)
 		"classic_bar_tab_collect":
 			var tab_pts: String = str(MPF.util.comma_sep(int(payload.get("total", 19000))))
-			_show_overlay("BAR TAB COLLECTED!", "+%s paid in full at the Bar" % tab_pts, 2400, BRASS)
+			_show_overlay("SONG BONUS COLLECTED!", "+%s paid in full at the Bar" % tab_pts, 2400, BRASS)
 		"classic_special_one_left":
 			var rem := int(payload.get("remaining", 1))
 			_show_overlay("1 BUTTON FOR SPECIAL!", "Hit Jukebox Button %d to light Special" % rem, 1900, TEAL)

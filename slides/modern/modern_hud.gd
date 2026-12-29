@@ -106,7 +106,7 @@ const EVENTS := [
 	"modern_selector_highlight", "modern_artist_chosen", "modern_selector_closed", "modern_song_started",
 	"modern_song_ended", "modern_song_paused", "modern_song_resumed", "modern_voice",
 	"modern_select_progress", "modern_drop_the_needle", "modern_ball_saver_ready", "modern_ball_saved",
-	"modern_gate_ready", "modern_open_gate", "modern_side_door_save",
+	"modern_gate_ready", "modern_open_gate", "modern_side_door_save", "modern_next_ball_announce",
 	"modern_extra_ball_lit", "modern_award_extra_ball", "modern_ball_locked", "modern_special_lit", "modern_special_awarded",
 	"modern_bonus_line", "modern_bonus_total", "modern_bonus_void", "tilt_warning", "tilt",
 	"modern_overlay", "modern_mode_status", "modern_task", "ball_will_end", "modern_floor_nickel", "game_ending", "ball_started",
@@ -421,7 +421,7 @@ func _render() -> void:
 			scores.append(int(pl.get("score", 0)))
 		var ovation := mini(5, 1 + int(active.get("modern_ovation", 0)) + int(active.get("modern_songs_completed_ball", 0)))
 		stage.set_players(scores, number, int(active.get("ball", 1)), [
-			["OVATION", "×%d" % ovation],
+			["ENCORE", "×%d" % ovation],
 			["LOCKS", "%d OF 3" % int(active.get("modern_locked_balls", 0))],
 			["NICKEL", "READY" if int(active.get("modern_nickel", 0)) > 0 else "NONE"]])
 
@@ -1200,7 +1200,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 			select_ring.visible = p > 0.0 and p < 1.0
 			select_ring.value = p
 		"modern_drop_the_needle":
-			show_overlay("DROP THE NEEDLE!", "+50,000  •  Ovation up", 1800)
+			show_overlay("DROP THE NEEDLE!", "+50,000  •  Encore up", 1800)
 		"modern_ball_saver_ready":
 			show_overlay("BALL SAVER LIT!", "The Bouncer has your back", 2000, TEAL)
 		"modern_ball_saved":
@@ -1233,8 +1233,23 @@ func _on_event(payload: Dictionary = {}) -> void:
 		"modern_bonus_line":
 			bonus_lines.append("%s  %d × %s" % [payload.get("label", ""), int(payload.get("count", 0)), MPF.util.comma_sep(int(payload.get("value", 0)))])
 			bonus_text = bonus_lines[-1]
+		"modern_next_ball_announce":
+			var pnum := int(payload.get("player", 1))
+			var bnum := int(payload.get("ball", 1))
+			var nplayers := int(payload.get("num_players", 1))
+			var is_eb := bool(payload.get("is_extra_ball", false))
+			var is_last := bool(payload.get("is_last_ball", false))
+			if is_eb:
+				show_overlay("EXTRA BALL — SHOOT AGAIN!", "Player %d  •  Same player shoots again" % pnum, 2400, TEAL)
+			elif nplayers > 1:
+				var sub := "FINAL BALL — Give it everything!" if is_last else "Ball %d  •  Step up to the plunger" % bnum
+				show_overlay("PLAYER %d UP!" % pnum, sub, 2800, BRASS)
+			elif is_last:
+				show_overlay("FINAL BALL!", "Player %d  •  Ball %d — Make it count!" % [pnum, bnum], 2400, BURGUNDY)
+			else:
+				show_overlay("BALL %d" % bnum, "Player %d  •  Step up to the plunger" % pnum, 2400, BRASS)
 		"modern_bonus_total":
-			show_overlay("STANDING OVATION ×%d" % int(payload.get("ovation", 1)),
+			show_overlay("ENCORE ×%d" % int(payload.get("ovation", 1)),
 				"Bonus %s" % MPF.util.comma_sep(int(payload.get("points", 0))), 2000, TEAL)
 			bonus_lines.clear()
 		"modern_bonus_void":

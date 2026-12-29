@@ -66,7 +66,7 @@ class TestModernRentParty(ModernTestCase):
         self.start_modern()
         self.light_lock()
         self.drain_one_ball()
-        self.advance_time_and_run(8)
+        self.advance_time_and_run(14)
         self.assertEqual(self.player.modern_lock_lit, 0)
 
     def lock_lamps(self):
@@ -92,7 +92,7 @@ class TestModernRentParty(ModernTestCase):
         self.light_lock()
         self.assertEqual(self.lock_lamps(), (FLASH, OFF))
         self.drain_one_ball()
-        self.advance_time_and_run(8)
+        self.advance_time_and_run(14)
         self.assertEqual(self.lock_lamps(), (OFF, OFF))
 
     def test_lock_lamps_flash_during_rent_party(self):
@@ -210,7 +210,7 @@ class TestModernRentParty(ModernTestCase):
         self.advance_time_and_run(3)
         self.assertEqual(self.lock.balls, 2)
         self.drain_one_ball()
-        self.advance_time_and_run(10)
+        self.advance_time_and_run(14)
         self.assertEqual(self.machine.game.player.number, 2)
         self.assertEqual(self.player.modern_locked_balls, 2)
         self.light_lock()

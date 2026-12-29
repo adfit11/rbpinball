@@ -265,10 +265,21 @@ class TestModernJukebox(ModernTestCase):
 
     def test_green_tap_freezes_cascade_when_unowned(self):
         self.start_modern()
+        targets = self.machine.modes["modern_targets"]
+        targets.ball_active = False
+        targets.cascading = True
+        targets.can_freeze = True
         self.mock_event("modern_lamps_frozen")
         self.hit_and_release_switch("s_green_button_right_56")
         self.advance_time_and_run(.1)
         self.assertEventCalled("modern_lamps_frozen")
+        frozen_drop = targets.drop_index
+        frozen_crater = targets.crater_index
+        self.advance_time_and_run(4.5)
+        self.assertEqual(targets.drop_index, frozen_drop)
+        self.assertEqual(targets.crater_index, frozen_crater)
+        self.advance_time_and_run(1.0)
+        self.assertNotEqual(targets.drop_index, frozen_drop)
 
     def test_select_switch_is_remappable(self):
         self.machine.variables.set_machine_var("modern_select_switch", "s_flipper_left")
@@ -438,18 +449,19 @@ class TestModernBallFeatures(ModernTestCase):
             self.advance_time_and_run(2)
         remove.assert_any_call(ball_device="bd_classic_saucer")
 
-    def test_drop_lamps_stop_cascading_once_the_ball_is_in_play(self):
+    def test_drop_lamps_keep_cascading_and_rearm_bouncer_in_play(self):
         self.start_modern()
         targets = self.machine.modes["modern_targets"]
         lamps = director(self.machine)
         self.assertTrue(targets.ball_active)
-        self.player.modern_nickel_target = "bar"
-        self.machine.modes["modern_nickels"]._show()
+        self.assertTrue(targets.cascading)
         index = targets.drop_index
-        for _ in range(10):
-            self.advance_time_and_run(.25)
-            self.assertEqual(targets.drop_index, index)
-            self.assertEqual([l for l in settings.DROP_LAMPS if lamps.state(l)], [])
+        self.advance_time_and_run(.6)
+        self.assertNotEqual(targets.drop_index, index)
+        self.assertEqual(len([l for l in settings.DROP_LAMPS if lamps.state(l)]), 1)
+        self.assertEqual(self.player.modern_ball_saver_ready, 0)
+        self.hit_switch_and_run(targets.DROP_SWITCHES["right_bank"][targets.drop_index - 1], .1)
+        self.assertEqual(self.player.modern_ball_saver_ready, 1)
 
     def _hunt_booths(self, cost=1):
         self.start_modern()
@@ -517,14 +529,14 @@ class TestModernBallFeatures(ModernTestCase):
     def test_a_replacement_serve_gets_its_own_skill_shot(self):
         self.start_modern()
         targets = self.machine.modes["modern_targets"]
-        self.assertFalse(targets.cascading)
+        self.assertFalse(targets.skill_window)
         targets._serve(target=self.machine.playfield)
         self.advance_time_and_run(.5)
-        self.assertTrue(targets.cascading)
+        self.assertTrue(targets.skill_window)
         self.mock_event("modern_drop_the_needle")
         self.hit_switch_and_run(targets.DROP_SWITCHES["top_bank"][targets.drop_index - 1], .1)
         self.assertEventCalled("modern_drop_the_needle")
-        self.assertFalse(targets.cascading)
+        self.assertFalse(targets.skill_window)
 
     def test_kicking_target_is_a_plain_switch(self):
         self.start_modern()
@@ -545,7 +557,7 @@ class TestModernBallFeatures(ModernTestCase):
         self.advance_time_and_run(.1)
         self.assertEqual(self.player.modern_ovation, 1)
         self.assertEventCalledWith("modern_booths_full", ovation=2)
-        self.assertEventCalledWith("modern_overlay", title="EVERY BOOTH IS FULL!", subtitle="Standing Ovation ×2",
+        self.assertEventCalledWith("modern_overlay", title="EVERY BOOTH IS FULL!", subtitle="Encore ×2",
                                    ms=2000, style="gold")
         self.assertEventCalled("modern_voice")
 
