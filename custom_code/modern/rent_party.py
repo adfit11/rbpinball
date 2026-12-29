@@ -191,6 +191,11 @@ class ModernRentParty(Mode):
         self.building = False
         self.launching = False
         self.multiball, self.jackpots, self.super_lit, self.total = True, 0, False, 0
+        jukebox = self.machine.modes["modern_jukebox"]
+        if jukebox.active:
+            jukebox._count_song()
+            if self.player.modern_songs_played >= S.SPECIAL_AFTER_SONGS:
+                self.machine.events.post("modern_light_special")
         self.lamps.set_ambient("rent_party", "multiball")
         self._show_party_lamps()
         self.player.modern_lock_lit = 0

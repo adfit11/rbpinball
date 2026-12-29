@@ -166,6 +166,8 @@ class TestModernRentParty(ModernTestCase):
         self.advance_time_and_run(S.RENT_PARTY_BUILD_UP_MS / 1000)
         self.assertEventCalled("modern_rent_party_started")
         self.assertFalse(self._last_event_kwargs["modern_rent_party_started"]["gate_crasher"])
+        self.assertEqual(self.player.modern_songs_played, 3)  # 2 artist rounds + Rent Party
+        self.assertEqual(self.player.modern_bonus_songs, 3)
         self.assertEqual(self.machine.game.balls_in_play, 3)
         self.assertFalse(self.machine.modes["modern_targets"].skill_window)
         # Lamps direct the player: all 4 Jukebox craters flash for Jackpots, Bar is off, ambient leaves locations alone
