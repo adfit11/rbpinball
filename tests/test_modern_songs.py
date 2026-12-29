@@ -124,13 +124,13 @@ class TestModernSongs(ModernTestCase):
         self.assertEqual(rule.status(), "NEXT 30K AT THE KITCHEN")
         self.assertEqual(rule.progress(), (1, 4))
 
-    def test_full_length_songs_are_capped_at_60_seconds(self):
+    def test_full_length_songs_are_capped_at_45_seconds(self):
         from unittest.mock import patch
         with patch("custom_code.modern.catalogue.mp3_length_ms", return_value=180_000):
             self.start_slot(2)
         jukebox = self.machine.modes["modern_jukebox"]
         self.assertLessEqual(jukebox.song_remaining(), S.ROUND_MS)
-        self.assertGreater(jukebox.song_remaining(), S.JACKPOT_ROUND_MS)
+        self.assertGreater(jukebox.song_remaining(), S.HURRY_MS)
         self.advance_time_and_run(S.ROUND_MS / 1000 + 1)
         self.assertIsNone(jukebox.song)
 

@@ -1316,7 +1316,7 @@ func _play_artist_video(song_path: String) -> void:
 
 
 func _next_artist_clip() -> void:
-	if artist_clips.is_empty():
+	if artist_clips.is_empty() or not song_live:
 		return
 	var choices: Array = range(artist_clips.size()).filter(func(i): return i != artist_clip_last)
 	if choices.is_empty():
@@ -1333,7 +1333,7 @@ func _start_artist_video(stream: VideoStream, loop: bool) -> void:
 	artist_video.stream = stream
 	artist_video.loop = loop
 	if not loop:
-		artist_video.finished.connect(_next_artist_clip)
+		artist_video.finished.connect(_next_artist_clip, CONNECT_DEFERRED)
 	artist_video.visible = true
 	artist_video.play()
 	artist_video.paused = song_paused
@@ -1349,7 +1349,10 @@ func _replace_artist_video() -> void:
 	if artist_video.stream == null:
 		return
 	var old := artist_video
+	if old.finished.is_connected(_next_artist_clip):
+		old.finished.disconnect(_next_artist_clip)
 	_new_artist_video(old)
+	old.visible = false
 	old.stop()
 	old.stream = null
 	old.queue_free()

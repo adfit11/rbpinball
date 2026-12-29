@@ -198,7 +198,7 @@ class Ladder(SongRule):
 class BuildAndCollect(SongRule):
     key = "build_and_collect"
     title, goal = "BUILD AND COLLECT", "Spin the Bandstand to build the pot, collect at the Bar"
-    how = ('Spin the Bandstand (left spinner) to build the pot', 'Shoot the Bar (top saucer) 3 times to collect +50K & Encore +1×')
+    how = ('Spin the Bandstand (left spinner) to build the pot', 'Shoot the Bar (top saucer) 2 times to collect +50K & Encore +1×')
 
     def start(self):
         self.pot, self.per_spin, self.collects = 0, S.POT_START, 0
@@ -426,8 +426,8 @@ class RequestNight(SongRule):
 
 class DanceFloor(SongRule):
     key = "dance_floor"
-    title, goal = "DANCE FLOOR", "Bumpers score 3×. Pack the floor with 25 hits"
-    how = ('Bumpers score 3× (3,000 each)', 'Reach 25 bumper hits for 75K + 50K & Encore +1×')
+    title, goal = "DANCE FLOOR", "Bumpers score 3×. Pack the floor with 20 hits"
+    how = ('Bumpers score 3× (3,000 each)', 'Reach 20 bumper hits for 75K + 50K & Encore +1×')
     ambient = "ripple"  # rings spread out from the bumpers on every hit
 
     def start(self):
