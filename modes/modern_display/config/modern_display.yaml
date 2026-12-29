@@ -19,3 +19,13 @@ slide_player:
   modern_splash_hide:
     modern_splash:
       action: remove
+
+show_player:
+  modern_splash_show:
+    splash_lightshow:
+      action: play
+      loops: -1
+      priority: 150
+  modern_splash_hide:
+    splash_lightshow:
+      action: stop
