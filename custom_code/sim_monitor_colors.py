@@ -33,12 +33,18 @@ class SimMonitorColors(CustomCode):
         if type(self.machine.default_platform) is VirtualHardwarePlatform:
             self._hook_drop_bank_resets()
             self._hook_virtual_ball_devices()
+            self._hook_mirror_switches()
         if getattr(Light, "_sim_monitor", False):
             return
         shown = {}
         original_update = Light._schedule_update
+        mirror_lights = {f"l_xxx_{n}": f"l_xxx_{n}_right" for n in range(19, 24)}
+        mirror_sources = {v: k for k, v in mirror_lights.items()}
 
         def get_monitorable_state(light):
+            src = mirror_sources.get(light.name)
+            if src and src in light.machine.lights:
+                return {"color": _shown_color(light.machine.lights[src])}
             return {"color": _shown_color(light)}
 
         def _schedule_update(light):
@@ -48,6 +54,13 @@ class SimMonitorColors(CustomCode):
             if new != old:
                 shown[id(light)] = new
                 light.machine.device_manager.notify_device_changes(light, "color", old, new)
+                mirror_name = mirror_lights.get(light.name)
+                if mirror_name and mirror_name in light.machine.lights:
+                    mirror = light.machine.lights[mirror_name]
+                    m_old = shown.get(id(mirror), [0, 0, 0])
+                    if new != m_old:
+                        shown[id(mirror)] = new
+                        mirror.machine.device_manager.notify_device_changes(mirror, "color", m_old, new)
 
         Light._sim_monitor = True
         Light.get_monitorable_state = get_monitorable_state
@@ -151,3 +164,20 @@ class SimMonitorColors(CustomCode):
             return result
 
         coil.pulse = _pulse_and_clear
+
+    def _hook_mirror_switches(self):
+        mirrors = {
+            "s_top_bumpers_35_centre": "s_top_bumpers_35",
+            "s_bottom_bumpers_13_right": "s_bottom_bumpers_13",
+            "s_10_points_15_sling_left": "s_10_points_15",
+            "s_10_points_15_sling_right": "s_10_points_15",
+        }
+        for alias, target in mirrors.items():
+            if alias not in self.machine.switches or target not in self.machine.switches:
+                continue
+            self.machine.switch_controller.add_switch_handler(
+                alias, lambda _t=target: self.machine.switch_controller.process_switch(_t, state=1), state=1
+            )
+            self.machine.switch_controller.add_switch_handler(
+                alias, lambda _t=target: self.machine.switch_controller.process_switch(_t, state=0), state=0
+            )

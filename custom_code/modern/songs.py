@@ -90,8 +90,10 @@ class HurryUp(SongRule):
     key = "hurry_up"
     title, goal, ends_on_complete = "HURRY-UP", "Shoot the flashing location before it drains!", True
     how = ('A club location flashes and its value drains from 150K to 25K', 'Shoot it before time runs out for +50K & Encore +1×')
+    round_ms = S.HURRY_MS
 
     def start(self):
+        self._ended = False
         self.target = random.choice(LOC)
         self.started = self.now_ms()
         self.flash([self.target])
@@ -105,16 +107,24 @@ class HurryUp(SongRule):
         return 1 + 1.5 * min(1.0, (self.now_ms() - self.started) / S.HURRY_MS)
 
     def tick(self):
-        if self.now_ms() - self.started >= S.HURRY_MS:
+        if not self._ended and self.now_ms() - self.started >= S.HURRY_MS:
+            self._ended = True
             self.machine.events.post("modern_hurry_up_ended", collected=False, value=0)
             self.songs.failed(self, end_song=True)
 
     def on_location(self, location):
-        if location == self.target:
+        if location == self.target and not self._ended:
+            self._ended = True
             self.machine.events.post("modern_hurry_up_ended", collected=True, value=self.value())
             self.pay(self.value(), "hurry_up")
             self.shot()
             self.complete()
+
+    def on_song_end(self):
+        if not self._ended and self.now_ms() - self.started >= S.HURRY_MS - TICK_MS:
+            self._ended = True
+            self.machine.events.post("modern_hurry_up_ended", collected=False, value=0)
+            self.songs.failed(self, end_song=False)
 
     def status(self):
         return f"SHOOT {S.LOCATIONS[self.target][0].upper()}  •  {self.value():,}"

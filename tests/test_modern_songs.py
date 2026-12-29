@@ -317,13 +317,15 @@ class TestModernSongs(ModernTestCase):
 
     def test_ball_hold_pauses_the_hurry_up(self):
         rule = self.start_slot(1)
-        self.post_event("modern_song_paused", .1)
+        self.machine.events.post("modern_ball_held", hole="bar")
+        self.advance_time_and_run(.1)
         value = rule.value()
         self.advance_time_and_run(S.HURRY_MS / 1000 + 2)
         self.assertEqual(rule.value(), value)
         self.assertFalse(rule.completed)
         self.assertIsNotNone(self.machine.modes["modern_songs"].rule)
-        self.post_event("modern_song_resumed", .1)
+        self.machine.events.post("modern_ball_released", hole="bar")
+        self.advance_time_and_run(.1)
         self.advance_time_and_run(S.HURRY_MS / 1000 + 1)
         self.assertIsNone(self.machine.modes["modern_songs"].rule)
 

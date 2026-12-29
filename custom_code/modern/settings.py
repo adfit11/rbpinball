@@ -93,7 +93,7 @@ GAME_START_CALLOUT_MS = 1_000  # the welcome waits for the new game's HUD to be 
 
 # Song modes (before the song multiplier) — balanced ~100K-200K per completed song
 SONG_COMPLETION_AWARD = 50_000
-HURRY_START, HURRY_END, HURRY_MS = 150_000, 25_000, 20_000
+HURRY_START, HURRY_END, HURRY_MS = 150_000, 25_000, 30_000
 LADDER_RUNGS = (15_000, 30_000, 45_000, 60_000)
 LADDER_HOLD_MS = 2_000  # long enough for the rung screen and callout
 POT_START, POT_STEP, POT_COLLECT_BONUS, POT_COLLECTS = 2_500, 500, 15_000, 3
