@@ -3,6 +3,7 @@
 import random
 
 from mpf.core.mode import Mode
+from mpf.platforms.virtual import VirtualHardwarePlatform
 
 from custom_code.modern import ambient
 from custom_code.modern import settings as S
@@ -543,7 +544,20 @@ class ModernSongs(Mode):
         self.add_mode_event_handler("tilt", self._tilt)
         self.add_mode_event_handler("modern_song_paused", self._paused)
         self.add_mode_event_handler("modern_song_resumed", self._resumed)
+        if isinstance(self.machine.default_platform, VirtualHardwarePlatform):
+            self.add_mode_event_handler("s_flipper_left_active", self._debug_end_round)
         self.paused_total, self.paused_at = 0, None
+
+    def _debug_end_round(self, **kwargs):
+        """Monitor/virtual-only testing shortcut: Left Flipper scores a bit and ends the active artist round."""
+        jukebox = self.machine.modes["modern_jukebox"]
+        if not jukebox.song:
+            return
+        if self.rule:
+            self.rule.pay(25_000, "debug_test")
+        else:
+            award(self.machine, 25_000, "debug_test")
+        jukebox.end_song()
 
     def _wall_ms(self):
         return self.machine.clock.get_time() * 1000
