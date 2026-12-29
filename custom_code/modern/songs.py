@@ -89,7 +89,7 @@ class SongRule:
 class HurryUp(SongRule):
     key = "hurry_up"
     title, goal, ends_on_complete = "HURRY-UP", "Shoot the flashing location before it drains!", True
-    how = ('A location flashes and its value starts to drain', 'Shoot it before the clock runs out')
+    how = ('A club location flashes and its value drains from 150K to 25K', 'Shoot it before time runs out for +50K & Encore +1×')
 
     def start(self):
         self.target = random.choice(LOC)
@@ -123,7 +123,7 @@ class HurryUp(SongRule):
 class Ladder(SongRule):
     key = "ladder"
     title, goal, ends_on_complete = "LADDER", "Climb four rungs at the Kitchen", True
-    how = ('Shoot the Kitchen to climb a rung', 'Each rung pays more: 75,000 up to 300,000')
+    how = ('Shoot the Kitchen (left saucer) to climb each rung', 'Pays 15K → 30K → 45K → 60K, plus +50K & Encore +1×')
 
     def start(self):
         self.rung = 0
@@ -160,7 +160,7 @@ class Ladder(SongRule):
 class BuildAndCollect(SongRule):
     key = "build_and_collect"
     title, goal = "BUILD AND COLLECT", "Spin the Bandstand to build the pot, collect at the Bar"
-    how = ('Every spin at the Bandstand adds to the pot', 'Shoot the Bar to collect it')
+    how = ('Spin the Bandstand (left spinner) to build the pot', 'Shoot the Bar (top saucer) 3 times to collect +50K & Encore +1×')
 
     def start(self):
         self.pot, self.per_spin, self.collects = 0, S.POT_START, 0
@@ -190,7 +190,7 @@ class BuildAndCollect(SongRule):
 class RovingShot(SongRule):
     key = "roving_shot"
     title, goal, ends_on_complete = "ROVING SHOT", "Chase the moving shot. Tap green once to freeze it", True
-    how = ('The lit shot moves every few seconds', 'Tap green once to freeze it, then hit it three times')
+    how = ('The lit shot moves every 6 s — tap Right Green to freeze it', 'Hit it 3 times (45K each) for +50K & Encore +1×')
 
     def start(self):
         self.hits, self.frozen_until, self.freeze_used = 0, 0, False
@@ -235,7 +235,7 @@ class RovingShot(SongRule):
 class JukeboxJackpot(SongRule):
     key = "jukebox_jackpot"
     title, goal, ends_on_complete = "JUKEBOX JACKPOT", "Every button is a jackpot!", True
-    how = ('Every jukebox button pays a jackpot', 'Each jackpot grows; three complete the song')
+    how = ('Every jukebox button (top-right craters) pays a growing jackpot', 'Hit 3 jackpots to complete for +50K & Encore +1×')
     round_ms = S.JACKPOT_ROUND_MS
 
     def start(self):
@@ -271,7 +271,7 @@ class JukeboxJackpot(SongRule):
 class PartyTime(SongRule):
     key = "party_time"
     title, goal = "PARTY TIME", "Double scoring and the Bouncer is ready. Survive the song!"
-    how = ('Every score is doubled', 'The Bouncer stands ready to save your ball')
+    how = ('Every score is doubled and the Bouncer is armed', 'Survive the song for 100K + 50K & Encore +1×')
     ambient = "wander"  # no single target: lamps drift all over the table
 
     def start(self):
@@ -296,7 +296,7 @@ class PartyTime(SongRule):
 class OrderUp(SongRule):
     key = "order_up"
     title, goal, ends_on_complete = "ORDER UP", "Pick up at the Kitchen, deliver before it gets cold", True
-    how = ('Pick up the order at the Kitchen', 'Deliver it to the lit location before it goes cold')
+    how = ('Pick up the order at the Kitchen (left saucer)', 'Deliver it to the flashing spot before it cools (+50K & Encore +1×)')
     intro_pool = "cook_order_up"
 
     def start(self):
@@ -349,7 +349,7 @@ class OrderUp(SongRule):
 class RequestNight(SongRule):
     key = "request_night"
     title, goal, ends_on_complete = "REQUEST NIGHT", "Take a request at every location", True
-    how = ('Visit the Bar, Kitchen, Booths, Bandstand and Coat Check', 'Every location takes a request')
+    how = ('Hit all 5 spots: Bar, Kitchen, Booths (right drops), Bandstand & Coat Check', 'Complete all 5 for +50K & Encore +1×')
 
     def start(self):
         self.remaining = list(LOC)
@@ -377,8 +377,8 @@ class RequestNight(SongRule):
 
 class DanceFloor(SongRule):
     key = "dance_floor"
-    title, goal = "DANCE FLOOR", "Bumpers score 5×. Pack the floor with 25 hits"
-    how = ('Bumpers score five times as much', 'Pack the floor with 25 bumper hits')
+    title, goal = "DANCE FLOOR", "Bumpers score 3×. Pack the floor with 25 hits"
+    how = ('Bumpers score 3× (3,000 each)', 'Reach 25 bumper hits for 75K + 50K & Encore +1×')
     ambient = "ripple"  # rings spread out from the bumpers on every hit
 
     def start(self):
@@ -406,7 +406,7 @@ class DanceFloor(SongRule):
 class HitMe(SongRule):
     key = "hit_me"
     title, goal, ends_on_complete = "HIT ME!", "Tap green to stop the dial, then hit the lit location", True
-    how = ('Tap green to stop the dial, then shoot where it lands', 'The dial spins again after each hit; three hits win')
+    how = ('Tap Right Green to stop the dial, then shoot where it lands', 'Hit 3 targets (45K each) for +50K & Encore +1×')
 
     def start(self):
         self.hits = 0

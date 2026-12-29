@@ -92,9 +92,11 @@ class ModernJukebox(Mode):
         self.highlight = self._next_selectable(-1)
         self.machine.modes["modern"].take_green("jukebox")
         self.delay.reset(ms=settings.SELECTOR_TIMEOUT_MS, name="selector_timeout", callback=self._choose)
+        from custom_code.modern.songs import SLOT_RULES
+        modes = "|".join(f"{SLOT_RULES[i + 1].title} — {SLOT_RULES[i + 1].goal}" for i in range(len(self.slots)))
         self.machine.events.post("modern_selector_opened", played=self.player.modern_artists_played,
                                  highlight=self.highlight, timeout_ms=settings.SELECTOR_TIMEOUT_MS,
-                                 names="|".join(name for name, _ in self.slots))
+                                 names="|".join(name for name, _ in self.slots), modes=modes)
         self.machine.events.post("modern_callout", pool="mc_jukebox_open")
 
     def _next_selectable(self, start):

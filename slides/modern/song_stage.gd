@@ -227,8 +227,9 @@ func tick(delta: float) -> void:
 		intro_count.text = "THE BALL COMES BACK IN %d" % int(ceil(intro_left_ms / 1000.0)) if intro_left_ms > 0 else "HERE IT COMES!"
 
 
-func set_clock(seconds_left: int) -> void:
-	clock.text = "%d:%02d" % [seconds_left / 60, seconds_left % 60]
+func set_clock(seconds_left: int, paused: bool = false) -> void:
+	clock.text = "PAUSED" if paused else "%d:%02d" % [seconds_left / 60, seconds_left % 60]
+	clock.add_theme_color_override("font_color", CREAM if paused else GOLD)
 
 
 func set_status(text: String, done: int, goal: int) -> void:
@@ -240,7 +241,7 @@ func set_status(text: String, done: int, goal: int) -> void:
 	meter.visible = false
 	set_tag(big_tag, "2X" if slot == 6 else "", Vector2(40, 34))
 	if slot == 2 and goal > 0:
-		var values := ["75,000", "150,000", "225,000", "300,000"]
+		var values := ["15,000", "30,000", "45,000", "60,000"]
 		for i in 4:
 			set_tag(rung_tags[i], ("✓ " if i < done else "") + values[i], Vector2(LEFT.size.x - 52, LEFT.size.y * RUNGS[i]), i < done)
 		set_tag(count_tag, "RUNG %d OF %d" % [min(done + 1, goal), goal] if done < goal else "TOP RUNG!", Vector2(70, LEFT.size.y - 22))

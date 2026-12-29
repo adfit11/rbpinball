@@ -35,6 +35,8 @@ def current_task(machine):
     if rule:
         return f"SONG MODE: {rule.title}", f"{rule.goal} Finish before the record ends."
     title, detail = _nickel_task(player)
+    if player.modern_lock_lit and player.modern_nickel:
+        return "LOCK IS LIT (NICKEL WAITS)", "Hit a lit jukebox button to LOCK a ball first; your nickel stays ready."
     if player.modern_lock_lit:
         title += " + LOCK IS LIT"
         detail += " Lock is lit: a lit button locks a ball for Rent Party."

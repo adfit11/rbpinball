@@ -32,7 +32,10 @@ var card_detail: Label
 var lock_chip: PanelContainer
 var lock_pips: Pips
 var lock_state: Label
+var status_strip: Label
 var caption: Label
+var skill_shot_ready := false
+var super_lit := false
 var song_live := false
 var song_artist := ""
 var task_title_text := ""
@@ -48,6 +51,9 @@ var bonus_text := ""
 var overlay_root: Control
 var selector: Control
 var selector_cells: Array = []
+var selector_modes: PackedStringArray = PackedStringArray()
+var selector_played := 0
+var selector_mode_label: Label
 var selector_timer: Label
 var select_ring: ProgressBar
 var music: AudioStreamPlayer
@@ -105,7 +111,7 @@ const EVENTS := [
 	"modern_nickel_awarded", "modern_jukebox_no_nickel", "modern_selector_opened",
 	"modern_selector_highlight", "modern_artist_chosen", "modern_selector_closed", "modern_song_started",
 	"modern_song_ended", "modern_song_paused", "modern_song_resumed", "modern_voice",
-	"modern_select_progress", "modern_drop_the_needle", "modern_ball_saver_ready", "modern_ball_saved",
+	"modern_select_progress", "modern_skill_shot_ready", "modern_ball_in_play", "modern_drop_the_needle", "modern_ball_saver_ready", "modern_ball_saved",
 	"modern_gate_ready", "modern_open_gate", "modern_side_door_save", "modern_next_ball_announce",
 	"modern_extra_ball_lit", "modern_award_extra_ball", "modern_ball_locked", "modern_special_lit", "modern_special_awarded",
 	"modern_bonus_line", "modern_bonus_total", "modern_bonus_void", "tilt_warning", "tilt",
@@ -273,6 +279,7 @@ func _build() -> void:
 	lock_box.add_child(lock_state)
 	_place(lock_chip, 440, 530, 0, 0)
 
+	status_strip = _place(_label("", 20, GOLD), 40, 594, 1200, 34)
 	caption = _place(_label("", 26, CREAM), 90, 640, 1100, 40)
 
 	select_ring = ProgressBar.new()
@@ -358,8 +365,8 @@ func _build() -> void:
 
 func _build_selector() -> void:
 	selector = _panel(Color(BURGUNDY, 0.95))
-	selector.position = Vector2(140, 110)
-	selector.size = Vector2(1000, 500)
+	selector.position = Vector2(140, 90)
+	selector.size = Vector2(1000, 540)
 	var box := VBoxContainer.new()
 	box.add_theme_constant_override("separation", 10)
 	selector.add_child(box)
@@ -371,13 +378,16 @@ func _build_selector() -> void:
 	box.add_child(grid)
 	for i in range(10):
 		var cell := _panel(Color(TEAL, 0.9), CREAM)
-		cell.custom_minimum_size = Vector2(178, 140)
+		cell.custom_minimum_size = Vector2(178, 134)
 		var l := _label("", 24)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD
 		cell.add_child(l)
 		grid.add_child(cell)
 		selector_cells.append(cell)
-	selector_timer = _label("", 26, CREAM)
+	selector_mode_label = _label("", 22, GOLD)
+	selector_mode_label.autowrap_mode = TextServer.AUTOWRAP_WORD
+	box.add_child(selector_mode_label)
+	selector_timer = _label("", 24, CREAM)
 	box.add_child(selector_timer)
 	selector.visible = false
 	add_child(selector)
@@ -406,13 +416,25 @@ func _render() -> void:
 	sub_line.position.y = big + 26
 	lock_pips.set_count(int(active.get("modern_locked_balls", 0)), 3)
 	var lit := int(active.get("modern_lock_lit", 0)) == 1
-	lock_state.text = "LOCK IS LIT" if lit else "Lock at the top bank"
+	var stealable := 0
+	for i in range(MPF.game.players.size()):
+		if i + 1 != number:
+			stealable += int(MPF.game.players[i].get("modern_locked_balls", 0))
+	if lit and stealable > 0:
+		lock_state.text = "LOCK LIT  •  STEAL %d!" % stealable
+	elif lit:
+		lock_state.text = "LOCK IS LIT"
+	elif stealable > 0:
+		lock_state.text = "Top bank to steal %d" % stealable
+	else:
+		lock_state.text = "Lock at the top bank"
 	lock_state.add_theme_color_override("font_color", GOLD if lit else CREAM)
 	lock_chip.visible = not rent_live and bonus_text == ""
 	lock_chip.modulate = Color(1, 1, 1, 0.35) if song_live else Color.WHITE  # locks don't advance during a song
+	_render_status_strip(active)
 	_render_card(active)
 	var staged := stage.visible
-	for node in [score_label, sub_line, card]:
+	for node in [score_label, sub_line, card, status_strip]:
 		node.visible = not staged
 	lock_chip.visible = lock_chip.visible and not staged
 	if staged:
@@ -434,6 +456,34 @@ func _accent(text: String) -> String:
 	return "%s [color=#ffcf5a]%s[/color]" % [text.left(cut), text.substr(cut + 1)]
 
 
+func _render_status_strip(active: Dictionary) -> void:
+	var songs_n := int(active.get("modern_round_songs", 0))
+	var next_m := "SPECIAL @ BAR (10)"
+	if songs_n < 3:
+		next_m = "EXTRA BALL AT 3"
+	elif songs_n < 5:
+		next_m = "2× JUKE AT 5"
+	elif songs_n < 7:
+		next_m = "EXTRA BALL AT 7"
+	elif songs_n >= 10:
+		next_m = "10 SONGS COMPLETE!"
+	var parts: Array = ["SONGS %d/10 (%s)" % [mini(songs_n, 10), next_m]]
+	var mult := maxi(1, int(active.get("modern_song_multiplier", 1)))
+	if mult > 1:
+		parts.append("JUKE %d×" % mult)
+	if int(active.get("modern_extra_ball_lit", 0)) > 0:
+		parts.append("EXTRA BALL @ KITCHEN")
+	if int(active.get("modern_special_lit", 0)) > 0:
+		parts.append("SPECIAL @ BAR")
+	if int(active.get("modern_ball_saver_ready", 0)) > 0:
+		parts.append("BOUNCER READY")
+	if int(active.get("modern_gate_open", 0)) > 0:
+		parts.append("SIDE DOOR OPEN")
+	elif int(active.get("modern_gate_ready", 0)) > 0:
+		parts.append("SIDE DOOR @ COAT CHECK")
+	status_strip.text = "  •  ".join(parts)
+
+
 func _render_card(active: Dictionary) -> void:
 	var label := "NEXT"
 	var title := ""
@@ -447,11 +497,11 @@ func _render_card(active: Dictionary) -> void:
 		title = _accent("BONUS")
 		line = bonus_text
 	elif rent_live:
-		label = "MULTIBALL"
-		title = _accent("RENT PARTY")
-		line = rent_text
-		done = rent_done
-		goal = rent_goal
+		label = "MULTIBALL  •  SUPER JACKPOT!" if super_lit else "MULTIBALL"
+		title = _accent("SUPER JACKPOT AT THE BAR") if super_lit else _accent("RENT PARTY")
+		line = "300,000 points at the Bar!" if super_lit else rent_text
+		done = 0 if super_lit else rent_done
+		goal = 0 if super_lit else rent_goal
 	elif song_live or song_mode:
 		label = "UP NEXT"
 		title = _accent(task_title_text.trim_prefix("SONG MODE: "))
@@ -460,6 +510,15 @@ func _render_card(active: Dictionary) -> void:
 			line = mode_status
 			done = mode_done
 			goal = mode_goal
+	elif skill_shot_ready:
+		label = "SKILL SHOT"
+		title = _accent("DROP THE NEEDLE")
+		line = "Hit the lit top drop  •  +25,000, Encore & Bouncer"
+		detail = "Tap Right Green to freeze the cascade (5 s)"
+	elif int(active.get("modern_lock_lit", 0)) > 0 and int(active.get("modern_nickel", 0)) > 0:
+		label = "LOCK TAKES PRIORITY"
+		title = "HIT LIT BUTTON TO " + _accent("LOCK")
+		line = "Locks a ball for Rent Party  •  your nickel stays ready"
 	elif int(active.get("modern_nickel", 0)) > 0:
 		title = "HIT A " + _accent("LIT BUTTON")
 		line = "Nickel ready  •  play the jukebox"
@@ -502,13 +561,13 @@ func _process(delta: float) -> void:
 		if stage.slot == 1 and hurry_secs.text != "":
 			stage.set_hurry(hurry_secs.text, hurry_value.text)
 		if song_length_ms > 0:
-			stage.set_clock(int(ceil(max(0.0, song_length_ms - song_elapsed_ms) / 1000.0)))
+			stage.set_clock(int(ceil(max(0.0, song_length_ms - song_elapsed_ms) / 1000.0)), song_paused)
 	if song_live and song_length_ms > 0:
 		if not song_paused and song_clock_live:
 			song_elapsed_ms += delta * 1000.0
 		card_bar.value = 100.0 * (1.0 - min(1.0, song_elapsed_ms / song_length_ms))
 		var left := int(ceil(max(0.0, song_length_ms - song_elapsed_ms) / 1000.0))
-		card_label.text = "%s  •  %d:%02d LEFT" % [song_artist.to_upper(), left / 60, left % 60]
+		card_label.text = "%s  •  %s" % [song_artist.to_upper(), "PAUSED" if song_paused else ("%d:%02d LEFT" % [left / 60, left % 60])]
 	var side := hurry_root.visible or spin_root.visible or dial_root.visible  # mode widgets sit on the left
 	var w := 720.0 if side else 800.0
 	card.custom_minimum_size.x = w
@@ -811,11 +870,12 @@ func _next_overlay() -> void:
 
 func _show_selector(payload: Dictionary) -> void:
 	var names: PackedStringArray = str(payload.get("names", "")).split("|")
-	var played := int(payload.get("played", 0))
+	selector_modes = str(payload.get("modes", "")).split("|")
+	selector_played = int(payload.get("played", 0))
 	for i in range(selector_cells.size()):
 		var l: Label = selector_cells[i].get_child(0)
 		l.text = "%d\n%s" % [i + 1, names[i] if i < names.size() else ""]
-		selector_cells[i].modulate = Color(0.4, 0.4, 0.4) if played & (1 << i) else Color.WHITE
+		selector_cells[i].modulate = Color(0.4, 0.4, 0.4) if selector_played & (1 << i) else Color.WHITE
 	selector_deadline = Time.get_ticks_msec() / 1000.0 + float(payload.get("timeout_ms", 10000)) / 1000.0
 	_highlight(int(payload.get("highlight", 0)))
 	selector.visible = true
@@ -831,6 +891,9 @@ func _highlight(index: int) -> void:
 		box.set_border_width_all(8 if i == index else 2)
 		box.bg_color = Color(GOLD, 0.35) if i == index else Color(TEAL, 0.9)
 		selector_cells[i].add_theme_stylebox_override("panel", box)
+	var mode_desc := selector_modes[index] if index < selector_modes.size() else ""
+	var suffix := "  (ALREADY PLAYED)" if selector_played & (1 << index) else ""
+	selector_mode_label.text = ("MODE: %s%s" % [mode_desc, suffix]) if mode_desc != "" else ""
 
 
 # Audio ------------------------------------------------------------------
@@ -1199,8 +1262,13 @@ func _on_event(payload: Dictionary = {}) -> void:
 			var p := float(payload.get("progress", 0))
 			select_ring.visible = p > 0.0 and p < 1.0
 			select_ring.value = p
+		"modern_skill_shot_ready":
+			skill_shot_ready = true
+		"modern_ball_in_play":
+			skill_shot_ready = false
 		"modern_drop_the_needle":
-			show_overlay("DROP THE NEEDLE!", "+50,000  •  Encore up", 1800)
+			skill_shot_ready = false
+			show_overlay("DROP THE NEEDLE!", "+25,000  •  Encore up  •  Bouncer armed", 1800)
 		"modern_ball_saver_ready":
 			show_overlay("BALL SAVER LIT!", "The Bouncer has your back", 2000, TEAL)
 		"modern_ball_saved":
@@ -1260,6 +1328,8 @@ func _on_event(payload: Dictionary = {}) -> void:
 			show_overlay("TILT", "The bouncer shows you the door", 3000)
 		"ball_will_end":
 			between_balls = true
+			skill_shot_ready = false
+			super_lit = false
 			effects.stop()
 			_stop_artist_video()
 			_close_stage()
@@ -1281,6 +1351,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 			if not between_balls:
 				_play_rent_party()
 			rent_live = true
+			super_lit = false
 			rent_text = "Lit buttons pay %s" % commas(int(payload.get("jackpot", 0)))
 			rent_done = 0
 			rent_goal = 3
@@ -1291,12 +1362,15 @@ func _on_event(payload: Dictionary = {}) -> void:
 			rent_text = "Next jackpot %s" % commas(int(payload.get("next_value", 0)))
 			rent_done = int(payload.get("count", 0))
 		"modern_super_jackpot_lit":
+			super_lit = true
 			rent_text = "SUPER JACKPOT AT THE BAR!"
 			rent_goal = 0
 		"modern_super_jackpot":
+			super_lit = false
 			rent_text = "SUPER JACKPOT COLLECTED!"
 		"modern_rent_party_ended":
 			rent_live = false
+			super_lit = false
 			if not between_balls and music.stream == rent_party_song:
 				_fade_out_music(1.0, func():
 					if not between_balls:
