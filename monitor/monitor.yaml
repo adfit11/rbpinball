@@ -291,11 +291,21 @@ switch:
     size: 0.05
     x: 0.4406
     y: 0.3678
+  s_top_bumpers_35_centre:
+    shape: TRIANGLE
+    size: 0.05
+    x: 0.52
+    y: 0.472
   s_bottom_bumpers_13:
     shape: TRIANGLE
     size: 0.05
     x: 0.3129
     y: 0.6692
+  s_bottom_bumpers_13_right:
+    shape: TRIANGLE
+    size: 0.05
+    x: 0.742
+    y: 0.618
   s_10_points_15:
     size: 0.04
     x: 0.1629
