@@ -618,3 +618,33 @@ class TestModernBallFeatures(ModernTestCase):
             for line in lines:
                 self.assertTrue(catalogue.os.path.exists(catalogue.os.path.join(catalogue.ROOT, line["path"])),
                                 line["path"])
+
+    def test_coat_check_gate_qualifies_flashes_opens_and_saves(self):
+        from custom_code.modern.lamps import FLASH, OFF, director
+
+        self.start_modern()
+        self.mock_event("modern_gate_ready")
+        self.mock_event("modern_open_gate")
+        self.mock_event("modern_side_door_save")
+        self.mock_event("modern_close_gate")
+
+        self.post_event("drop_target_bank_right_bank_down", .1)
+        self.assertEqual(self.player.modern_gate_ready, 1)
+        self.assertEqual(self.player.modern_gate_open, 0)
+        self.assertEventCalled("modern_gate_ready", 1)
+        self.assertEqual(director(self.machine).state("l_xxx_43"), FLASH)
+
+        self.hit_and_release_switch("s_spot_target_36")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_gate_ready, 0)
+        self.assertEqual(self.player.modern_gate_open, 1)
+        self.assertEventCalled("modern_open_gate", 1)
+        self.assertEqual(director(self.machine).requests.get(("gate", "l_xxx_43"), OFF), OFF)
+        self.assertLightColor("l_side_door_monitor", "on")
+
+        self.hit_and_release_switch("s_outlane_right_5")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_gate_open, 0)
+        self.assertEventCalled("modern_side_door_save", 1)
+        self.assertEventCalled("modern_close_gate", 1)
+        self.assertLightColor("l_side_door_monitor", "off")

@@ -11,3 +11,7 @@ light_player:
     l_bouncer_monitor: on
   player_modern_ball_saver_ready{value == 0}:
     l_bouncer_monitor: off
+  player_modern_gate_open{value == 1}:
+    l_side_door_monitor: on
+  player_modern_gate_open{value == 0}:
+    l_side_door_monitor: off

@@ -106,6 +106,7 @@ const EVENTS := [
 	"modern_selector_highlight", "modern_artist_chosen", "modern_selector_closed", "modern_song_started",
 	"modern_song_ended", "modern_song_paused", "modern_song_resumed", "modern_voice",
 	"modern_select_progress", "modern_drop_the_needle", "modern_ball_saver_ready", "modern_ball_saved",
+	"modern_gate_ready", "modern_open_gate", "modern_side_door_save",
 	"modern_extra_ball_lit", "modern_award_extra_ball", "modern_ball_locked", "modern_special_lit", "modern_special_awarded",
 	"modern_bonus_line", "modern_bonus_total", "modern_bonus_void", "tilt_warning", "tilt",
 	"modern_overlay", "modern_mode_status", "modern_task", "ball_will_end", "modern_floor_nickel", "game_ending", "ball_started",
@@ -1204,6 +1205,12 @@ func _on_event(payload: Dictionary = {}) -> void:
 			show_overlay("BALL SAVER LIT!", "The Bouncer has your back", 2000, TEAL)
 		"modern_ball_saved":
 			show_overlay("THE BOUNCER SAVED YOU!", "", 1500, TEAL)
+		"modern_gate_ready":
+			show_overlay("SIDE DOOR LIT!", "Hit flashing Coat Check to open the gate", 2200, TEAL)
+		"modern_open_gate":
+			show_overlay("SIDE DOOR OPEN!", "Right outlane returns your ball to the plunger", 2200, TEAL)
+		"modern_side_door_save":
+			show_overlay("SIDE DOOR SAVE!", "Back to the plunger — shoot again!", 1800, TEAL)
 		"modern_extra_ball_lit":
 			show_overlay("EXTRA BALL IS LIT", "Shoot the Kitchen", 1500, TEAL, _extra_ball_lit)
 		"modern_pot_spin":

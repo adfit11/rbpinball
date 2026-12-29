@@ -21,7 +21,8 @@ LOCATION_SWITCHES = {"s_spot_target_36": "coat_check"}
 BALL_VARS = (
     "modern_nickel", "modern_nickel_progress", "modern_ovation", "modern_songs_completed_ball",
     "modern_bonus_bumpers", "modern_bonus_locations", "modern_bonus_drops", "modern_bonus_songs",
-    "modern_ball_saver_ready", "modern_song_active", "modern_extra_ball_lit", "modern_counting_bonus",
+    "modern_ball_saver_ready", "modern_gate_ready", "modern_gate_open",
+    "modern_song_active", "modern_extra_ball_lit", "modern_counting_bonus",
 )
 
 
