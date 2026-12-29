@@ -31,6 +31,8 @@ class ModernJukebox(Mode):
         self.song_remaining_ms = 0
         self.song_started_at = None
         self.awaiting_kickback = False  # the jukebox has the ball until the subway kicker returns it
+        self.awaiting_plunge = False  # the ball locked for this song; waiting for the player to plunge
+        self.plunge_served = False
         self.clock_waiting = False  # a song is playing but its round clock waits for the ball
         self.kick_armed = False  # the subway kicker is firing the held ball back to the player
         self.pauses = set()
@@ -40,6 +42,8 @@ class ModernJukebox(Mode):
         self.add_mode_event_handler("ball_hold_modern_jukebox_held_ball", self._ball_held)
         self.add_mode_event_handler("modern_ball_held", self._pause)
         self.add_mode_event_handler("modern_ball_released", self._resume)
+        self.add_mode_event_handler("balldevice_bd_trough_ejecting_ball", self._plunge_serve)
+        self.add_mode_event_handler("modern_playfield_hit", self._plunge_hit)
         self.add_mode_event_handler("balldevice_bd_classic_subway_kicker_ball_eject_success",
                                     self._start_pending)
         self.add_mode_event_handler("balldevice_bd_classic_subway_kicker_ejecting_ball", self._kicking)
@@ -62,17 +66,23 @@ class ModernJukebox(Mode):
             return
         if self.machine.game.balls_in_play > 1:
             return
-        rent_party = self.machine.modes["modern_rent_party"]
-        if rent_party.active and rent_party.qualify_lock(lit):
-            return  # the lock takes the ball; a nickel is kept for the next lit crater
         if not player.modern_nickel or not lit:
             if not player.modern_nickel:
                 self.machine.events.post("modern_jukebox_no_nickel")
                 self.machine.events.post("modern_callout", pool="mc_needs_nickel")
             return
+        self.machine.events.post("modern_nickel_spent")
+        rent_party = self.machine.modes["modern_rent_party"]
+        if rent_party.active and rent_party.qualify_lock(lit):
+            if rent_party.locked_balls >= settings.LOCKS_FOR_MULTIBALL - 1:
+                return  # 3rd lock triggers Rent Party 3-ball multiball directly
+            # Lock 1 or Lock 2: ball stays locked, trough serves replacement to plunger, player picks song.
+            self.awaiting_plunge = True
+            self.plunge_served = False
+            self._open_selector()
+            return
         self.machine.events.post("modern_jukebox_hold_enable")
         self._open_selector()
-        self.machine.events.post("modern_nickel_spent")
 
     @property
     def busy(self):
@@ -147,9 +157,21 @@ class ModernJukebox(Mode):
         self._count_song()
         self._start_song(song, counted=True)
 
+    def _plunge_serve(self, target=None, **kwargs):
+        if target is self.machine.playfield and self.awaiting_plunge:
+            self.plunge_served = True
+
+    def _plunge_hit(self, **kwargs):
+        if self.awaiting_plunge and self.plunge_served:
+            self.awaiting_plunge = False
+            self.plunge_served = False
+            if self.clock_waiting:
+                self._start_clock()
+
     def _read_done(self):
         self.machine.events.post("modern_record_crackle_stop")
-        self._release_ball()
+        if self.ball_waiting:
+            self._release_ball()
 
     def _release_ball(self):
         self.ball_waiting = False
@@ -215,6 +237,8 @@ class ModernJukebox(Mode):
         if self.awaiting_kickback:
             self.clock_waiting = True  # the music plays; the round and the mode wait for the ball
             self.delay.reset(ms=settings.KICKBACK_TIMEOUT_MS, name="kickback", callback=self._start_clock)
+        elif self.awaiting_plunge:
+            self.clock_waiting = True  # waiting for the player to plunge the replacement ball
         else:
             self._start_clock()
 
@@ -265,11 +289,11 @@ class ModernJukebox(Mode):
         song, self.song = self.song, None
         self.delay.remove("song")
         self.clock_waiting = False
+        self.awaiting_plunge = False
+        self.plunge_served = False
         self.delay.remove("kickback")
         self.player.modern_song_active = 0
         self.machine.events.post("modern_song_ended", slot=song.slot, reason=reason)
-        if reason not in ("drain", "tilt") and self.player.modern_songs_played in settings.EXTRA_BALL_SONGS:
-            self.machine.events.post("modern_light_extra_ball")  # after the round, so it never competes with the mode
         if self.player.modern_songs_played >= settings.SPECIAL_AFTER_SONGS:
             self.machine.events.post("modern_light_special")
 

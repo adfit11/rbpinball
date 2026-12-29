@@ -53,6 +53,8 @@ class ModernTargets(Mode):
         self.add_mode_event_handler("balldevice_bd_trough_ejecting_ball", self._serve)
         self.add_mode_event_handler("modern_song_started", self._song_started)
         self.add_mode_event_handler("modern_song_ended", self._song_ended)
+        self.add_mode_event_handler("modern_rent_party_started", self._song_started)
+        self.add_mode_event_handler("modern_rent_party_ended", self._song_ended)
         for switch in self.machine.switches.values():
             if switch.name not in SKILL_IGNORED and not switch.name.startswith(("s_top_drop", "s_right_drop")):
                 self.add_mode_event_handler(switch.name + "_active", self._playfield_hit)
@@ -72,8 +74,12 @@ class ModernTargets(Mode):
     def _schedule(self, name, delay, callback):
         self.delay.reset(ms=delay, name=name, callback=callback)
 
+    def _in_multiball(self):
+        party = self.machine.modes.get("modern_rent_party")
+        return bool(party and party.active and (party.multiball or party.building))
+
     def _drops_cascading(self):
-        return self.cascading and not song_mode_running(self.machine)
+        return self.cascading and not song_mode_running(self.machine) and not self._in_multiball()
 
     def _song_started(self, **kwargs):
         self.delay.remove("drops")
@@ -102,8 +108,12 @@ class ModernTargets(Mode):
 
     def _serve(self, target=None, **kwargs):
         if target is self.machine.playfield:
+            if song_mode_running(self.machine) or self._in_multiball():
+                self.skill_window = False
+                self._show_lamps()
+                return
             self.skill_window = True
-            # Every serve, including a lock's replacement ball, gets its own skill-shot cascade.
+            # Every normal serve gets its own skill-shot cascade.
             if not self.cascading:
                 self.cascading = True
                 self._schedule("drops", SCAN_MS, self._advance_drops)
@@ -120,6 +130,7 @@ class ModernTargets(Mode):
                 self._schedule("drops", RESUME_MS, self._advance_drops)
             self._schedule("craters", RESUME_MS, self._advance_craters)
         self.can_freeze = True
+        self.machine.events.post("modern_playfield_hit")
 
     def _freeze(self, **kwargs):
         if not self.can_freeze:
@@ -160,6 +171,7 @@ class ModernTargets(Mode):
             self.machine.events.post("modern_callout", pool="mc_drop_the_needle")
             self.machine.events.post("modern_ball_saver_qualified")
         elif lit:
+            self.player.modern_ovation = min(settings.MAX_OVATION - 1, self.player.modern_ovation + 1)
             self.machine.events.post("modern_ball_saver_qualified")
         self.skill_window = False
         self._playfield_hit()
@@ -180,12 +192,10 @@ class ModernTargets(Mode):
         self.delay.reset(ms=500, name=f"reset_{bank}", callback=self._reset_bank, bank=bank)
         if song_mode_running(self.machine):
             self._show_lamps()
-            return  # points only: no Standing Ovation or floor nickel during a song
+            return  # points only during a song
         self.down_banks.add(bank)
-        if bank == settings.BOOTHS_BANK:
-            self._booths_full()
         if len(self.down_banks) == 2:
-            self.machine.events.post("modern_floor_nickel")
+            self.machine.events.post("modern_light_extra_ball")
             self.down_banks.clear()
         self._show_lamps()
 

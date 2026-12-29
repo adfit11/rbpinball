@@ -46,13 +46,12 @@ class ModernRentParty(Mode):
         self.building = False
         self.add_mode_event_handler("multiball_lock_modern_subway_lock_full", self._build_up)
         self.add_mode_event_handler("modern_location_hit", self._location)
-        self.add_mode_event_handler("modern_bank_completed", self._bank)
         self.add_mode_event_handler("modern_crater_entered", self._crater)
         self.add_mode_event_handler("multiball_lock_modern_subway_lock_locked_ball", self._locked)
         self.add_mode_event_handler("multiball_modern_rent_party_started", self._party_started)
         self.add_mode_event_handler("multiball_modern_rent_party_ended", self._party_ended)
         self.add_mode_event_handler(f"balldevice_{LOCK_DEVICE}_ball_count_changed", self._update_locks)
-        for event in ("modern_selector_opened", "modern_song_started", "modern_song_ended"):
+        for event in ("modern_selector_opened", "modern_song_started", "modern_song_ended", "player_modern_nickel"):
             self.add_mode_event_handler(event, self._show_lock)
         self._update_locks()
         self._show_lock()
@@ -77,7 +76,8 @@ class ModernRentParty(Mode):
             s1, s2 = FLASH, FLASH
         else:
             locked = self.locked_balls
-            lit = bool(self.player.modern_lock_lit)
+            lit = bool(self.player.modern_nickel) and not song_mode_running(self.machine)
+            self.player.modern_lock_lit = 1 if lit else 0
             if locked == 0:
                 s1, s2 = (FLASH if lit else OFF), OFF
             elif locked == 1:
@@ -122,9 +122,9 @@ class ModernRentParty(Mode):
 
     # Locks -----------------------------------------------------------------
     def qualify_lock(self, lit):
-        """Called by the jukebox on any crater entry; returns whether this ball will be locked."""
-        if (lit and self.player.modern_lock_lit and not self.multiball
-                and self.machine.game.balls_in_play == 1 and self.locked_balls < S.LOCKS_FOR_MULTIBALL):
+        """Called by the jukebox when spending a Nickel on a lit crater; locks the ball."""
+        if (lit and not self.multiball and self.machine.game.balls_in_play == 1
+                and self.locked_balls < S.LOCKS_FOR_MULTIBALL):
             self.machine.events.post("modern_lock_qualified")
             return True
         return False
@@ -132,20 +132,21 @@ class ModernRentParty(Mode):
     def _locked(self, total_balls_locked=0, **kwargs):
         self.lock_owners.append(self.player.number)
         self._update_locks()
-        # One lock per completed top bank: the next lock needs the bank again.
         self.player.modern_lock_lit = 0
         self._show_lock()
         award(self.machine, S.SCORE_BALL_LOCKED, "ball_locked")
         count = self.locked_balls
         self.machine.events.post("modern_ball_locked", count=count)
+        if song_mode_running(self.machine):
+            return
         if count == 1:
             self.machine.events.post("modern_overlay", title="BALL 1 LOCKED!",
-                                     subtitle="1 in the Back Room — complete Top Bank to light Lock 2",
+                                     subtitle="1 in the Back Room — 2 more for RENT PARTY MULTIBALL!",
                                      ms=2600, style="gold")
             self.machine.events.post("modern_callout", pool=random.choice(LOCK_1_POOLS))
         elif count == 2:
             self.machine.events.post("modern_overlay", title="BALL 2 LOCKED!",
-                                     subtitle="2 in the Back Room — complete Top Bank for RENT PARTY MULTIBALL!",
+                                     subtitle="2 in the Back Room — next Nickel starts RENT PARTY MULTIBALL!",
                                      ms=2600, style="gold")
             self.machine.events.post("modern_callout", pool=random.choice(LOCK_2_POOLS))
 
@@ -206,7 +207,6 @@ class ModernRentParty(Mode):
         self._show_lock()
         self.machine.events.post("modern_rent_party_ended", total=self.total, jackpots=self.jackpots)
         self.machine.events.post("modern_overlay", title="RENT PARTY TOTAL", subtitle=f"{self.total:,}", ms=2500)
-        self.machine.events.post("modern_light_extra_ball")
 
     def mode_stop(self, **kwargs):
         self.lamps.clear("rent_party")

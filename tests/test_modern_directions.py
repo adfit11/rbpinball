@@ -97,16 +97,13 @@ class TestModernDirections(ModernTestCase):
     def test_only_the_mode_advances_during_a_song(self):
         self.start_modern()
         self.start_song()
-        party = self.machine.modes["modern_rent_party"]
-        party._bank("top_bank")
-        self.assertEqual(self.player.modern_lock_lit, 1)  # the top bank lights the lock even during a song
         targets = self.machine.modes["modern_targets"]
         ovation, start = self.player.modern_ovation, self.player.score
         for bank in ("top_bank", "right_bank"):
             targets._bank_down(bank)
         self.advance_time_and_run(1)
         self.assertEqual(self.player.modern_ovation, ovation)
-        self.assertEqual(self.player.modern_nickel, 0)
+        self.assertEqual(self.player.modern_extra_ball_lit, 0)
         self.assertFalse(targets.down_banks)
         self.assertGreater(self.player.score, start)  # targets still score
 

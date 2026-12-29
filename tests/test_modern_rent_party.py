@@ -1,4 +1,4 @@
-"""Modern top-bank lock, Gate Crasher locks and Rent Party multiball."""
+"""Modern 2-Artist -> Rent Party lock-on-song flow, Gate Crasher locks and Rent Party multiball."""
 
 from custom_code.modern import settings as S
 from custom_code.modern.lamps import FLASH, OFF, STEADY, director
@@ -16,51 +16,32 @@ class TestModernRentParty(ModernTestCase):
         return self.machine.ball_devices["bd_classic_subway_lock"]
 
     def light_lock(self):
-        self.post_event_with_params("modern_bank_completed", bank="top_bank")
+        self.give_nickel()
         self.advance_time_and_run(.1)
         self.assertEqual(self.player.modern_lock_lit, 1)
 
-    def lock_ball(self, crater=2):
+    def lock_ball(self, crater=2, end_song=True):
         self.shoot_crater(crater)
         self.hit_and_release_switch("s_subway_lock_10")
         self.advance_time_and_run(5)
+        jukebox = self.machine.modes["modern_jukebox"]
+        if end_song and jukebox.busy:
+            if jukebox.selector_open:
+                jukebox._choose()
+                self.advance_time_and_run(S.SONG_START_MS / 1000 + .1)
+            if jukebox.song:
+                jukebox.end_song()
+                self.advance_time_and_run(.1)
 
-    def test_only_the_top_bank_lights_the_lock(self):
+    def test_nickel_lights_the_lock_not_drop_banks(self):
         self.start_modern()
-        for location in S.LOCATION_NAMES:
-            self.hit_location(location)
+        self.post_event_with_params("modern_bank_completed", bank="top_bank")
         self.post_event_with_params("modern_bank_completed", bank="right_bank")
         self.advance_time_and_run(.1)
         self.assertEqual(self.player.modern_lock_lit, 0)
-        self.mock_event("modern_lock_lit")
-        for switch in self.machine.drop_target_banks["top_bank"].drop_targets:
-            self.hit_switch_and_run(switch.config["switch"].name, .1)
-        self.advance_time_and_run(1)
-        self.assertEventCalled("modern_lock_lit")
+        self.give_nickel()
+        self.advance_time_and_run(.1)
         self.assertEqual(self.player.modern_lock_lit, 1)
-
-    def test_top_bank_during_a_song_lights_the_lock_for_after_it(self):
-        self.start_modern()
-        self.player.modern_nickel = 1
-        self.shoot_crater(2)
-        self.advance_time_and_run(1)
-        jukebox = self.machine.modes["modern_jukebox"]
-        self.assertTrue(jukebox.selector_open)
-        self.light_lock()
-        self.assertEqual(self.player.modern_lock_lit, 1)
-
-    def test_top_bank_during_rent_party_lights_the_lock(self):
-        self.start_modern()
-        for _ in range(3):
-            self.light_lock()
-            self.lock_ball()
-        self.advance_time_and_run(S.RENT_PARTY_BUILD_UP_MS / 1000 + 1)
-        self.assertTrue(self.party.multiball)
-        self.light_lock()
-        self.assertEqual(self.player.modern_lock_lit, 1)
-        self.mock_event("modern_lock_qualified")
-        self.shoot_crater(2)
-        self.assertEventNotCalled("modern_lock_qualified")  # no lock during the multiball
 
     def test_lit_lock_goes_out_at_drain(self):
         self.start_modern()
@@ -104,12 +85,12 @@ class TestModernRentParty(ModernTestCase):
         self.assertTrue(self.party.multiball)
         self.assertEqual(self.lock_lamps(), (FLASH, FLASH))
 
-    def test_completed_top_bank_lights_l28_for_1000_drops_and_flashes_lock_1(self):
+    def test_completed_top_bank_lights_l28_for_1000_drops(self):
         self.start_modern()
         self.machine.modes["modern_targets"]._bank_down("top_bank")
         self.advance_time_and_run(1)
-        self.assertEqual(self.lock_lamps(), (FLASH, OFF))
         self.assertEqual(director(self.machine).state("l_xxx_28"), STEADY)
+        self.assertEqual(self.lock_lamps(), (OFF, OFF))
 
     def test_unlit_crater_does_not_lock(self):
         self.start_modern()
@@ -140,23 +121,16 @@ class TestModernRentParty(ModernTestCase):
     def test_crater_passage_explains_a_ball_on_switch_10(self):
         self.start_modern()
         self.mock_event("modern_subway_unexplained_ball")
-        targets = self.machine.modes["modern_targets"]
-        self.hit_and_release_switch(targets.CRATER_SWITCHES[0])
-        self.advance_time_and_run(.5)
+        self.shoot_crater(2)
         self.hit_switch_and_run("s_subway_lock_10", 1.2)
-        self.release_switch_and_run("s_subway_lock_10", 5)
         self.assertEventNotCalled("modern_subway_unexplained_ball")
 
     def test_a_lock_puts_the_lock_out(self):
         self.start_modern()
         self.light_lock()
         self.mock_event("modern_ball_locked")
-        pools = []
-        self.machine.events.add_handler("modern_callout", lambda pool=None, **kwargs: pools.append(pool))
         self.lock_ball()
         self.assertEventCalled("modern_ball_locked")
-        from custom_code.modern.rent_party import LOCK_1_POOLS
-        self.assertTrue(any(p in LOCK_1_POOLS for p in pools), pools)
         self.assertEqual(self.lock.balls, 1)
         self.assertEqual(self.player.modern_locked_balls, 1)
         self.assertEqual(self.machine.game.balls_in_play, 1)
@@ -165,24 +139,33 @@ class TestModernRentParty(ModernTestCase):
         self.shoot_crater(2)
         self.assertEventNotCalled("modern_lock_qualified")
 
-    def test_three_locks_start_rent_party_and_jackpots(self):
+    def test_two_artist_rounds_then_rent_party_and_jackpots(self):
         self.start_modern()
-        for _ in range(2):
+        jukebox = self.machine.modes["modern_jukebox"]
+        for expected_locks in (1, 2):
             self.light_lock()
-            self.lock_ball()
-            self.advance_time_and_run(3)
+            self.lock_ball(end_song=False)
+            self.assertEqual(self.lock.balls, expected_locks)
+            self.assertTrue(jukebox.selector_open)
+            self.assertFalse(self.machine.modes["modern_targets"].skill_window)
+            jukebox._choose()
+            self.advance_time_and_run(S.SONG_START_MS / 1000 + .1)
+            jukebox.end_song()
+            self.advance_time_and_run(1)
         self.mock_event("modern_rent_party_started")
         self.light_lock()
         self.mock_event("modern_rent_party_build_up")
-        self.lock_ball()
+        self.lock_ball(end_song=False)
+        self.assertFalse(jukebox.selector_open)
         self.advance_time_and_run(5)
         self.assertEventCalled("modern_rent_party_build_up")
         self.assertEventNotCalled("modern_rent_party_started")
-        self.assertEqual(self.lock.balls, 3)  # every ball waits in the back room during the build-up
+        self.assertEqual(self.lock.balls, 3)
         self.advance_time_and_run(S.RENT_PARTY_BUILD_UP_MS / 1000)
         self.assertEventCalled("modern_rent_party_started")
         self.assertFalse(self._last_event_kwargs["modern_rent_party_started"]["gate_crasher"])
         self.assertEqual(self.machine.game.balls_in_play, 3)
+        self.assertFalse(self.machine.modes["modern_targets"].skill_window)
         start = self.player.score
         for _ in range(3):
             self.party._crater(crater=1, lit=True)
@@ -192,12 +175,12 @@ class TestModernRentParty(ModernTestCase):
         self.party._location("bar")
         self.assertEqual(self.player.score - start, S.SUPER_JACKPOT)
 
-    def test_jukebox_closed_during_rent_party_and_end_lights_extra_ball(self):
+    def test_rent_party_ends_cleanly_without_auto_extra_ball(self):
         self.start_modern()
         self.party.multiball = True
         self.mock_event("modern_light_extra_ball")
         self.post_event("multiball_modern_rent_party_ended", .1)
-        self.assertEventCalled("modern_light_extra_ball")
+        self.assertEventNotCalled("modern_light_extra_ball")
         self.assertFalse(self.party.multiball)
 
     def test_gate_crasher_steals_locks(self):
@@ -215,28 +198,10 @@ class TestModernRentParty(ModernTestCase):
         self.assertEqual(self.player.modern_locked_balls, 2)
         self.light_lock()
         self.mock_event("modern_gate_crasher")
-        self.lock_ball()
+        self.lock_ball(end_song=False)
         self.advance_time_and_run(5 + S.RENT_PARTY_BUILD_UP_MS / 1000)
         self.assertEventCalled("modern_gate_crasher")
         self.assertEqual(self.machine.game.balls_in_play, 3)
-
-    def test_lock_and_nickel_together(self):
-        self.start_modern()
-        self.light_lock()
-        self.give_nickel()
-        jukebox = self.machine.modes["modern_jukebox"]
-        self.mock_event("modern_nickel_spent")
-        self.lock_ball()
-        self.assertEqual(self.lock.balls, 1)
-        self.assertEqual(self.machine.ball_holds["modern_jukebox"].balls_held, 0)
-        self.assertFalse(jukebox.selector_open)
-        self.assertEventNotCalled("modern_nickel_spent")
-        self.assertEqual(self.player.modern_nickel, 1)
-        self.hit_and_release_switch("s_10_points_15")
-        self.shoot_crater(2)
-        self.advance_time_and_run(1)
-        self.assertTrue(jukebox.selector_open)
-        self.assertEventCalled("modern_nickel_spent")
 
     def test_tilt_during_build_up_releases_the_back_room(self):
         self.start_modern()

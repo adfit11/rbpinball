@@ -443,12 +443,14 @@ func _render() -> void:
 			stealable += int(MPF.game.players[i].get("modern_locked_balls", 0))
 	if lit and stealable > 0:
 		lock_state.text = "LOCK LIT  •  STEAL %d!" % stealable
+	elif lit and int(active.get("modern_locked_balls", 0)) >= 2:
+		lock_state.text = "RENT PARTY READY!"
 	elif lit:
-		lock_state.text = "LOCK IS LIT"
+		lock_state.text = "LOCK & SONG READY"
 	elif stealable > 0:
-		lock_state.text = "Top bank to steal %d" % stealable
+		lock_state.text = "Nickel to steal %d" % stealable
 	else:
-		lock_state.text = "Lock at the top bank"
+		lock_state.text = "2 songs → Rent Party"
 	lock_state.add_theme_color_override("font_color", GOLD if lit else CREAM)
 	lock_chip.visible = not rent_live and bonus_text == ""
 	lock_chip.modulate = Color(1, 1, 1, 0.35) if song_live else Color.WHITE  # locks don't advance during a song
@@ -480,12 +482,8 @@ func _accent(text: String) -> String:
 func _render_status_strip(active: Dictionary) -> void:
 	var songs_n := int(active.get("modern_round_songs", 0))
 	var next_m := "SPECIAL @ BAR (10)"
-	if songs_n < 3:
-		next_m = "EXTRA BALL AT 3"
-	elif songs_n < 5:
+	if songs_n < 5:
 		next_m = "2× JUKE AT 5"
-	elif songs_n < 7:
-		next_m = "EXTRA BALL AT 7"
 	elif songs_n >= 10:
 		next_m = "10 SONGS COMPLETE!"
 	var parts: Array = ["SONGS %d/10 (%s)" % [mini(songs_n, 10), next_m]]
@@ -537,10 +535,10 @@ func _render_card(active: Dictionary) -> void:
 		title = _accent("DROP THE NEEDLE")
 		line = "Hit the lit top drop  •  +25,000, Encore & Bouncer"
 		detail = "Tap Right Green to freeze the cascade (5 s)"
-	elif int(active.get("modern_lock_lit", 0)) > 0 and int(active.get("modern_nickel", 0)) > 0:
-		label = "LOCK TAKES PRIORITY"
-		title = "HIT LIT BUTTON TO " + _accent("LOCK")
-		line = "Locks a ball for Rent Party  •  your nickel stays ready"
+	elif int(active.get("modern_nickel", 0)) > 0 and int(active.get("modern_locked_balls", 0)) >= 2:
+		label = "RENT PARTY READY"
+		title = "HIT LIT BUTTON FOR " + _accent("MULTIBALL")
+		line = "2 balls locked  •  one more lit button launches 3-ball Rent Party!"
 	elif int(active.get("modern_nickel", 0)) > 0:
 		title = "HIT A " + _accent("LIT BUTTON")
 		line = "Nickel ready  •  play the jukebox"
