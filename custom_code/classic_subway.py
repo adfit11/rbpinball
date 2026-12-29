@@ -65,7 +65,7 @@ class ClassicSubway(Mode):
 
     def _crater_hit(self, switch, crater, **kwargs):
         now = self.machine.clock.get_time()
-        if now < self._quiet_until or now - self._opened.get(switch, -100) < self.MIN_OPEN_SECONDS:
+        if (crater == 4 and now < self._quiet_until) or now - self._opened.get(switch, -100) < self.MIN_OPEN_SECONDS:
             self.info_log("Ignored %s: eject vibration or brief contact opening", switch)
             return
         if now - self._last_hits.get(switch, -100) < self.BOUNCE_SECONDS:
