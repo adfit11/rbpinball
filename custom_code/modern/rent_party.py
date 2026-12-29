@@ -200,8 +200,6 @@ class ModernRentParty(Mode):
         jukebox = self.machine.modes["modern_jukebox"]
         if jukebox.active:
             jukebox._count_song()
-            if self.player.modern_round_songs >= S.SPECIAL_AFTER_SONGS:
-                self.machine.events.post("modern_light_special")
         self.lamps.set_ambient("rent_party", "multiball")
         self._show_party_lamps()
         self.player.modern_lock_lit = 0
@@ -276,6 +274,8 @@ class ModernRentParty(Mode):
         self._show_lock()
         self.machine.events.post("modern_rent_party_ended", total=self.total, jackpots=self.jackpots)
         self.machine.events.post("modern_overlay", title="RENT PARTY TOTAL", subtitle=f"{self.total:,}", ms=2500)
+        if self.player.modern_round_songs >= S.SPECIAL_AFTER_SONGS:
+            self.machine.events.post("modern_light_special")
 
     def mode_stop(self, **kwargs):
         self._debug_draining = False
