@@ -14,10 +14,11 @@ LIT = (255, 170, 0)
 # On Gottlieb Volcano hardware, L19-L23 each wire two inserts in parallel:
 # the top drop-bank circles and the right drop-bank arrows.
 PAIRED_LAMPS = {f"l_xxx_{n}": f"l_xxx_{n}_right" for n in range(19, 24)}
-# Similarly, the two upper pop bumpers share SW35 and the two lower pop bumpers share SW13.
+# Similarly, paired pop bumpers share SW35/SW13 and both slingshots share SW15 (10-point rubbers).
 PAIRED_SWITCHES = {
-    "s_top_bumpers_35": "s_top_bumpers_35_centre",
-    "s_bottom_bumpers_13": "s_bottom_bumpers_13_right",
+    "s_top_bumpers_35": ("s_top_bumpers_35_centre",),
+    "s_bottom_bumpers_13": ("s_bottom_bumpers_13_right",),
+    "s_10_points_15": ("s_10_points_15_sling_left", "s_10_points_15_sling_right"),
 }
 
 
@@ -78,17 +79,18 @@ class SimMonitorColors(CustomCode):
         self.machine._sim_monitor_mirrors = mirrors
 
         switch_aliases = {}
-        for src_name, mirror_name in PAIRED_SWITCHES.items():
+        for src_name, mirror_names in PAIRED_SWITCHES.items():
             if src_name in self.machine.switches:
                 src = self.machine.switches[src_name]
-                mirror = _MirrorSwitch(mirror_name, src)
-                self.machine.device_manager.register_monitorable_device(mirror)
-                switch_aliases[mirror_name] = src_name
-                for state in (1, 0):
-                    self.machine.switch_controller.add_switch_handler_obj(
-                        src, self._notify_switch_mirror, state=state,
-                        callback_kwargs={"mirror": mirror, "state": state},
-                    )
+                for mirror_name in mirror_names:
+                    mirror = _MirrorSwitch(mirror_name, src)
+                    self.machine.device_manager.register_monitorable_device(mirror)
+                    switch_aliases[mirror_name] = src_name
+                    for state in (1, 0):
+                        self.machine.switch_controller.add_switch_handler_obj(
+                            src, self._notify_switch_mirror, state=state,
+                            callback_kwargs={"mirror": mirror, "state": state},
+                        )
         bcp_cmds = getattr(getattr(getattr(self.machine, "bcp", None), "interface", None),
                            "bcp_receive_commands", None)
         if switch_aliases and bcp_cmds is not None:

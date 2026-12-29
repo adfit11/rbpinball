@@ -311,6 +311,16 @@ switch:
     x: 0.1629
     y: 0.2248
     shape: TRIANGLE
+  s_10_points_15_sling_left:
+    size: 0.04
+    x: 0.286
+    y: 0.709
+    shape: TRIANGLE
+  s_10_points_15_sling_right:
+    size: 0.04
+    x: 0.653
+    y: 0.7
+    shape: TRIANGLE
   s_return_left_16:
     shape: TRIANGLE
     size: 0.06
