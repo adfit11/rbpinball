@@ -18,12 +18,33 @@ BUMPERS = (0.38, 0.52)  # between the top and bottom bumpers
 RANKS = {"base": 0, "guide": 1, "wander": 1, "ripple": 1, "multiball": 2}
 
 
+def _lamps(*nums):
+    return tuple(f"l_xxx_{n:02d}" for n in nums)
+
+
+JUKEBOX_SPOT = tuple(sum(S.LAMP_XY[l][i] for l in S.CRATER_LAMPS) / len(S.CRATER_LAMPS) for i in (0, 1))
+ROUTES = (
+    ((S.LAMP_XY["l_xxx_45"],), _lamps(33, 34, 35, 37, 39, 41)),                    # kitchen
+    ((S.LAMP_XY["l_xxx_46"],), _lamps(33, 34, 36, 17, 18, 4, 6)),                  # bandstand
+    ((S.LAMP_XY["l_xxx_29"],), _lamps(33, 34, 36, 38, 40, 42)),                    # booths
+    ((S.LAMP_XY["l_xxx_43"],), _lamps(33, 34, 36, 5, 7, 31)),                      # coat check
+    ((JUKEBOX_SPOT, *(S.LAMP_XY[l] for l in S.CRATER_LAMPS)),
+     _lamps(33, 34, 36, 38, 40, 29, 19)),                                          # jukebox
+    ((S.LAMP_XY["l_xxx_47"],), _lamps(33, 34, 36, 17, 18, 4, 6, 46, 44, 47)),      # bar
+)
+
+
 def xy(light):
     return S.LAMP_XY[light]
 
 
 def path(lamps, start, end, width=0.108):
-    """Lamps within width of the line start -> end, ordered from start to end."""
+    """Named directional route from the flippers to a club target, or lamps along start -> end."""
+    if start == FLIPPERS:
+        allowed = set(lamps)
+        for spots, route in ROUTES:
+            if any(math.dist(spot, end) <= 0.03 for spot in spots):
+                return [l for l in route if l in allowed and math.dist(xy(l), end) > 0.02]
     (x0, y0), (x1, y1) = start, end
     dx, dy = x1 - x0, y1 - y0
     length2 = dx * dx + dy * dy or 1e-9

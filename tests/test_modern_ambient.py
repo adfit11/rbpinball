@@ -59,9 +59,12 @@ class TestAmbientPatterns:
             assert not (set(run) & exclude), name
             paths[name] = tuple(run)
         assert len(set(paths.values())) == len(paths)
-        assert "l_xxx_23" in paths["bar"]
-        assert "l_xxx_32" in paths["coat_check"]
-        assert "l_xxx_43" in paths["jukebox"]
+        assert paths["kitchen"] == ambient._lamps(33, 34, 35, 37, 39, 41)
+        assert paths["bandstand"] == ambient._lamps(33, 34, 36, 17, 18, 4, 6)
+        assert paths["booths"] == ambient._lamps(33, 34, 36, 38, 40, 42)
+        assert paths["coat_check"] == ambient._lamps(33, 34, 36, 5, 7, 31)
+        assert paths["jukebox"] == ambient._lamps(33, 34, 36, 38, 40, 29, 19)
+        assert paths["bar"] == ambient._lamps(33, 34, 36, 17, 18, 4, 6, 46, 44)
 
     def test_ripple_spreads_from_the_bumpers(self):
         pattern = ambient.Ripple()
