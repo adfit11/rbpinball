@@ -24,6 +24,17 @@ LOCK_2_POOLS = (
     "cook_ball_locked_2",
     "coat_check_ball_locked_2",
 )
+RENT_PARTY_READY_POOLS = (
+    "mc_rent_party_ready",
+    "bartender_rent_party_ready",
+    "bandleader_rent_party_ready",
+    "hostess_rent_party_ready",
+)
+MULTIBALL_ONE_AWAY_POOLS = (
+    "mc_multiball_hint_2",
+    "hostess_multiball_hint_2",
+    "cook_multiball_hint_2",
+)
 
 
 class ModernRentParty(Mode):
@@ -51,6 +62,8 @@ class ModernRentParty(Mode):
         self.add_mode_event_handler("multiball_modern_rent_party_started", self._party_started)
         self.add_mode_event_handler("multiball_modern_rent_party_ended", self._party_ended)
         self.add_mode_event_handler(f"balldevice_{LOCK_DEVICE}_ball_count_changed", self._update_locks)
+        self.add_mode_event_handler("modern_nickel_awarded", self._on_nickel)
+        self.add_mode_event_handler("modern_song_ended", self._on_song_ended)
         for event in ("modern_selector_opened", "modern_song_started", "modern_song_ended", "player_modern_nickel"):
             self.add_mode_event_handler(event, self._show_lock)
         self._update_locks()
@@ -99,26 +112,17 @@ class ModernRentParty(Mode):
                                      ms=2500, style="gold")
             self.machine.events.post("modern_callout", pool="mc_super_jackpot")
 
-    def _bank(self, bank, **kwargs):
-        """Completing the top bank lights the lock for one ball, at any time; the ball can lock once a crater may lock again."""
-        player = self.player
-        if bank != S.LOCK_BANK or player.modern_lock_lit:
+    def _on_nickel(self, **kwargs):
+        if self.multiball or self.building or song_mode_running(self.machine):
             return
-        if self.locked_balls >= S.LOCKS_FOR_MULTIBALL:
+        if self.locked_balls >= S.LOCKS_FOR_MULTIBALL - 1:
+            self.machine.events.post("modern_callout", pool=random.choice(RENT_PARTY_READY_POOLS), queue=True)
+
+    def _on_song_ended(self, **kwargs):
+        if self.multiball or self.building:
             return
-        player.modern_lock_lit = 1
-        self._show_lock()
-        award(self.machine, S.SCORE_LOCK_LIT, "lock_lit")
-        self.machine.events.post("modern_lock_lit")
-        locked = self.locked_balls
-        if locked == 0:
-            title, sub = "LOCK 1 IS LIT!", "Shoot a lit Jukebox button to lock Ball 1"
-        elif locked == 1:
-            title, sub = "LOCK 2 IS LIT!", "Shoot a lit Jukebox button to lock Ball 2"
-        else:
-            title, sub = "RENT PARTY LOCK LIT!", "One more lit button starts 3-BALL MULTIBALL!"
-        self.machine.events.post("modern_overlay", title=title, subtitle=sub, ms=2500, style="gold")
-        self.machine.events.post("modern_callout", pool="mc_lock_lit")
+        if self.locked_balls >= S.LOCKS_FOR_MULTIBALL - 1 and not self.player.modern_nickel:
+            self.machine.events.post("modern_callout", pool=random.choice(MULTIBALL_ONE_AWAY_POOLS), queue=True)
 
     # Locks -----------------------------------------------------------------
     def qualify_lock(self, lit):

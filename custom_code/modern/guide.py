@@ -37,6 +37,12 @@ def current_task(machine):
     title, detail = _nickel_task(player)
     if player.modern_nickel and player.modern_locked_balls >= 2:
         return "RENT PARTY READY!", "You've got a nickel and 2 balls locked — hit a lit jukebox button for 3-ball multiball!"
+    if player.modern_nickel and player.modern_locked_balls == 1:
+        return "PLAY THE JUKEBOX", "Nickel ready! Hit a lit button to lock Ball 2 & pick a song (next nickel starts Rent Party)."
+    if player.modern_nickel:
+        return "PLAY THE JUKEBOX", "Nickel ready! Hit a lit button to lock Ball 1 & pick a song (2 songs → Rent Party)."
+    if player.modern_locked_balls >= 2 and player.modern_nickel_target:
+        return title, detail + " 2 balls locked — 1 more nickel starts Rent Party Multiball!"
     return title, detail
 
 

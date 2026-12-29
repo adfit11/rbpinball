@@ -75,6 +75,20 @@ class ModernCallouts(Mode):
             return
         quiet = (self.machine.clock.get_time() - self.last_spoken) * 1000
         if quiet >= settings.QUIP_GAP_MS and random.random() < settings.QUIP_CHANCE:
+            party = self.machine.modes.get("modern_rent_party")
+            jukebox = self.machine.modes.get("modern_jukebox")
+            in_base = (party and party.active and not party.multiball and not party.building
+                       and not (jukebox and jukebox.active and jukebox.busy))
+            if in_base and random.random() < 0.5:
+                locked = min(2, int(game.player.modern_locked_balls))
+                if locked >= 2 and game.player.modern_nickel:
+                    suffix = "_rent_party_ready"
+                else:
+                    suffix = f"_multiball_hint_{locked}"
+                hint_pools = [p for p in self.pools if p.endswith(suffix)]
+                if hint_pools:
+                    self._callout(random.choice(hint_pools))
+                    return
             pool = random.choice([p for p in self.pools if p.startswith("regulars_")] or [None])
             if pool:
                 self._callout(pool)
