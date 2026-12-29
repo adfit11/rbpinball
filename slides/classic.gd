@@ -20,8 +20,10 @@ var body_font: Font = load("res://fonts/modern/Oswald-Variable.ttf")
 const Playlist := preload("res://slides/playlist.gd")
 var house_band := Playlist.new(Playlist.HOUSE_BAND_PREFIX, Playlist.HOUSE_BAND_COUNT)
 var music: AudioStreamPlayer
+var build_up: AudioStreamPlayer
 var between_balls_song: AudioStream
 var jam_session_song: AudioStream
+var build_up_sound: AudioStream
 var between_balls := false
 var in_jam_session := false
 
@@ -140,6 +142,10 @@ func _ready() -> void:
 	music.volume_db = -8.0
 	add_child(music)
 	music.finished.connect(_play_house_band)
+	build_up = AudioStreamPlayer.new()
+	build_up.bus = "effects"
+	add_child(build_up)
+	build_up.finished.connect(_on_build_up_finished)
 	_play_house_band()
 
 
@@ -163,6 +169,8 @@ func _fit() -> void:
 func _play_house_band() -> void:
 	if between_balls or in_jam_session:
 		return
+	if build_up:
+		build_up.stop()
 	var stream := house_band.next_stream()
 	if stream:
 		music.stream = stream
@@ -170,7 +178,28 @@ func _play_house_band() -> void:
 		music.play()
 
 
+func _play_jam_session_build_up() -> void:
+	music.stop()
+	if build_up_sound == null:
+		build_up_sound = load("res://sounds/modern_sfx/rent_party_build_up.mp3")
+	if build_up_sound is AudioStreamMP3:
+		build_up_sound.loop = false
+	if build_up and build_up_sound:
+		build_up.stream = build_up_sound
+		build_up.volume_db = 0.0
+		build_up.play()
+	else:
+		_play_jam_session_music()
+
+
+func _on_build_up_finished() -> void:
+	if in_jam_session and not between_balls:
+		_play_jam_session_music()
+
+
 func _play_jam_session_music() -> void:
+	if build_up:
+		build_up.stop()
 	if jam_session_song == null:
 		jam_session_song = load("res://sounds/modern_music/rent_party.mp3")
 	if jam_session_song is AudioStreamMP3:
@@ -183,6 +212,8 @@ func _play_jam_session_music() -> void:
 
 
 func _play_between_balls() -> void:
+	if build_up:
+		build_up.stop()
 	if between_balls_song == null:
 		between_balls_song = load("res://sounds/modern_music/between_balls.mp3")
 	if between_balls_song is AudioStreamMP3:
@@ -740,7 +771,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 				_show_overlay("BALL %d LOCKED" % total, "Back Room %d / 3" % total, 1800, BRASS)
 		"multiball_classic_subway_started":
 			in_jam_session = true
-			_play_jam_session_music()
+			_play_jam_session_build_up()
 			_show_big_overlay(
 				"3-BALL MULTIBALL",
 				"JAM SESSION!",
@@ -751,10 +782,14 @@ func _on_event(payload: Dictionary = {}) -> void:
 		"multiball_classic_subway_ended":
 			if in_jam_session:
 				in_jam_session = false
+				if build_up:
+					build_up.stop()
 				_show_overlay("JAM SESSION OVER", "Back to single-ball play", 1600, BURGUNDY)
 				if not between_balls:
 					_play_house_band()
 		"tilt":
+			if build_up:
+				build_up.stop()
 			_show_overlay("TILT!", "Bonus voided", 2400, RED)
 
 
