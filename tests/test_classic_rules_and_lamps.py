@@ -160,6 +160,8 @@ class TestClassicRulesAndLamps(MpfGameTestCase):
     def test_rules_splash_and_presentation_events(self):
         self.mock_event("classic_splash_show")
         self.mock_event("classic_splash_hide")
+        self.mock_event("ball_started")
+        self.mock_event("balldevice_bd_trough_ejecting_ball")
         self.mock_event("classic_skill_shot_hit")
         self.mock_event("classic_encore_step")
         self.mock_event("classic_special_one_left")
@@ -171,15 +173,20 @@ class TestClassicRulesAndLamps(MpfGameTestCase):
         self.hit_and_release_switch("s_flipper_left")
         self.hit_and_release_switch("s_start_47")
         self.hit_and_release_switch("s_start_47")
-        self.advance_time_and_run(.5)
+        self.advance_time_and_run(5.0)
         self.assertEventCalled("classic_splash_show", 1)
         self.assertEventNotCalled("classic_splash_hide")
+        self.assertEventNotCalled("ball_started")
+        self.assertEventNotCalled("balldevice_bd_trough_ejecting_ball")
+        self.assertModeNotRunning("classic_skill_shot")
         self.assertEqual(self.machine.variables.get_machine_var("classic_splash_active"), 1)
         self.assertModeRunning("classic_display")
 
         self.hit_and_release_switch("s_start_47")
         self.advance_time_and_run(1.0)
         self.assertEventCalled("classic_splash_hide", 1)
+        self.assertEventCalled("ball_started", 1)
+        self.assertEventCalled("balldevice_bd_trough_ejecting_ball", 1)
         self.assertEqual(self.machine.variables.get_machine_var("classic_splash_active"), 0)
 
         player = self.machine.game.player
