@@ -212,10 +212,12 @@ class BuildAndCollect(SongRule):
 
     def on_location(self, location):
         if location == "bar" and self.pot:
-            self.pay(self.pot + S.POT_COLLECT_BONUS, "pot")
-            self.shot()
+            points = self.pay(self.pot + S.POT_COLLECT_BONUS, "pot")
             self.pot, self.per_spin = 0, S.POT_START
             self.collects += 1
+            sub = (f"BAR COLLECT ({self.collects}/{S.POT_COLLECTS})"
+                   if self.collects <= S.POT_COLLECTS else "BAR COLLECT!")
+            self.shot(f"+{points:,}", sub)
             if self.collects >= S.POT_COLLECTS:
                 self.complete()
             else:

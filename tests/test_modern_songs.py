@@ -154,7 +154,14 @@ class TestModernSongs(ModernTestCase):
             self.advance_time_and_run(.05)
         self.assertEqual(rule.pot, S.POT_START * 3 + S.POT_STEP * 3)
         self.assertEventCalledWith("modern_pot_spin", pot=rule.pot, gain=S.POT_START + 2 * S.POT_STEP)
+        self.mock_event("modern_song_shot")
+        self.mock_event("modern_overlay")
+        expected = (rule.pot + S.POT_COLLECT_BONUS) * max(1, self.player.modern_song_multiplier)
         rule.on_location("bar")
+        self.advance_time_and_run(.05)
+        self.assertEventCalledWith("modern_song_shot", mode="build_and_collect")
+        self.assertEventCalledWith("modern_overlay", title=f"+{expected:,}", subtitle=f"BAR COLLECT (1/{S.POT_COLLECTS})",
+                                   ms=1500, style="gold")
         self.assertEqual(rule.pot, 0)
         self.assertEqual(rule.collects, 1)
 
