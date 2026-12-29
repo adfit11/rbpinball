@@ -36,9 +36,11 @@ NICKEL_COSTS = (1, 2, 3, 4, 5)
 SELECT_SWITCH = "s_green_button_right_56"
 TAP_SWITCH = "s_green_button_right_56"
 SELECT_HOLD_MS = 2000
-SONG_READ_MS = 8000  # the jukebox holds the ball (and the record crackles) while the instructions are read
+SONG_READ_MS = 8000  # instructions display time before the ball is released to the shooter and the round starts
 SONG_START_MS = 4000  # the artist's song starts this long after the pick, over the crackle
 KICKBACK_TIMEOUT_MS = 15_000  # a round clock waiting for the subway kicker starts anyway after this
+PLUNGE_REMINDER_FIRST_MS = 5_000  # verbal reminder if the player hasn't plunged yet after the round starts
+PLUNGE_REMINDER_MS = 6_000  # repeat interval for "shoot the ball" reminders
 SELECT_PROGRESS_MS = 100
 
 # Lamps

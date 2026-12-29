@@ -10,6 +10,12 @@ from custom_code.modern.bonus import ovation
 from custom_code.modern.lamps import STEADY, director
 
 TRANSFER_FALLBACK_MS = 15_000
+SHOOT_BALL_POOLS = (
+    "mc_shoot_ball",
+    "bartender_shoot_ball",
+    "bandleader_shoot_ball",
+    "cook_shoot_ball",
+)
 
 
 def song_mode_running(machine):
@@ -33,6 +39,8 @@ class ModernJukebox(Mode):
         self.awaiting_kickback = False  # the jukebox has the ball until the subway kicker returns it
         self.awaiting_plunge = False  # the ball locked for this song; waiting for the player to plunge
         self.plunge_served = False
+        self.lock_ball_locked = False
+        self.pending_plunge_serve = False
         self.clock_waiting = False  # a song is playing but its round clock waits for the ball
         self.kick_armed = False  # the subway kicker is firing the held ball back to the player
         self.pauses = set()
@@ -42,6 +50,8 @@ class ModernJukebox(Mode):
         self.add_mode_event_handler("ball_hold_modern_jukebox_held_ball", self._ball_held)
         self.add_mode_event_handler("modern_ball_held", self._pause)
         self.add_mode_event_handler("modern_ball_released", self._resume)
+        self.add_mode_event_handler("multiball_lock_modern_subway_lock_locked_ball", self._on_lock_locked)
+        self.add_mode_event_handler("classic_subway_arrival_unconfirmed", self._on_lock_missed)
         self.add_mode_event_handler("balldevice_bd_trough_ejecting_ball", self._plunge_serve)
         self.add_mode_event_handler("modern_playfield_hit", self._plunge_hit)
         self.add_mode_event_handler("balldevice_bd_classic_subway_kicker_ball_eject_success",
@@ -76,9 +86,11 @@ class ModernJukebox(Mode):
         if rent_party.active and rent_party.qualify_lock(lit):
             if rent_party.locked_balls >= settings.LOCKS_FOR_MULTIBALL - 1:
                 return  # 3rd lock triggers Rent Party 3-ball multiball directly
-            # Lock 1 or Lock 2: ball stays locked, trough serves replacement to plunger, player picks song.
+            # Lock 1 or Lock 2: ball stays locked; replacement ball is served to shooter when instructions finish.
             self.awaiting_plunge = True
             self.plunge_served = False
+            self.lock_ball_locked = False
+            self.pending_plunge_serve = False
             self._open_selector()
             return
         self.machine.events.post("modern_jukebox_hold_enable")
@@ -157,6 +169,33 @@ class ModernJukebox(Mode):
         self._count_song()
         self._start_song(song, counted=True)
 
+    def _on_lock_locked(self, **kwargs):
+        if not self.awaiting_plunge:
+            return
+        self.lock_ball_locked = True
+        if self.pending_plunge_serve:
+            self.pending_plunge_serve = False
+            self._serve_replacement_ball()
+
+    def _on_lock_missed(self, **kwargs):
+        if self.awaiting_plunge and not self.lock_ball_locked:
+            self.awaiting_plunge = False
+            self.pending_plunge_serve = False
+            self.delay.remove("plunge_reminder")
+
+    def _serve_replacement_ball(self):
+        self.plunge_served = True
+        self.machine.playfield.add_ball(balls=1)
+        self.delay.reset(ms=settings.PLUNGE_REMINDER_FIRST_MS, name="plunge_reminder",
+                         callback=self._plunge_reminder)
+
+    def _plunge_reminder(self):
+        if not (self.awaiting_plunge and self.song):
+            return
+        self.machine.events.post("modern_callout", pool=random.choice(SHOOT_BALL_POOLS))
+        self.delay.reset(ms=settings.PLUNGE_REMINDER_MS, name="plunge_reminder",
+                         callback=self._plunge_reminder)
+
     def _plunge_serve(self, target=None, **kwargs):
         if target is self.machine.playfield and self.awaiting_plunge:
             self.plunge_served = True
@@ -165,6 +204,9 @@ class ModernJukebox(Mode):
         if self.awaiting_plunge and self.plunge_served:
             self.awaiting_plunge = False
             self.plunge_served = False
+            self.lock_ball_locked = False
+            self.pending_plunge_serve = False
+            self.delay.remove("plunge_reminder")
             if self.clock_waiting:
                 self._start_clock()
 
@@ -172,6 +214,13 @@ class ModernJukebox(Mode):
         self.machine.events.post("modern_record_crackle_stop")
         if self.ball_waiting:
             self._release_ball()
+        if self.awaiting_plunge:
+            if self.lock_ball_locked:
+                self._serve_replacement_ball()
+            else:
+                self.pending_plunge_serve = True
+            if self.clock_waiting:
+                self._start_clock()
 
     def _release_ball(self):
         self.ball_waiting = False
@@ -291,7 +340,10 @@ class ModernJukebox(Mode):
         self.clock_waiting = False
         self.awaiting_plunge = False
         self.plunge_served = False
+        self.lock_ball_locked = False
+        self.pending_plunge_serve = False
         self.delay.remove("kickback")
+        self.delay.remove("plunge_reminder")
         self.player.modern_song_active = 0
         self.machine.events.post("modern_song_ended", slot=song.slot, reason=reason)
         if self.player.modern_songs_played >= settings.SPECIAL_AFTER_SONGS:

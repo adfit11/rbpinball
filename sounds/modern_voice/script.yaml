@@ -25,6 +25,7 @@ characters:
       shoot_booths: ["Aim for the booths, darling!"]
       shoot_jukebox: ["Hit those lit jukebox buttons, honey!"]
       shoot_bumpers: ["Hit the bumpers, sugar! Shake the floor!"]
+      shoot_ball: ["Shoot the ball, sugar! You're burning time!", "Plunge it, honey — the song's already rolling!"]
   cook:
     name: Earl, the cook
     elevenlabs: {voice_id: x656q2sOK8JNNYaoV9Gr}
@@ -45,6 +46,7 @@ characters:
       shoot_kitchen: ["Shoot the kitchen! Bring it on back!", "Fire one into the kitchen!"]
       shoot_bar: ["Shoot the bar! Velma's waving at you!"]
       shoot_booths: ["Hit the booths! Knock 'em down!"]
+      shoot_ball: ["Shoot the ball! You're losing time!"]
   bandleader:
     name: Cornelius, the bandleader
     elevenlabs: {voice_id: kWN4dhCPXvjPxe69Skt7}
@@ -62,6 +64,7 @@ characters:
       shoot_bar: ["Take it to the bar, hepcat!"]
       shoot_jukebox: ["Hit the jukebox buttons, cat!"]
       shoot_bumpers: ["Work those pop bumpers, daddy-o!"]
+      shoot_ball: ["Launch that ball, cat! Don't miss the beat!"]
   coat_check:
     name: Hattie, the coat check girl
     elevenlabs: {voice_id: ndOnGsX7X00XHtwpkAtY}
@@ -165,6 +168,7 @@ characters:
       shoot_booths: ["Shoot the booths!", "Take out the booths!"]
       shoot_jukebox: ["Shoot the jukebox! Every button pays!", "Hit those jukebox buttons!"]
       shoot_bumpers: ["Hit the pop bumpers!", "Pound those bumpers!"]
+      shoot_ball: ["Shoot the ball! Clock's ticking!", "Launch the ball! The band's already playing!"]
   regulars:
     name: The regulars
     # Lines alternate between the two regulars: odd lines the man, even lines the woman.

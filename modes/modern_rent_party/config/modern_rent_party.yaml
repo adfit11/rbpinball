@@ -9,7 +9,7 @@ mode:
 multiball_locks:
   modern_subway_lock:
     balls_to_lock: 3
-    balls_to_replace: 2
+    balls_to_replace: 0
     lock_devices: bd_classic_subway_lock
     locked_ball_counting_strategy: physical_only
     enable_events: modern_lock_qualified

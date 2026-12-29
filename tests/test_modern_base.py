@@ -202,20 +202,32 @@ class TestModernJukebox(ModernTestCase):
         self.assertEqual(self.machine.ball_devices["bd_classic_subway_lock"].balls, 1)
         self.assertEventNotCalled("modern_song_started")
         self.mock_event("modern_record_crackle_stop")
+        self.mock_event("modern_song_clock_started")
         self.advance_time_and_run(settings.SELECTOR_TIMEOUT_MS / 1000 - 4 + .5)  # auto-picked .5 s ago
         self.assertEventNotCalled("modern_song_started")
-        self.advance_time_and_run(4)  # 4.5 s: the song has started, waiting for plunge
+        self.advance_time_and_run(4)  # 4.5 s: music started, instructions still showing, ball held in trough
         self.assertEventCalled("modern_song_started")
         self.assertEventNotCalled("modern_record_crackle_stop")
-        self.advance_time_and_run(4)  # 8.5 s: crackle stopped
+        self.assertTrue(self.machine.modes["modern_jukebox"].clock_waiting)
+        self.assertEqual(self.machine.ball_devices["bd_trough"].balls, 2)
+        self.advance_time_and_run(4)  # 8.5 s: intro done -> ball released to shooter & round clock starts
         self.assertEventCalled("modern_record_crackle_stop")
+        self.assertEventCalled("modern_song_clock_started")
         self.assertEqual(self.player.modern_songs_played, 1)
         self.assertEqual(self.player.modern_artists_played, 1)
         self.assertTrue(self.machine.modes["modern_jukebox"].song)
-        self.assertTrue(self.machine.modes["modern_jukebox"].clock_waiting)
-        self.hit_and_release_switch("s_10_points_15")  # player plunges onto playfield
-        self.advance_time_and_run(.2)
         self.assertFalse(self.machine.modes["modern_jukebox"].clock_waiting)
+        self.assertEqual(self.machine.ball_devices["bd_trough"].balls, 1)
+        # If the player doesn't plunge, verbal "shoot the ball" reminders fire until they plunge
+        reminders = []
+        self.machine.events.add_handler("modern_callout", lambda pool="", **kwargs: reminders.append(pool))
+        self.advance_time_and_run(settings.PLUNGE_REMINDER_FIRST_MS / 1000 + .5)
+        self.assertTrue(any(p.endswith("_shoot_ball") for p in reminders))
+        count_before = len(reminders)
+        self.hit_and_release_switch("s_10_points_15")  # player plunges onto playfield
+        self.advance_time_and_run(settings.PLUNGE_REMINDER_MS / 1000 + 1)
+        self.assertFalse(self.machine.modes["modern_jukebox"].awaiting_plunge)
+        self.assertEqual(len(reminders), count_before)
 
     def test_chosen_song_starts(self):
         self.start_modern()

@@ -224,7 +224,7 @@ func tick(delta: float) -> void:
 	caption.visible = not intro.visible
 	if intro.visible:
 		intro_left_ms = max(0.0, intro_left_ms - delta * 1000.0)
-		intro_count.text = "BALL LOCKED — PLUNGE WHEN READY (%d)" % int(ceil(intro_left_ms / 1000.0)) if intro_left_ms > 0 else "PLUNGE TO START THE ROUND!"
+		intro_count.text = "BALL TO SHOOTER IN %d" % int(ceil(intro_left_ms / 1000.0)) if intro_left_ms > 0 else "SHOOT THE BALL!"
 
 
 func set_clock(seconds_left: int, paused: bool = false) -> void:
