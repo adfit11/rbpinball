@@ -323,10 +323,10 @@ class PartyTime(SongRule):
 
     def start(self):
         self.machine.game.player.modern_score_factor = S.PARTY_FACTOR
-        self.machine.modes["modern_ball_saver"].ready()
+        self.machine.modes["modern_ball_saver"].ready(silent=True)
 
     def on_ball_saved(self):
-        self.machine.modes["modern_ball_saver"].ready()
+        self.machine.modes["modern_ball_saver"].ready(silent=True)
 
     def on_song_end(self):
         self.pay(S.LAST_DANCE_AWARD, "last_dance")

@@ -26,12 +26,13 @@ class ModernBallSaver(Mode):
     def lamps(self):
         return director(self.machine)
 
-    def ready(self, **kwargs):
+    def ready(self, silent=False, **kwargs):
         if not self.player.modern_ball_saver_ready:
             self.player.modern_ball_saver_ready = 1
             self.machine.coils["c_classic_ball_saver"].pulse()
-            self.machine.events.post("modern_ball_saver_ready")
-            self.machine.events.post("modern_callout", pool="mc_ball_saver_lit", queue=True)
+            if not silent:
+                self.machine.events.post("modern_ball_saver_ready")
+                self.machine.events.post("modern_callout", pool="mc_ball_saver_lit", queue=True)
 
     def _used(self, **kwargs):
         if self.player.modern_ball_saver_ready:
