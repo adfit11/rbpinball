@@ -120,8 +120,8 @@ class TestModernSongs(ModernTestCase):
         self.mock_event("modern_song_shot")
         self.hit_location("kitchen")
         self.assertEventCalled("modern_song_shot")
-        self.assertIn(("RUNG 1!", "75,000  •  Next 150,000"), [(o["title"], o["subtitle"]) for o in overlays])
-        self.assertEqual(rule.status(), "NEXT 150K AT THE KITCHEN")
+        self.assertIn(("RUNG 1!", "15,000  •  Next 30,000"), [(o["title"], o["subtitle"]) for o in overlays])
+        self.assertEqual(rule.status(), "NEXT 30K AT THE KITCHEN")
         self.assertEqual(rule.progress(), (1, 4))
 
     def test_full_length_songs_are_capped_at_60_seconds(self):
@@ -211,8 +211,8 @@ class TestModernSongs(ModernTestCase):
     def test_jukebox_jackpot_status_shows_each_crater_value(self):
         rule = self.start_slot(5)
         rule.on_crater(4, False)
-        self.assertIn("1: 175K", rule.status())
-        self.assertIn("4: 325K", rule.status())
+        self.assertIn("1: 35K", rule.status())
+        self.assertIn("4: 65K", rule.status())
 
     def test_party_time_doubles_and_pays_last_dance(self):
         rule = self.start_slot(6)
@@ -248,7 +248,7 @@ class TestModernSongs(ModernTestCase):
         start = self.player.score
         self.hit_and_release_switch("s_bottom_bumpers_13")
         self.advance_time_and_run(.1)
-        self.assertEqual(self.player.score - start, 5000)
+        self.assertEqual(self.player.score - start, S.SCORE_SWITCH_HIGH * S.DANCE_FACTOR)
         for _ in range(S.DANCE_HITS - 1):
             rule.on_bumper()
         self.assertTrue(rule.completed)

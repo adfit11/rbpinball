@@ -13,16 +13,21 @@ LOCATION_NAMES = tuple(LOCATIONS)
 BANDSTAND_QUIET_MS = 1000
 
 # Base scoring (before the song multiplier)
-SCORE_SWITCH = 1_000          # bumpers, standup, rollunder, left return, outlanes
-SCORE_SPIN = 500
-SCORE_DROP = 5_000
-SCORE_BANK = 25_000
-SCORE_LOCATION = 10_000
-SCORE_NICKEL = 25_000
-SCORE_CRATER = 10_000
-SCORE_CRATER_LIT = 25_000
-SCORE_DROP_THE_NEEDLE = 50_000
-SCORE_SPECIAL = 1_000_000
+SCORE_SWITCH = 500            # standup, left return, outlanes
+SCORE_SWITCH_HIGH = 1_000     # bumpers, rollunder, kicking target
+SCORE_SPIN = 250              # Bandstand unlit
+SCORE_SPIN_LIT = 1_000        # Bandstand when L46 (1000 WHEN LIT) is lit
+SCORE_DROP = 500              # unlit drop target
+SCORE_DROP_BANK_LIT = 1_000   # drop target after its bank is completed (L28/L29)
+SCORE_DROP_LIT = 5_000        # cascade-lit drop target (L19-L23, 5000 WHEN LIT)
+SCORE_BANK = 10_000
+SCORE_LOCATION = 2_500
+SCORE_NICKEL = 10_000
+SCORE_NICKEL_CAP = 40_000
+SCORE_CRATER = 2_500
+SCORE_CRATER_LIT = 10_000
+SCORE_DROP_THE_NEEDLE = 25_000
+SCORE_SPECIAL = 500_000
 
 # Nickels
 NICKEL_COSTS = (1, 2, 3, 4, 5)
@@ -47,7 +52,7 @@ DROP_LAMPS = tuple(f"l_xxx_{n}" for n in range(19, 24))  # beside the top bank, 
 SKILL_BANK = "top_bank"  # the bank the skill-shot cascade lights
 BOOTHS_LAMP = "booths"  # virtual: the lamp director maps it to L29 and the standing right-bank drop lamps
 BOOTHS_BANK = "right_bank"
-BANK_LAMPS = {"right_bank": "l_xxx_29"}
+BANK_LAMPS = {"top_bank": "l_xxx_28", "right_bank": "l_xxx_29"}
 LOCK_LAMPS = ("l_xxx_17", "l_xxx_18")  # LOCK 1, LOCK 2: flashing = qualified, steady = locked, both flashing = Rent Party
 LOCK_LAMP = "l_xxx_17"  # primary lock lamp alias for legacy callers
 SHOOT_AGAIN_LAMP = "l_xxx_03"  # L1 is the stock tilt relay, not a lamp
@@ -67,10 +72,10 @@ MAX_EXTRA_BALLS = 2
 HOLE_HOLD_MS = 1000
 
 # Bonus
-BONUS_BUMPER = 100
-BONUS_LOCATION = 2_500
+BONUS_BUMPER = 250
+BONUS_LOCATION = 1_500
 BONUS_DROP = 1_000
-BONUS_SONG = 25_000
+BONUS_SONG = 10_000
 MAX_OVATION = 5
 
 # Tilt
@@ -85,30 +90,30 @@ GAME_START_CALLOUT_MS = 1_000  # the welcome waits for the new game's HUD to be 
 
 # Splash
 
-# Song modes (before the song multiplier)
-SONG_COMPLETION_AWARD = 250_000
-HURRY_START, HURRY_END, HURRY_MS = 1_000_000, 100_000, 20_000
-LADDER_RUNGS = (75_000, 150_000, 225_000, 300_000)
+# Song modes (before the song multiplier) — balanced ~100K-200K per completed song
+SONG_COMPLETION_AWARD = 50_000
+HURRY_START, HURRY_END, HURRY_MS = 150_000, 25_000, 20_000
+LADDER_RUNGS = (15_000, 30_000, 45_000, 60_000)
 LADDER_HOLD_MS = 2_000  # long enough for the rung screen and callout
-POT_START, POT_STEP, POT_COLLECT_BONUS, POT_COLLECTS = 5_000, 1_250, 50_000, 3
-ROVE_MS, ROVE_VALUE, ROVE_HITS, ROVE_FREEZE_MS = 6_000, 250_000, 3, 6_000
-JACKPOT_VALUES, JACKPOT_STEP, JACKPOTS_TO_COMPLETE = (150_000, 200_000, 250_000, 300_000), 25_000, 3
+POT_START, POT_STEP, POT_COLLECT_BONUS, POT_COLLECTS = 2_500, 500, 15_000, 3
+ROVE_MS, ROVE_VALUE, ROVE_HITS, ROVE_FREEZE_MS = 6_000, 45_000, 3, 6_000
+JACKPOT_VALUES, JACKPOT_STEP, JACKPOTS_TO_COMPLETE = (30_000, 40_000, 50_000, 60_000), 5_000, 3
 ROUND_MS = 60_000  # every song mode stops here, however long the song file is
 JACKPOT_ROUND_MS = 45_000
-PARTY_FACTOR, LAST_DANCE_AWARD = 2, 600_000
-ORDER_PICKUP, ORDER_START, ORDER_END, ORDER_MS = 75_000, 900_000, 100_000, 20_000
-REQUEST_VALUES, FINAL_REQUEST_AWARD = (50_000, 75_000, 100_000, 125_000, 150_000), 250_000
-DANCE_FACTOR, DANCE_HITS, PACKED_FLOOR_AWARD = 5, 25, 550_000
-DIAL_STEP_MS, DIAL_AUTO_STOP_MS, HIT_ME_VALUE, HIT_ME_HITS = 250, 5_000, 250_000, 3
+PARTY_FACTOR, LAST_DANCE_AWARD = 2, 100_000
+ORDER_PICKUP, ORDER_START, ORDER_END, ORDER_MS = 15_000, 135_000, 25_000, 20_000
+REQUEST_VALUES, FINAL_REQUEST_AWARD = (10_000, 15_000, 20_000, 25_000, 30_000), 50_000
+DANCE_FACTOR, DANCE_HITS, PACKED_FLOOR_AWARD = 3, 25, 75_000
+DIAL_STEP_MS, DIAL_AUTO_STOP_MS, HIT_ME_VALUE, HIT_ME_HITS = 250, 5_000, 45_000, 3
 
 # Rent Party multiball (Gate Crasher)
 LOCK_BANK = "top_bank"  # completing it lights the lock for one ball
 LOCKS_FOR_MULTIBALL = 3
 RENT_PARTY_BUILD_UP_MS = 8_000  # the riser and announcement before the locked balls are released
-SCORE_LOCK_LIT = 25_000
-SCORE_BALL_LOCKED = 50_000
-JACKPOT_BASE, JACKPOT_INCREMENT, JACKPOTS_FOR_SUPER = 250_000, 50_000, 3
-SUPER_JACKPOT = 1_000_000
+SCORE_LOCK_LIT = 10_000
+SCORE_BALL_LOCKED = 25_000
+JACKPOT_BASE, JACKPOT_INCREMENT, JACKPOTS_FOR_SUPER = 75_000, 25_000, 3
+SUPER_JACKPOT = 300_000
 
 # Ambient lamp patterns: a background layer on lamps no feature is using (custom_code/modern/ambient.py).
 AMBIENT_ENABLED = True

@@ -42,7 +42,7 @@ class TestModernStack(ModernTestCase):
         start = self.player.score
         self.hit_and_release_switch("s_spot_target_36")
         self.advance_time_and_run(.1)
-        self.assertEqual(self.player.score - start, 30000)
+        self.assertEqual(self.player.score - start, settings.SCORE_LOCATION * 3)
 
     def test_spinner_bandstand_counts_once_per_burst(self):
         self.start_modern()
@@ -348,7 +348,7 @@ class TestModernBallFeatures(ModernTestCase):
         self.hit_switch_and_run(switch, .1)
         self.assertLess(pools.index("mc_drop_the_needle"), pools.index("mc_ball_saver_lit"))
         self.assertEventCalled("modern_drop_the_needle")
-        self.assertEqual(self.player.score - start, settings.SCORE_DROP + settings.SCORE_DROP_THE_NEEDLE)
+        self.assertEqual(self.player.score - start, settings.SCORE_DROP_LIT + settings.SCORE_DROP_THE_NEEDLE)
         self.assertEqual(self.player.modern_ovation, 1)
         self.assertEqual(self.player.modern_ball_saver_ready, 1)
         self.mock_event("modern_ball_saved")
@@ -545,7 +545,37 @@ class TestModernBallFeatures(ModernTestCase):
         self.hit_and_release_switch("s_kicking_target_26")
         self.advance_time_and_run(.1)
         self.assertEventNotCalled("modern_location_hit")
-        self.assertEqual(self.player.score - start, settings.SCORE_SWITCH)
+        self.assertEqual(self.player.score - start, settings.SCORE_SWITCH_HIGH)
+
+    def test_playfield_anchored_drop_and_spinner_scoring(self):
+        self.start_modern()
+        targets = self.machine.modes["modern_targets"]
+        lamps = director(self.machine)
+        # Unlit spinner = 250, lit Bandstand (L46) spinner = 1,000
+        lamps.clear("nickel")
+        self.machine.modes["modern"]._last_spin = self.machine.clock.get_time()
+        before = self.player.score
+        self.hit_and_release_switch("s_spinner_44")
+        self.advance_time_and_run(.05)
+        self.assertEqual(self.player.score - before, settings.SCORE_SPIN)
+        lamps.set("nickel", "l_xxx_46", FLASH)
+        before = self.player.score
+        self.hit_and_release_switch("s_spinner_44")
+        self.advance_time_and_run(.05)
+        self.assertEqual(self.player.score - before, settings.SCORE_SPIN_LIT)
+        # Drop target: 500 unlit, 5,000 cascade-lit, 1,000 after bank complete
+        targets.delay.remove("drops")
+        targets.drop_index = 1
+        before = self.player.score
+        self.hit_switch_and_run(targets.DROP_SWITCHES["top_bank"][1], .05)
+        self.assertEqual(self.player.score - before, settings.SCORE_DROP)
+        before = self.player.score
+        self.hit_switch_and_run(targets.DROP_SWITCHES["top_bank"][0], .05)
+        self.assertEqual(self.player.score - before, settings.SCORE_DROP_LIT)
+        targets.boosted_banks.add("top_bank")
+        before = self.player.score
+        self.hit_switch_and_run(targets.DROP_SWITCHES["top_bank"][2], .05)
+        self.assertEqual(self.player.score - before, settings.SCORE_DROP_BANK_LIT)
 
     def test_completing_the_right_bank_raises_standing_ovation(self):
         self.start_modern()

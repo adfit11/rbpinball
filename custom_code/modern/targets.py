@@ -40,6 +40,7 @@ class ModernTargets(Mode):
         self.can_freeze = True
         self.frozen = False
         self.down_banks = set()
+        self.boosted_banks = set()
         self.completing = set()
         self.down_targets = set()
         self.skill_window = False
@@ -129,7 +130,13 @@ class ModernTargets(Mode):
         lit = self.cascading and target == self.drop_index
         self.down_targets.add((bank, target))
         self.player.modern_bonus_drops += 1
-        award(self.machine, settings.SCORE_DROP, "drop")
+        if lit:
+            drop_score = settings.SCORE_DROP_LIT
+        elif bank in self.boosted_banks:
+            drop_score = settings.SCORE_DROP_BANK_LIT
+        else:
+            drop_score = settings.SCORE_DROP
+        award(self.machine, drop_score, "drop")
         if lit and self.skill_window and bank == settings.SKILL_BANK and not song_mode_running(self.machine):
             self.skill_window = False
             award(self.machine, settings.SCORE_DROP_THE_NEEDLE, "drop_the_needle")
@@ -151,6 +158,7 @@ class ModernTargets(Mode):
         if bank in self.completing:
             return
         self.completing.add(bank)
+        self.boosted_banks.add(bank)
         award(self.machine, settings.SCORE_BANK, "bank")
         self.machine.events.post("modern_bank_completed", bank=bank)
         # The completed bank pops straight back up; its bank lamp stays lit until both are completed.
@@ -209,7 +217,7 @@ class ModernTargets(Mode):
         for crater, light in enumerate(settings.CRATER_LAMPS, 1):
             lamps.set("craters", light, STEADY if self.crater_lit(crater) else 0)
         for bank, light in settings.BANK_LAMPS.items():
-            lamps.set("banks", light, STEADY if bank in self.down_banks else 0)
+            lamps.set("banks", light, STEADY if bank in self.boosted_banks else 0)
 
     def mode_stop(self, **kwargs):
         try:

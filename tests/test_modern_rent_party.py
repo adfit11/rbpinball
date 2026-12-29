@@ -104,12 +104,12 @@ class TestModernRentParty(ModernTestCase):
         self.assertTrue(self.party.multiball)
         self.assertEqual(self.lock_lamps(), (FLASH, FLASH))
 
-    def test_completed_top_bank_leaves_l28_free(self):
+    def test_completed_top_bank_lights_l28_for_1000_drops_and_flashes_lock_1(self):
         self.start_modern()
         self.machine.modes["modern_targets"]._bank_down("top_bank")
         self.advance_time_and_run(1)
         self.assertEqual(self.lock_lamps(), (FLASH, OFF))
-        self.assertEqual(director(self.machine).state("l_xxx_28"), OFF)
+        self.assertEqual(director(self.machine).state("l_xxx_28"), STEADY)
 
     def test_unlit_crater_does_not_lock(self):
         self.start_modern()
@@ -186,7 +186,7 @@ class TestModernRentParty(ModernTestCase):
         start = self.player.score
         for _ in range(3):
             self.party._crater(crater=1, lit=True)
-        self.assertEqual(self.player.score - start, 250_000 + 300_000 + 350_000)
+        self.assertEqual(self.player.score - start, S.JACKPOT_BASE + (S.JACKPOT_BASE + S.JACKPOT_INCREMENT) + (S.JACKPOT_BASE + 2 * S.JACKPOT_INCREMENT))
         self.assertTrue(self.party.super_lit)
         start = self.player.score
         self.party._location("bar")

@@ -111,7 +111,7 @@ class ModernNickels(Mode):
         if self.player.modern_nickel_progress < self.cost():
             self._direct(exclude=location)
             return
-        value = settings.SCORE_NICKEL * 2 ** self.player.modern_nickel_cycle
+        value = min(settings.SCORE_NICKEL_CAP, settings.SCORE_NICKEL * 2 ** self.player.modern_nickel_cycle)
         self.player.modern_nickel_progress = 0
         self.player.modern_nickel_step += 1
         if self.player.modern_nickel_step >= len(settings.NICKEL_COSTS):

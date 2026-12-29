@@ -9,8 +9,9 @@ from custom_code.modern.scoring import award
 BASE_SWITCHES = {
     "s_top_bumpers_35": "bumper", "s_bottom_bumpers_13": "bumper", "s_10_points_15": "standup",
     "s_rollunder_25": "rollunder", "s_return_left_16": "left_return",
-    "s_outlane_left_6": "outlane", "s_outlane_right_5": "outlane", "s_kicking_target_26": "standup",
+    "s_outlane_left_6": "outlane", "s_outlane_right_5": "outlane", "s_kicking_target_26": "kicking",
 }
+HIGH_SWITCHES = {"bumper", "rollunder", "kicking"}
 TASK_EVENTS = (
     "modern_nickel_directed", "modern_nickel_awarded", "modern_nickel_spent", "modern_selector_opened",
     "modern_selector_closed", "modern_artist_chosen", "modern_song_started", "modern_song_clock_started", "modern_song_ended", "modern_lock_lit", "modern_ball_locked",
@@ -98,7 +99,8 @@ class ModernCore(Mode):
         if kind == "bumper":
             self.player.modern_bonus_bumpers += 1
             factor = max(1, self.player.modern_bumper_factor)
-        award(self.machine, settings.SCORE_SWITCH, kind, factor)
+        base = settings.SCORE_SWITCH_HIGH if kind in HIGH_SWITCHES else settings.SCORE_SWITCH
+        award(self.machine, base, kind, factor)
         self.machine.events.post("modern_" + kind + "_hit")
 
     def _location_switch(self, location, **kwargs):
@@ -106,7 +108,9 @@ class ModernCore(Mode):
 
     def _spin(self, **kwargs):
         now = self.machine.clock.get_time()
-        award(self.machine, settings.SCORE_SPIN, "spinner")
+        bandstand_lamp = settings.LOCATIONS["bandstand"][1]
+        spin_value = settings.SCORE_SPIN_LIT if self.lamps.state(bandstand_lamp) else settings.SCORE_SPIN
+        award(self.machine, spin_value, "spinner")
         self.machine.events.post("modern_spin")
         if now - self._last_spin >= settings.BANDSTAND_QUIET_MS / 1000:
             self.location_hit("bandstand")
