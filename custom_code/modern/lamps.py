@@ -56,11 +56,11 @@ class LampDirector:
             self.pattern.kick()
 
     def ambient_free(self, name):
-        """Lamps the ambient layer may light: unrequested, and never a location, special, multiplier or shoot-again lamp."""
-        busy = {settings.SHOOT_AGAIN_LAMP, *settings.LOCK_LAMPS}
+        """Lamps the ambient layer may light: unrequested, and never a location, crater, special, multiplier or shoot-again lamp."""
+        busy = {settings.SHOOT_AGAIN_LAMP, *settings.LOCK_LAMPS, *WATCHED, *settings.CRATER_LAMPS}
         if name != "multiball":
             busy |= set(settings.MULTIPLIER_LAMPS) | set(settings.OVATION_LAMPS)
-            busy |= WATCHED | set(settings.DROP_LAMPS) | set(settings.BANK_LAMPS.values()) | {settings.SPECIAL_LAMP}
+            busy |= set(settings.DROP_LAMPS) | set(settings.BANK_LAMPS.values()) | {settings.SPECIAL_LAMP}
         return [l for l in settings.LAMP_XY if l not in busy and self.state(l) == OFF]
 
     def ambient_targets(self):

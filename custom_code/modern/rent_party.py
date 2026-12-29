@@ -101,11 +101,22 @@ class ModernRentParty(Mode):
         self.lamps.set("lock", l1, s1)
         self.lamps.set("lock", l2, s2)
 
+    def _show_party_lamps(self):
+        """Direct the player during Rent Party: flash all Jukebox craters for Jackpots, then flash the Bar for Super."""
+        self.lamps.clear("rent_party")
+        if not self.multiball:
+            return
+        if self.super_lit:
+            self.lamps.set("rent_party", S.LOCATIONS["bar"][1], FLASH)
+        else:
+            for light in S.CRATER_LAMPS:
+                self.lamps.set("rent_party", light, FLASH)
+
     # Lock qualification ----------------------------------------------------
     def _location(self, location, **kwargs):
         if self.multiball and self.super_lit and location == "bar":
             self.super_lit = False
-            self.lamps.clear("rent_party")
+            self._show_party_lamps()
             self.total += award(self.machine, S.SUPER_JACKPOT, "super_jackpot")
             self.machine.events.post("modern_super_jackpot", total=self.total, value=S.SUPER_JACKPOT,
                                      next_value=self.jackpot_value())
@@ -173,6 +184,7 @@ class ModernRentParty(Mode):
         self.building = False
         self.multiball, self.jackpots, self.super_lit, self.total = True, 0, False, 0
         self.lamps.set_ambient("rent_party", "multiball")
+        self._show_party_lamps()
         self.player.modern_lock_lit = 0
         self._show_lock()
         if crasher:
@@ -191,7 +203,7 @@ class ModernRentParty(Mode):
         return S.JACKPOT_BASE + S.JACKPOT_INCREMENT * self.jackpots
 
     def _crater(self, crater, lit, **kwargs):
-        if not self.multiball or not lit:
+        if not self.multiball:
             return
         self.total += award(self.machine, self.jackpot_value(), "jackpot")
         self.jackpots += 1
@@ -200,7 +212,7 @@ class ModernRentParty(Mode):
         step = self.jackpots % S.JACKPOTS_FOR_SUPER
         if step == 0 and not self.super_lit:
             self.super_lit = True
-            self.lamps.set("rent_party", S.LOCATIONS["bar"][1], FLASH)
+            self._show_party_lamps()
             self.machine.events.post("modern_super_jackpot_lit", value=S.SUPER_JACKPOT, total=self.total)
             self.machine.events.post("modern_overlay", title="SUPER JACKPOT LIT!",
                                      subtitle=f"Shoot the Bar for {S.SUPER_JACKPOT:,}!", ms=2200, style="gold")

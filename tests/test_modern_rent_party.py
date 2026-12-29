@@ -166,14 +166,31 @@ class TestModernRentParty(ModernTestCase):
         self.assertFalse(self._last_event_kwargs["modern_rent_party_started"]["gate_crasher"])
         self.assertEqual(self.machine.game.balls_in_play, 3)
         self.assertFalse(self.machine.modes["modern_targets"].skill_window)
+        # Lamps direct the player: all 4 Jukebox craters flash for Jackpots, Bar is off, ambient leaves locations alone
+        d = director(self.machine)
+        for light in S.CRATER_LAMPS:
+            self.assertEqual(d.state(light), FLASH)
+        self.assertEqual(d.state(S.LOCATIONS["bar"][1]), OFF)
+        free = set(d.ambient_free("multiball"))
+        self.assertFalse(free & set(S.CRATER_LAMPS))
+        self.assertNotIn(S.LOCATIONS["bar"][1], free)
+        self.assertNotIn(S.LOCATIONS["kitchen"][1], free)
         start = self.player.score
         for _ in range(3):
             self.party._crater(crater=1, lit=True)
         self.assertEqual(self.player.score - start, S.JACKPOT_BASE + (S.JACKPOT_BASE + S.JACKPOT_INCREMENT) + (S.JACKPOT_BASE + 2 * S.JACKPOT_INCREMENT))
         self.assertTrue(self.party.super_lit)
+        # Super Jackpot lit: Bar flashes, Jukebox craters stop flashing
+        self.assertEqual(d.state(S.LOCATIONS["bar"][1]), FLASH)
+        for light in S.CRATER_LAMPS:
+            self.assertNotEqual(d.state(light), FLASH)
         start = self.player.score
         self.party._location("bar")
         self.assertEqual(self.player.score - start, S.SUPER_JACKPOT)
+        # After Super Jackpot: Bar turns off and Jukebox craters flash again for the next cycle
+        self.assertEqual(d.state(S.LOCATIONS["bar"][1]), OFF)
+        for light in S.CRATER_LAMPS:
+            self.assertEqual(d.state(light), FLASH)
 
     def test_rent_party_ends_cleanly_without_auto_extra_ball(self):
         self.start_modern()

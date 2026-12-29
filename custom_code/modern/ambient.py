@@ -150,14 +150,15 @@ class Ripple(Stream):
 
 
 class Multiball(Pattern):
-    """A band rolls up and down the table, alternate lamps trade, a sparkle, lamps 1-10 ping-pong, then flashes."""
+    """Exciting Rent Party show on non-target lamps that also weaves directional pulses toward the active goal."""
     step_ms = 10
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.frames, self.index, self.left = [], 0, 0
+        self._last_targets = None
 
-    def build(self, free):
+    def build(self, free, targets):
         lamps = sorted(free, key=lambda l: -xy(l)[1])
         rows, row_y = [], None
         for light in lamps:
@@ -166,23 +167,37 @@ class Multiball(Pattern):
                 row_y = xy(light)[1]
             rows[-1].append(light)
         frames = []
+        # Fast directional runner pulses from flippers straight to the active goal (Jukebox or Bar)
+        for spot in targets or []:
+            run = path(free, FLIPPERS, spot, width=0.14)
+            for _ in range(2):
+                for pos in range(len(run) + 2):
+                    frames.append((5, set(run[max(0, pos - 2):pos + 1])))
+        # Sweeping wave up and down the playfield
         for i in list(range(len(rows))) + list(range(len(rows) - 2, 0, -1)):
             frames.append((6, {l for r in rows[max(0, i - 1):i + 2] for l in r}))
-        for i in range(8):
-            frames.append((18, set(lamps[i % 2::2])))
-        for _ in range(16):
+        # Alternating party flash
+        for i in range(6):
+            frames.append((16, set(lamps[i % 2::2])))
+        # Another directional guide pulse toward the active goal
+        for spot in targets or []:
+            run = path(free, FLIPPERS, spot, width=0.14)
+            for pos in range(len(run) + 2):
+                frames.append((5, set(run[max(0, pos - 2):pos + 1])))
+        # Party sparkle + song-ladder ping-pong
+        for _ in range(12):
             frames.append((9, set(self.rng.sample(lamps, max(1, len(lamps) // 3)))))
         song = [l for l in S.SONG_LAMPS if l in free]
         rest = set(lamps) - set(song)
         for i in list(range(len(song))) + list(range(len(song) - 2, 0, -1)):
             frames.append((5, rest | {song[i]}))
-        for on in (set(lamps), set(), set(lamps), set()):
-            frames.append((14, on))
-        return frames
+        return frames or [(10, set())]
 
     def step(self, free, targets):
-        if not self.frames:
-            self.frames = self.build(free)
+        target_key = tuple(targets or ())
+        if not self.frames or target_key != self._last_targets:
+            self._last_targets = target_key
+            self.frames = self.build(free, targets)
             self.index, self.left = 0, self.frames[0][0]
         self.left -= 1
         if self.left <= 0:
