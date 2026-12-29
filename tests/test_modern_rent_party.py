@@ -69,63 +69,47 @@ class TestModernRentParty(ModernTestCase):
         self.advance_time_and_run(8)
         self.assertEqual(self.player.modern_lock_lit, 0)
 
-    def lock_lamp(self):
-        return director(self.machine).state(S.LOCK_LAMP)
+    def lock_lamps(self):
+        d = director(self.machine)
+        return (d.state(S.LOCK_LAMPS[0]), d.state(S.LOCK_LAMPS[1]))
 
-    def test_lock_lamp_follows_the_lit_lock(self):
+    def test_lock_lamps_follow_qualification_and_locks(self):
         self.start_modern()
-        self.assertEqual(self.lock_lamp(), OFF)
+        self.assertEqual(self.lock_lamps(), (OFF, OFF))
         self.light_lock()
-        self.assertEqual(self.lock_lamp(), STEADY)
+        self.assertEqual(self.lock_lamps(), (FLASH, OFF))
         self.lock_ball()
-        self.assertEqual(self.lock_lamp(), OFF)
+        self.assertEqual(self.lock_lamps(), (STEADY, OFF))
         self.light_lock()
-        self.assertEqual(self.lock_lamp(), STEADY)
+        self.assertEqual(self.lock_lamps(), (STEADY, FLASH))
+        self.lock_ball()
+        self.assertEqual(self.lock_lamps(), (STEADY, STEADY))
+        self.light_lock()
+        self.assertEqual(self.lock_lamps(), (FLASH, FLASH))
 
     def test_lock_lamp_goes_out_at_drain(self):
         self.start_modern()
         self.light_lock()
+        self.assertEqual(self.lock_lamps(), (FLASH, OFF))
         self.drain_one_ball()
         self.advance_time_and_run(8)
-        self.assertEqual(self.lock_lamp(), OFF)
+        self.assertEqual(self.lock_lamps(), (OFF, OFF))
 
-    def test_lock_lamp_flashes_while_the_selector_is_open(self):
-        self.start_modern()
-        self.light_lock()
-        self.player.modern_nickel = 1
-        self.machine.modes["modern_jukebox"]._open_selector()
-        self.advance_time_and_run(.2)
-        self.assertEqual(self.lock_lamp(), FLASH)
-
-    def test_lock_lamp_flashes_while_a_song_holds_the_lock(self):
-        self.start_modern()
-        jukebox = self.machine.modes["modern_jukebox"]
-        jukebox._start_song(jukebox.slots[1][1][0])
-        self.advance_time_and_run(.2)
-        self.light_lock()
-        self.assertEqual(self.lock_lamp(), FLASH)
-        jukebox.end_song()
-        self.advance_time_and_run(.2)
-        self.assertEqual(self.lock_lamp(), STEADY)
-
-    def test_lock_lamp_flashes_during_rent_party(self):
+    def test_lock_lamps_flash_during_rent_party(self):
         self.start_modern()
         for _ in range(3):
             self.light_lock()
             self.lock_ball()
         self.advance_time_and_run(S.RENT_PARTY_BUILD_UP_MS / 1000 + 1)
         self.assertTrue(self.party.multiball)
-        self.assertEqual(self.lock_lamp(), OFF)
-        self.light_lock()
-        self.assertEqual(self.lock_lamp(), FLASH)
+        self.assertEqual(self.lock_lamps(), (FLASH, FLASH))
 
-    def test_completed_top_bank_lights_only_the_lock_lamp(self):
+    def test_completed_top_bank_leaves_l28_free(self):
         self.start_modern()
         self.machine.modes["modern_targets"]._bank_down("top_bank")
         self.advance_time_and_run(1)
-        self.assertEqual(self.lock_lamp(), STEADY)
-        self.lock_ball()
-        self.assertEqual(self.lock_lamp(), OFF)  # the bank's floor-nickel half no longer holds L28 on
+        self.assertEqual(self.lock_lamps(), (FLASH, OFF))
+        self.assertEqual(director(self.machine).state("l_xxx_28"), OFF)
 
     def test_unlit_crater_does_not_lock(self):
         self.start_modern()
@@ -171,7 +155,8 @@ class TestModernRentParty(ModernTestCase):
         self.machine.events.add_handler("modern_callout", lambda pool=None, **kwargs: pools.append(pool))
         self.lock_ball()
         self.assertEventCalled("modern_ball_locked")
-        self.assertIn("mc_ball_locked", pools)
+        from custom_code.modern.rent_party import LOCK_1_POOLS
+        self.assertTrue(any(p in LOCK_1_POOLS for p in pools), pools)
         self.assertEqual(self.lock.balls, 1)
         self.assertEqual(self.player.modern_locked_balls, 1)
         self.assertEqual(self.machine.game.balls_in_play, 1)

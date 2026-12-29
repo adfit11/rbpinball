@@ -14,6 +14,8 @@ characters:
       nickel: ["Here's your nickel, sugar. Go play us something.", "One shiny nickel. Don't spend it all in one place.", "That's a nickel, baby. Jukebox is waiting."]
       special: ["Drinks on the house! You won a free game!", "Lord have mercy, a special! Free game, sugar!"]
       held: ["Sit a spell, sugar. What are you drinking?", "Pull up a stool, honey.", "Another round for my friend here!"]
+      ball_locked_1: ["Ball one's locked in the back room, sugar! Two more for a rent party!"]
+      ball_locked_2: ["Two balls locked, honey! One more lit button and it's rent party multiball!"]
   cook:
     name: Earl, the cook
     elevenlabs: {voice_id: x656q2sOK8JNNYaoV9Gr}
@@ -29,6 +31,7 @@ characters:
       order_up_coat_check: ["Order up! Take it to the coat check!", "Hot plate for the coat check girl! Hurry now!"]
       order_up_booths: ["Order up! Booths are waiting, get it over there!", "Hot plate for the booths! Don't let it get cold!"]
       held: ["Mind the grease, now!", "Fresh off the skillet!", "Something good cooking back here!"]
+      ball_locked_2: ["Ball two's in the back room! One more and this whole joint's gonna boil over!"]
   bandleader:
     name: Cornelius, the bandleader
     elevenlabs: {voice_id: kWN4dhCPXvjPxe69Skt7}
@@ -37,6 +40,8 @@ characters:
       direction: ["Swing by the bandstand, cat!", "Bandstand, daddy-o! Give it a spin!", "Come dig the band, Jack!"]
       refusal: ["Hey, we're on a break, Jack. Try the coat check.", "Not the bandstand, cat. Go see the bar.", "We don't take requests, square. Ask around."]
       nickel: ["Here's a nickel, hepcat. Make it swing.", "Nickel from the hat. Go spin something hot.", "Dig it, a nickel. Go feed that jukebox."]
+      ball_locked_1: ["Ball one is locked, cats! The band's warming up in the back room!"]
+      ball_locked_2: ["Ball two locked in! One more and we throw a rent party multiball!"]
   coat_check:
     name: Hattie, the coat check girl
     elevenlabs: {voice_id: ndOnGsX7X00XHtwpkAtY}
@@ -47,6 +52,7 @@ characters:
       nickel: ["Found a nickel in your pocket, darling.", "Here's a nickel, sweetie. Go dance.", "A nickel for your trouble, honey."]
       gate_ready: ["Side door's ready, darling! Hit the coat check to open the gate!", "Coat check's flashing, sweetie! Come open the side door!"]
       gate_open: ["Side door's wide open, honey! Right outlane sends you back to the plunger!", "Gate's open, darling! You're safe on the right!"]
+      ball_locked_2: ["That's ball two locked, darling! One more lit button for rent party multiball!"]
   doorman:
     name: Big Otis, the doorman
     elevenlabs: {voice_id: rgJliBY7mpixQWV3r0xY}
@@ -55,6 +61,7 @@ characters:
       gate_crasher: ["Hey! Those weren't your guests! Gate crasher!", "Sneaking in the back? Gate crasher!"]
       ball_saved: ["I got you, friend! Back in you go!", "Not tonight! Back on the floor!"]
       side_door_save: ["Side door save! Right back to the plunger, friend!", "Good thing that side door was open! Shoot again!"]
+      ball_locked_1: ["Ball one checked into the back room. Two more and we open the doors!"]
   hostess:
     name: Lena, the hostess
     elevenlabs: {voice_id: 3AXWxwilkcYcpKzvHm7z}
@@ -64,6 +71,7 @@ characters:
       refusal: ["Sorry, sugar, no reservation. Try the bar.", "This booth's taken, honey. Ask the coat check.", "Not tonight, darling. The kitchen's looking for you."]
       nickel: ["Found a nickel in the booth, sugar. It's yours.", "Here's a nickel, honey. Enjoy the show.", "A nickel with your table, darling."]
       booths_full: ["Every booth is full! On your feet, everybody!", "Standing room only! Give 'em a hand!", "We're packed to the rafters, darling!"]
+      ball_locked_1: ["One ball tucked away in the back room, darling! Keep 'em coming!"]
   mc:
     name: Smooth Sam, the MC
     elevenlabs: {voice_id: TTwUbm4TN6UnBN3HUYtX}
@@ -106,8 +114,10 @@ characters:
       mode_hit_me: ["Hit me! Stop that dial!", "Spin it and hit it!"]
       lock_lit: ["Top bank is down! The back room is open!", "Lock is lit! Shoot the jukebox, hit a lit button!"]
       ball_locked: ["Ball locked! Ball locked! One more in the back room!", "Woo! That ball is locked up tight! Keep 'em coming!", "Ball locked, baby! The back room is filling up!"]
+      ball_locked_1: ["Ball one locked! Two more for rent party multiball!", "One in the back room, folks! Keep 'em coming!"]
+      ball_locked_2: ["Ball two locked! Just one more for rent party multiball!", "Two in the back room! One more and the whole block pours in!"]
       rent_party_build_up: ["Ladies and gentlemen, the back room is full! The whole block is coming! Get ready, get ready... it's a rent party!", "Hold on to your hats! The back room is packed, the band is warming up, and here it comes... rent party!"]
-      rent_party: ["Rent party! Everybody in!", "It's a rent party, and the whole block is here!"]
+      rent_party: ["Rent party multiball! Everybody on the floor!", "It's a rent party multiball, and the whole block is here!"]
       jackpot: ["Jackpot!", "Pay the rent!"]
       super_jackpot: ["Super jackpot! The rent is paid!", "Super jackpot! Landlord's smiling now!"]
   regulars:
