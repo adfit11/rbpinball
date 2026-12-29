@@ -29,6 +29,7 @@ class LampDirector:
         self.ambients = {"base": ("base", None)}  # key -> (pattern name, rule it reads speed/origin from)
         self.pattern, self.pattern_key = None, None
         self.ambient_lit = set()
+        self.ambient_override = set()
 
     def alias(self, name, lights):
         """Point a virtual lamp's requests at a group of real lamps (or none)."""
@@ -56,12 +57,17 @@ class LampDirector:
             self.pattern.kick()
 
     def ambient_free(self, name):
-        """Lamps the ambient layer may light: unrequested, and never a location, crater, special, multiplier or shoot-again lamp."""
+        """Lamps the non-directional ambient layer may light (ripple takes over all 1-10 song lamps)."""
         busy = {settings.SHOOT_AGAIN_LAMP, *settings.LOCK_LAMPS, *WATCHED, *settings.CRATER_LAMPS}
         if name != "multiball":
             busy |= set(settings.MULTIPLIER_LAMPS) | set(settings.OVATION_LAMPS)
             busy |= set(settings.DROP_LAMPS) | set(settings.BANK_LAMPS.values()) | {settings.SPECIAL_LAMP}
-        return [l for l in settings.LAMP_XY if l not in busy and self.state(l) == OFF]
+        song_set = set(settings.SONG_LAMPS) if name == "ripple" else set()
+        return [l for l in settings.LAMP_XY if l not in busy and (self.state(l) == OFF or l in song_set)]
+
+    def ambient_path_lamps(self):
+        """Any playfield lamp not currently flashing as a target can carry a directional flow toward a target."""
+        return [l for l in settings.LAMP_XY if self.state(l) != FLASH]
 
     def ambient_targets(self):
         """Where each flashing request is, so a stream can lead the player to it."""
@@ -80,9 +86,12 @@ class LampDirector:
         name, source = self.ambients[key]
         if key != self.pattern_key or not isinstance(self.pattern, PATTERNS[name]):
             self.pattern, self.pattern_key = PATTERNS[name](source), key
-        lit = self.pattern.advance(settings.AMBIENT_MS, self.ambient_free(name), self.ambient_targets())
-        if lit != self.ambient_lit:
+        override = set(settings.SONG_LAMPS) if name == "ripple" else set()
+        lit = self.pattern.advance(settings.AMBIENT_MS, self.ambient_free(name),
+                                   self.ambient_targets(), self.ambient_path_lamps())
+        if lit != self.ambient_lit or override != self.ambient_override:
             self.ambient_lit = lit
+            self.ambient_override = override
             self.refresh()
 
     def set(self, key, light, state=STEADY):
@@ -118,10 +127,18 @@ class LampDirector:
         self.mode.delay.reset(ms=settings.FLASH_MS, name="lamp_flash", callback=self._toggle)
 
     def refresh(self):
-        lights = {real for (_, l) in self.requests for real in self._real(l)} | set(self.shown) | self.ambient_lit
+        lights = ({real for (_, l) in self.requests for real in self._real(l)}
+                  | set(self.shown) | self.ambient_lit | self.ambient_override)
         for light in lights:
             state = self.state(light)
-            on = state in (STEADY, SOLID) or (state == FLASH and self.flash_on) or (state == OFF and light in self.ambient_lit)
+            if state == FLASH:
+                on = self.flash_on
+            elif light in self.ambient_override:
+                on = light in self.ambient_lit
+            elif state in (STEADY, SOLID):
+                on = light not in self.ambient_lit
+            else:
+                on = light in self.ambient_lit
             if self.shown.get(light) == on:
                 continue
             self.shown[light] = on
@@ -133,6 +150,7 @@ class LampDirector:
         self.mode.delay.remove("lamp_flash")
         self.mode.delay.remove("lamp_ambient")
         self.ambient_lit = set()
+        self.ambient_override = set()
         for light in self.shown:
             if light in self.machine.lights:
                 self.machine.lights[light].remove_from_stack_by_key("modern_lamps")

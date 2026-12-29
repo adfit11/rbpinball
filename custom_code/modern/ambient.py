@@ -22,7 +22,7 @@ def xy(light):
     return S.LAMP_XY[light]
 
 
-def path(lamps, start, end, width=0.09):
+def path(lamps, start, end, width=0.108):
     """Lamps within width of the line start -> end, ordered from start to end."""
     (x0, y0), (x1, y1) = start, end
     dx, dy = x1 - x0, y1 - y0
@@ -30,8 +30,10 @@ def path(lamps, start, end, width=0.09):
     hits = []
     for light in lamps:
         x, y = xy(light)
+        if math.dist((x, y), end) <= 0.02:
+            continue
         t = ((x - x0) * dx + (y - y0) * dy) / length2
-        if -0.05 <= t <= 0.97 and math.hypot(x - x0 - t * dx, y - y0 - t * dy) <= width:
+        if -0.05 <= t <= 1.02 and math.hypot(x - x0 - t * dx, y - y0 - t * dy) <= width:
             hits.append((t, light))
     return [light for _, light in sorted(hits)]
 
@@ -48,19 +50,20 @@ class Pattern:
     def origin(self):
         return getattr(self.source, "ambient_origin", lambda: FLIPPERS)()
 
-    def advance(self, ms, free, targets):
-        """Move on by ms; free is the lamps this layer may light, targets the flashing shots' positions."""
+    def advance(self, ms, free, targets, path_lamps=None):
+        """Move on by ms; free is non-directional lamps, path_lamps is lamps usable in directional flows."""
         self.elapsed += ms
         step = self.step_ms / self.speed()
+        pool = free if path_lamps is None else path_lamps
         while self.elapsed >= step:
             self.elapsed -= step
-            self.lit = self.step(sorted(free), targets)
-        return self.lit & set(free)
+            self.lit = self.step(sorted(free), targets, sorted(pool))
+        return self.lit & (set(free) | set(pool))
 
     def kick(self):
         pass
 
-    def step(self, free, targets):
+    def step(self, free, targets, path_lamps=None):
         return set()
 
 
@@ -72,7 +75,7 @@ class Stream(Pattern):
         super().__init__(*args, **kwargs)
         self.run, self.pos, self.wait, self.turn, self.sparks = [], 0, 0, 0, {}
 
-    def step(self, free, targets):
+    def step(self, free, targets, path_lamps=None):
         lit = set()
         if self.twinkle:
             self.sparks = {l: n - 1 for l, n in self.sparks.items() if n > 1}
@@ -86,7 +89,8 @@ class Stream(Pattern):
             if not targets:
                 return lit | self.idle(free)
             self.turn = (self.turn + 1) % len(targets)
-            self.run, self.pos = path(free, self.origin(), targets[self.turn]), 0
+            pool = free if path_lamps is None else path_lamps
+            self.run, self.pos = path(pool, self.origin(), targets[self.turn]), 0
             if not self.run:
                 self.wait = self.pause
                 return lit
@@ -116,7 +120,7 @@ class Wander(Pattern):
         super().__init__(*args, **kwargs)
         self.at = []
 
-    def step(self, free, targets):
+    def step(self, free, targets, path_lamps=None):
         if not free:
             return set()
         self.at = [l for l in self.at if l in free]
@@ -142,11 +146,11 @@ class Ripple(Stream):
     def kick(self):
         self.rings.append(0.0)
 
-    def step(self, free, targets):
+    def step(self, free, targets, path_lamps=None):
         self.rings = [r + 0.035 for r in self.rings if r < 0.5]
         if self.rings:
             return {l for l in free for r in self.rings if abs(math.dist(xy(l), BUMPERS) - r) < 0.03}
-        return super().step(free, [BUMPERS])
+        return super().step(free, [BUMPERS], path_lamps)
 
 
 class Multiball(Pattern):
@@ -158,8 +162,9 @@ class Multiball(Pattern):
         self.frames, self.index, self.left = [], 0, 0
         self._last_targets = None
 
-    def build(self, free, targets):
+    def build(self, free, targets, path_lamps=None):
         lamps = sorted(free, key=lambda l: -xy(l)[1])
+        pool = free if path_lamps is None else path_lamps
         rows, row_y = [], None
         for light in lamps:
             if row_y is None or row_y - xy(light)[1] > 0.035:
@@ -169,7 +174,7 @@ class Multiball(Pattern):
         frames = []
         # Fast directional runner pulses from flippers straight to the active goal (Jukebox or Bar)
         for spot in targets or []:
-            run = path(free, FLIPPERS, spot, width=0.14)
+            run = path(pool, FLIPPERS, spot, width=0.12)
             for _ in range(2):
                 for pos in range(len(run) + 2):
                     frames.append((5, set(run[max(0, pos - 2):pos + 1])))
@@ -181,7 +186,7 @@ class Multiball(Pattern):
             frames.append((16, set(lamps[i % 2::2])))
         # Another directional guide pulse toward the active goal
         for spot in targets or []:
-            run = path(free, FLIPPERS, spot, width=0.14)
+            run = path(pool, FLIPPERS, spot, width=0.12)
             for pos in range(len(run) + 2):
                 frames.append((5, set(run[max(0, pos - 2):pos + 1])))
         # Party sparkle + song-ladder ping-pong
@@ -193,11 +198,11 @@ class Multiball(Pattern):
             frames.append((5, rest | {song[i]}))
         return frames or [(10, set())]
 
-    def step(self, free, targets):
+    def step(self, free, targets, path_lamps=None):
         target_key = tuple(targets or ())
         if not self.frames or target_key != self._last_targets:
             self._last_targets = target_key
-            self.frames = self.build(free, targets)
+            self.frames = self.build(free, targets, path_lamps)
             self.index, self.left = 0, self.frames[0][0]
         self.left -= 1
         if self.left <= 0:
