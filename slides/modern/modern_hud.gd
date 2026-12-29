@@ -316,6 +316,7 @@ func _build() -> void:
 	freeze_pill = _place(_label("LIGHTS FROZEN!", 22, GOLD, title_font), 440, 560, 400, 30)
 	freeze_pill.visible = false
 	caption = _place(_rich(26), 90, 640, 1100, 42)
+	caption.visible = false
 
 	select_ring = ProgressBar.new()
 	select_ring.show_percentage = false
@@ -527,8 +528,7 @@ func _build_rent_party_screen() -> void:
 	s2_box.add_child(rent_super_sub)
 
 	rent_caption_label = _label("", 22, CREAM)
-	rent_caption_label.autowrap_mode = TextServer.AUTOWRAP_WORD
-	rent_caption_label.custom_minimum_size = Vector2(0, 34)
+	rent_caption_label.visible = false
 	root.add_child(rent_caption_label)
 
 	rent_screen.visible = false
@@ -777,7 +777,7 @@ func _process(delta: float) -> void:
 		freeze_pill.visible = false
 	if stage.visible:
 		stage.tick(delta)
-		stage.caption.text = caption_plain
+		stage.caption.text = ""
 		hurry_root.visible = false
 		stage.device.visible = not dial_root.visible
 		if stage.slot == 1 and hurry_secs.text != "":
@@ -1375,23 +1375,11 @@ func _say(path: String) -> void:
 	_set_duck(true)
 
 
-func _set_caption(text: String, speaker: String = "") -> void:
-	caption_plain = text
-	if speaker != "":
-		var key := speaker.to_upper()
-		var col := "#ffcf5a"
-		for k in SPEAKER_COLORS:
-			if key.contains(k):
-				col = SPEAKER_COLORS[k]
-				break
-		var body := text.trim_prefix(speaker + ": ")
-		caption.text = "[center][color=%s][b]%s:[/b][/color] %s[/center]" % [col, speaker, body]
-	elif text != "":
-		caption.text = "[center]%s[/center]" % text
-	else:
-		caption.text = ""
+func _set_caption(_text: String, _speaker: String = "") -> void:
+	caption_plain = ""
+	caption.text = ""
 	if rent_caption_label != null:
-		rent_caption_label.text = caption_plain
+		rent_caption_label.text = ""
 
 
 func _voice_done() -> void:

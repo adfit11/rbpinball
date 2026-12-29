@@ -221,7 +221,7 @@ func close() -> void:
 
 
 func tick(delta: float) -> void:
-	caption.visible = not intro.visible
+	caption.visible = false
 	if intro.visible:
 		intro_left_ms = max(0.0, intro_left_ms - delta * 1000.0)
 		intro_count.text = "BALL TO SHOOTER IN %d" % int(ceil(intro_left_ms / 1000.0)) if intro_left_ms > 0 else "SHOOT THE BALL!"

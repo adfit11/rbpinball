@@ -393,6 +393,7 @@ func _build() -> void:
 
 	# Voice caption bar (BBCode for character-colored speaker tag)
 	caption = _place(_rich(25), 50, 634, 1180, 48)
+	caption.visible = false
 
 	# End-of-ball Bar Tab Receipt panel
 	receipt_panel = _panel(Color(0.14, 0.06, 0.07, 0.98), GOLD, 32, 22)
@@ -680,15 +681,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 					receipt_total_row.visible = false
 			_render()
 		"classic_voice":
-			var raw_speaker := str(payload.get("speaker", "")).to_lower()
-			var speaker := raw_speaker.replace("_", " ").capitalize()
-			var text := str(payload.get("text", ""))
-			var col: String = str(SPEAKER_COLORS.get(raw_speaker, "#ffcf5a"))
-			if speaker != "":
-				caption.text = "[center][color=%s][b]%s:[/b][/color] \"%s\"[/center]" % [col, speaker, text]
-			else:
-				caption.text = "[center]%s[/center]" % text
-			caption_until = Time.get_ticks_msec() / 1000.0 + CAPTION_HOLD_S
+			pass
 		"classic_volume_started":
 			volume_total_ms = float(payload.get("duration_ms", 11000))
 			volume_remaining_ms = volume_total_ms
