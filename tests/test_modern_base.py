@@ -42,7 +42,7 @@ class TestModernStack(ModernTestCase):
         start = self.player.score
         self.hit_and_release_switch("s_spot_target_36")
         self.advance_time_and_run(.1)
-        self.assertEqual(self.player.score - start, 30000)
+        self.assertEqual(self.player.score - start, settings.SCORE_LOCATION * 3)
 
     def test_spinner_bandstand_counts_once_per_burst(self):
         self.start_modern()
@@ -51,30 +51,6 @@ class TestModernStack(ModernTestCase):
         for _ in range(5):
             self.hit_and_release_switch("s_spinner_44")
             self.advance_time_and_run(.05)
-        self.assertEventCalled("modern_location_hit", 1)
-
-    def test_spinner_chatter_is_not_a_spin(self):
-        self.start_modern()
-        self.mock_event("modern_spin")
-        self.mock_event("modern_location_hit")
-        start = self.player.score
-        for _ in range(3):  # three lone rattles, each well apart, as a coil or the ball shakes the spinner
-            self.spin(turns=settings.SPIN_CONFIRM_PULSES - 1)
-            self.advance_time_and_run(1)
-        self.assertEventNotCalled("modern_spin")
-        self.assertEventNotCalled("modern_location_hit")
-        self.assertEqual(self.player.score, start)
-        self.spin(turns=10)
-        self.assertEventCalled("modern_spin", 10)
-        self.assertEventCalled("modern_location_hit", 1)
-
-
-    def test_a_spin_soon_after_the_last_is_the_same_bandstand_visit(self):
-        self.start_modern()
-        self.mock_event("modern_location_hit")
-        self.spin()
-        self.advance_time_and_run(settings.BANDSTAND_QUIET_MS / 1000 - .15)
-        self.spin()  # it starts inside the quiet window, though it is confirmed after it
         self.assertEventCalled("modern_location_hit", 1)
 
 
@@ -139,7 +115,7 @@ class TestModernNickels(ModernTestCase):
         self.assertEventCalled("modern_nickel_awarded")
         self.assertEqual(self.player.modern_nickel, 1)
         self.assertEqual(self.player.modern_nickel_target, "")
-        self.assertEqual(nickels.cost(), 2)
+        self.assertEqual(nickels.cost(), 1)
 
     def test_wrong_location_refuses_and_keeps_target(self):
         self.start_modern()
@@ -157,22 +133,10 @@ class TestModernNickels(ModernTestCase):
         self.start_modern()
         self.player.modern_nickel_step = 4
         self.player.modern_nickel_progress = 4
-        self.mock_event("modern_nickel_round")
-        pools = []
-        self.machine.events.add_handler("modern_voice", lambda pool, **kwargs: pools.append(pool))
         start = self.player.score
         self.hit_location(self.player.modern_nickel_target)
         self.assertEqual(self.player.modern_nickel_step, 0)
         self.assertEqual(self.player.modern_nickel_cycle, 1)
-        self.assertEventCalledWith("modern_nickel_round", multiplier=2)
-        lamps = director(self.machine)
-        for _, light, _ in settings.LOCATIONS.values():
-            self.assertEqual(lamps.state(light), FLASH)
-        self.advance_time_and_run(6)
-        for _, light, _ in settings.LOCATIONS.values():
-            self.assertEqual(lamps.state(light), OFF)  # the player holds the nickel, so nothing is directed
-        self.assertIn("mc_nickel_round", pools)
-        self.assertLess(pools.index(next(p for p in pools if p.endswith("_nickel"))), pools.index("mc_nickel_round"))
         self.assertGreaterEqual(self.player.score - start, settings.SCORE_NICKEL)
         self.player.modern_nickel = 0
         self.post_event("modern_nickel_spent", .1)
@@ -180,18 +144,16 @@ class TestModernNickels(ModernTestCase):
         self.hit_location(self.player.modern_nickel_target)
         self.assertGreaterEqual(self.player.score - start, settings.SCORE_NICKEL * 2)
 
-    def test_floor_nickel_from_both_banks_keeps_cost(self):
+    def test_both_banks_light_extra_ball_at_kitchen(self):
         self.start_modern()
-        self.player.modern_nickel_target = "bar"  # the right bank is the Booths, which would earn its own nickel
-        cost = self.machine.modes["modern_nickels"].cost()
-        self.mock_event("modern_nickel_awarded")
+        self.player.modern_nickel_target = "bar"
+        self.mock_event("modern_light_extra_ball")
         for switch in self.machine.modes["modern_targets"].DROP_SWITCHES["top_bank"] + \
                 self.machine.modes["modern_targets"].DROP_SWITCHES["right_bank"]:
             self.hit_switch_and_run(switch, .05)
         self.advance_time_and_run(.5)
-        self.assertEventCalled("modern_nickel_awarded")
-        self.assertEqual(self.player.modern_nickel, 1)
-        self.assertEqual(self.machine.modes["modern_nickels"].cost(), cost)
+        self.assertEventCalled("modern_light_extra_ball")
+        self.assertEqual(self.player.modern_extra_ball_lit, 1)
 
     def test_completed_bank_pops_back_up_on_its_own(self):
         self.start_modern()
@@ -211,7 +173,10 @@ class TestModernNickels(ModernTestCase):
         self.give_nickel()
         self.player.modern_nickel_progress = 1
         self.drain_one_ball()
-        self.advance_time_and_run(8)
+        for _ in range(30):
+            if self.player.ball == 2:
+                break
+            self.advance_time_and_run(1)
         self.assertBallNumber(2)
         self.assertEqual(self.player.modern_nickel, 0)
         self.assertEqual(self.player.modern_nickel_progress, 0)
@@ -227,7 +192,7 @@ class TestModernJukebox(ModernTestCase):
         self.assertEventCalled("modern_jukebox_no_nickel")
         self.assertEventNotCalled("modern_selector_opened")
 
-    def test_lit_crater_with_nickel_opens_selector_and_auto_picks(self):
+    def test_lit_crater_with_nickel_locks_opens_selector_and_auto_picks(self):
         self.start_modern()
         self.give_nickel()
         self.mock_event("modern_selector_opened")
@@ -237,22 +202,35 @@ class TestModernJukebox(ModernTestCase):
         self.assertEqual(self.player.modern_nickel, 0)
         self.hit_and_release_switch("s_subway_lock_10")
         self.advance_time_and_run(4)
-        self.assertEqual(self.machine.ball_holds["modern_jukebox"].balls_held, 1)
+        self.assertEqual(self.machine.ball_devices["bd_classic_subway_lock"].balls, 1)
         self.assertEventNotCalled("modern_song_started")
         self.mock_event("modern_record_crackle_stop")
+        self.mock_event("modern_song_clock_started")
         self.advance_time_and_run(settings.SELECTOR_TIMEOUT_MS / 1000 - 4 + .5)  # auto-picked .5 s ago
-        self.assertEqual(self.machine.ball_holds["modern_jukebox"].balls_held, 1)
         self.assertEventNotCalled("modern_song_started")
-        self.advance_time_and_run(4)  # 4.5 s: the song has started, the ball is still held
+        self.advance_time_and_run(4)  # 4.5 s: music started, instructions still showing, ball held in trough
         self.assertEventCalled("modern_song_started")
-        self.assertEqual(self.machine.ball_holds["modern_jukebox"].balls_held, 1)
         self.assertEventNotCalled("modern_record_crackle_stop")
-        self.advance_time_and_run(4)  # 8.5 s: crackle stopped and ball released
+        self.assertTrue(self.machine.modes["modern_jukebox"].clock_waiting)
+        self.assertEqual(self.machine.ball_devices["bd_trough"].balls, 2)
+        self.advance_time_and_run(4)  # 8.5 s: intro done -> ball released to shooter & round clock starts
         self.assertEventCalled("modern_record_crackle_stop")
-        self.assertEqual(self.machine.ball_holds["modern_jukebox"].balls_held, 0)
+        self.assertEventCalled("modern_song_clock_started")
         self.assertEqual(self.player.modern_songs_played, 1)
         self.assertEqual(self.player.modern_artists_played, 1)
         self.assertTrue(self.machine.modes["modern_jukebox"].song)
+        self.assertFalse(self.machine.modes["modern_jukebox"].clock_waiting)
+        self.assertEqual(self.machine.ball_devices["bd_trough"].balls, 1)
+        # If the player doesn't plunge, verbal "shoot the ball" reminders fire until they plunge
+        reminders = []
+        self.machine.events.add_handler("modern_callout", lambda pool="", **kwargs: reminders.append(pool))
+        self.advance_time_and_run(settings.PLUNGE_REMINDER_FIRST_MS / 1000 + .5)
+        self.assertTrue(any(p.endswith("_shoot_ball") for p in reminders))
+        count_before = len(reminders)
+        self.hit_and_release_switch("s_10_points_15")  # player plunges onto playfield
+        self.advance_time_and_run(settings.PLUNGE_REMINDER_MS / 1000 + 1)
+        self.assertFalse(self.machine.modes["modern_jukebox"].awaiting_plunge)
+        self.assertEqual(len(reminders), count_before)
 
     def test_chosen_song_starts(self):
         self.start_modern()
@@ -301,10 +279,21 @@ class TestModernJukebox(ModernTestCase):
 
     def test_green_tap_freezes_cascade_when_unowned(self):
         self.start_modern()
+        targets = self.machine.modes["modern_targets"]
+        targets.ball_active = False
+        targets.cascading = True
+        targets.can_freeze = True
         self.mock_event("modern_lamps_frozen")
         self.hit_and_release_switch("s_green_button_right_56")
         self.advance_time_and_run(.1)
         self.assertEventCalled("modern_lamps_frozen")
+        frozen_drop = targets.drop_index
+        frozen_crater = targets.crater_index
+        self.advance_time_and_run(4.5)
+        self.assertEqual(targets.drop_index, frozen_drop)
+        self.assertEqual(targets.crater_index, frozen_crater)
+        self.advance_time_and_run(1.0)
+        self.assertNotEqual(targets.drop_index, frozen_drop)
 
     def test_select_switch_is_remappable(self):
         self.machine.variables.set_machine_var("modern_select_switch", "s_flipper_left")
@@ -321,7 +310,8 @@ class TestModernJukebox(ModernTestCase):
         self.player.modern_round_songs = 10
         self.shoot_crater(1)
         self.assertEqual(self.player.modern_artists_played, 0)
-        self.assertEqual(self.player.modern_round_songs, 0)
+        # Set progress resets when Special is collected at the Bar, not when the artist wheel wraps.
+        self.assertEqual(self.player.modern_round_songs, 10)
 
     def test_song_progression_multiplier_extra_ball_and_special(self):
         self.start_modern()
@@ -332,14 +322,9 @@ class TestModernJukebox(ModernTestCase):
         self.machine.events.add_handler("modern_callout", lambda pool=None, **kwargs: pools.append(pool))
         for count in range(1, 11):
             jukebox._start_song(song)
-            if count == 3:
-                self.advance_time_and_run(.1)
-                self.assertEqual(self.player.modern_extra_ball_lit, 0)  # not while the mode runs
             jukebox.end_song()
-            if count == 3:
-                self.advance_time_and_run(.1)
-                self.assertEqual(self.player.modern_extra_ball_lit, 1)
         self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_extra_ball_lit, 0)  # Extra Ball comes from both drop banks, not songs
         self.assertEqual(self.player.modern_song_multiplier, 3)
         self.assertEqual(pools.count("mc_multiplier"), 2)  # 2x at five songs, 3x at ten
         self.assertEventCalled("modern_light_special")
@@ -347,7 +332,54 @@ class TestModernJukebox(ModernTestCase):
         self.mock_event("modern_special_awarded")
         self.hit_location("bar")
         self.assertEventCalled("modern_special_awarded")
-        self.assertEqual(self.player.modern_special_state, 2)
+        # Collecting Special completes the Set: re-arms Special, resets the 10-record bar, and raises Nickel cost.
+        self.assertEqual(self.player.modern_special_state, 0)
+        self.assertEqual(self.player.modern_sets_completed, 1)
+        self.assertEqual(self.player.modern_round_songs, 0)
+        self.assertEqual(self.player.modern_nickel_cost, 2)
+        self.assertIn("mc_jukebox_price_up", pools)
+
+    def test_repeatable_sets_escalate_stakes_and_extra_ball_overflow(self):
+        self.start_modern()
+        jukebox = self.machine.modes["modern_jukebox"]
+        nickels = self.machine.modes["modern_nickels"]
+        party = self.machine.modes["modern_rent_party"]
+        song = jukebox.slots[0][1][0]
+        # Complete Set 1
+        for _ in range(10):
+            jukebox._start_song(song)
+            jukebox.end_song()
+        self.advance_time_and_run(.1)
+        self.hit_location("bar")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_sets_completed, 1)
+        self.assertEqual(nickels.cost(), 2)
+        self.assertEqual(party.jackpot_value(), settings.JACKPOT_BASE + settings.JACKPOT_SET_STEP)
+        self.assertEqual(party.super_jackpot_value(), settings.SUPER_JACKPOT + settings.SUPER_JACKPOT_SET_STEP)
+        # Complete Set 2 -> Special lights again and pays escalated Set 2 value (750K * 4x)
+        for _ in range(10):
+            jukebox._start_song(song)
+            jukebox.end_song()
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_special_state, 1)
+        awarded = []
+        self.machine.events.add_handler("modern_special_awarded", lambda points=0, **kwargs: awarded.append(points))
+        self.hit_location("bar")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_sets_completed, 2)
+        self.assertEqual(nickels.cost(), 3)
+        expected_special = (settings.SCORE_SPECIAL + settings.SPECIAL_SET_STEP) * self.player.modern_song_multiplier
+        self.assertEqual(awarded[-1], expected_special)
+        # Extra Ball overflow awards points instead of silently doing nothing
+        self.player.modern_extra_balls_earned = settings.MAX_EXTRA_BALLS
+        before = self.player.score
+        self.machine.events.post("modern_light_extra_ball")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_extra_ball_lit, 0)
+        self.assertEqual(
+            self.player.score - before,
+            settings.SCORE_EXTRA_BALL_OVERFLOW * self.player.modern_song_multiplier,
+        )
 
     def test_catalogue_files_exist_and_lengths_are_read(self):
         for _, songs in catalogue.load():
@@ -373,7 +405,7 @@ class TestModernBallFeatures(ModernTestCase):
         self.hit_switch_and_run(switch, .1)
         self.assertLess(pools.index("mc_drop_the_needle"), pools.index("mc_ball_saver_lit"))
         self.assertEventCalled("modern_drop_the_needle")
-        self.assertEqual(self.player.score - start, settings.SCORE_DROP + settings.SCORE_DROP_THE_NEEDLE)
+        self.assertEqual(self.player.score - start, settings.SCORE_DROP_LIT + settings.SCORE_DROP_THE_NEEDLE)
         self.assertEqual(self.player.modern_ovation, 1)
         self.assertEqual(self.player.modern_ball_saver_ready, 1)
         self.mock_event("modern_ball_saved")
@@ -384,9 +416,9 @@ class TestModernBallFeatures(ModernTestCase):
 
     def test_standing_ovation_caps_and_bonus_pays(self):
         self.start_modern()
-        self.player.modern_songs_completed_ball = 5
+        self.player.modern_ovation = settings.MAX_OVATION - 1
         self.assertEqual(ovation(self.player), settings.MAX_OVATION)
-        self.player.modern_songs_completed_ball = 1
+        self.player.modern_ovation = 1
         self.player.modern_bonus_bumpers = 10
         self.mock_event("modern_bonus_total")
         pools = []
@@ -415,7 +447,6 @@ class TestModernBallFeatures(ModernTestCase):
         self.advance_time_and_run(.1)
         self.assertEqual(lit(settings.OVATION_LAMPS), ["l_xxx_04"])
         self.player.modern_ovation = settings.MAX_OVATION - 1
-        self.player.modern_songs_completed_ball = 2
         self.advance_time_and_run(.1)
         self.assertEqual(ovation(self.player), 5)
         self.assertEqual(lit(settings.OVATION_LAMPS), ["l_xxx_07"])
@@ -474,25 +505,25 @@ class TestModernBallFeatures(ModernTestCase):
             self.advance_time_and_run(2)
         remove.assert_any_call(ball_device="bd_classic_saucer")
 
-    def test_drop_lamps_stop_cascading_once_the_ball_is_in_play(self):
+    def test_drop_lamps_keep_cascading_and_rearm_bouncer_in_play(self):
         self.start_modern()
         targets = self.machine.modes["modern_targets"]
         lamps = director(self.machine)
         self.assertTrue(targets.ball_active)
-        self.player.modern_nickel_target = "bar"
-        self.machine.modes["modern_nickels"]._show()
+        self.assertTrue(targets.cascading)
         index = targets.drop_index
-        for _ in range(10):
-            self.advance_time_and_run(.25)
-            self.assertEqual(targets.drop_index, index)
-            self.assertEqual([l for l in settings.DROP_LAMPS if lamps.state(l)], [])
+        self.advance_time_and_run(.6)
+        self.assertNotEqual(targets.drop_index, index)
+        self.assertEqual(len([l for l in settings.DROP_LAMPS if lamps.state(l)]), 1)
+        self.assertEqual(self.player.modern_ball_saver_ready, 0)
+        self.hit_switch_and_run(targets.DROP_SWITCHES["right_bank"][targets.drop_index - 1], .1)
+        self.assertEqual(self.player.modern_ball_saver_ready, 1)
 
     def _hunt_booths(self, cost=1):
         self.start_modern()
         nickels = self.machine.modes["modern_nickels"]
         self.player.modern_nickel_target = "booths"
         self.player.modern_nickel_cost = cost
-        self.player.modern_nickel_step = settings.NICKEL_COSTS.index(cost)
         nickels._show()
         return self.machine.modes["modern_targets"], director(self.machine)
 
@@ -541,79 +572,107 @@ class TestModernBallFeatures(ModernTestCase):
         self.hit_switch_and_run("s_right_drop_4_31", .1)
         self.assertEqual(self._events["modern_nickel_refused"], 2)
 
-    def test_each_right_bank_completion_raises_standing_ovation(self):
+    def test_lit_drop_targets_raise_encore_like_classic(self):
         self.start_modern()
         targets = self.machine.modes["modern_targets"]
-        for _ in range(2):
-            for switch in targets.DROP_SWITCHES["right_bank"]:
-                self.hit_switch_and_run(switch, .05)
-            self.advance_time_and_run(1)
+        targets.delay.remove("drops")
+        targets.drop_index = 1
+        self.hit_switch_and_run(targets.DROP_SWITCHES["right_bank"][0], .05)
+        targets.drop_index = 2
+        self.hit_switch_and_run(targets.DROP_SWITCHES["top_bank"][1], .05)
         self.assertEqual(self.player.modern_ovation, 2)
 
     def test_a_replacement_serve_gets_its_own_skill_shot(self):
         self.start_modern()
         targets = self.machine.modes["modern_targets"]
-        self.assertFalse(targets.cascading)
+        self.assertFalse(targets.skill_window)
         targets._serve(target=self.machine.playfield)
         self.advance_time_and_run(.5)
-        self.assertTrue(targets.cascading)
+        self.assertTrue(targets.skill_window)
         self.mock_event("modern_drop_the_needle")
         self.hit_switch_and_run(targets.DROP_SWITCHES["top_bank"][targets.drop_index - 1], .1)
         self.assertEventCalled("modern_drop_the_needle")
-        self.assertFalse(targets.cascading)
+        self.assertFalse(targets.skill_window)
 
-    def _hunt_with_progress(self, progress):
+    def test_kicking_target_is_a_plain_switch(self):
         self.start_modern()
-        nickels = self.machine.modes["modern_nickels"]
-        self.player.modern_nickel_step = 3  # a 4-shot nickel
-        self.player.modern_nickel_cost = nickels.cost()
-        self.player.modern_nickel_progress = progress
-        nickels._show()
         self.mock_event("modern_location_hit")
-        self.mock_event("modern_nickel_lost")
-        self.mock_event("modern_voice")
-
-    def test_back_door_costs_the_shots_toward_the_next_nickel(self):
-        self._hunt_with_progress(2)
-        target = self.player.modern_nickel_target
         start = self.player.score
-        self.hit_and_release_switch(settings.BACK_DOOR_SWITCH)
+        self.hit_and_release_switch("s_kicking_target_26")
         self.advance_time_and_run(.1)
-        self.assertEventCalledWith("modern_nickel_lost", lost=2, cost=4)
-        self.assertEventCalled("modern_voice")
         self.assertEventNotCalled("modern_location_hit")
-        self.assertEqual(self.player.modern_nickel_progress, 0)
-        self.assertEqual(self.player.modern_nickel_target, target)
-        self.assertEqual(self.player.score, start)
+        self.assertEqual(self.player.score - start, settings.SCORE_SWITCH_HIGH)
 
-    def test_back_door_with_nothing_to_lose_is_quiet(self):
-        self._hunt_with_progress(0)
-        self.hit_and_release_switch(settings.BACK_DOOR_SWITCH)
-        self.advance_time_and_run(.1)
-        self.assertEventNotCalled("modern_nickel_lost")
-        self.assertEventNotCalled("modern_voice")
-
-    def test_back_door_does_nothing_during_a_song(self):
-        self._hunt_with_progress(2)
-        self.machine.modes["modern_nickels"]._suspend()
-        self.hit_and_release_switch(settings.BACK_DOOR_SWITCH)
-        self.advance_time_and_run(.1)
-        self.assertEventNotCalled("modern_nickel_lost")
-        self.assertEqual(self.player.modern_nickel_progress, 2)
-
-    def test_completing_the_right_bank_raises_standing_ovation(self):
+    def test_playfield_anchored_drop_and_spinner_scoring(self):
         self.start_modern()
-        self.mock_event("modern_booths_full")
-        self.mock_event("modern_overlay")
-        self.mock_event("modern_voice")
-        for switch in self.machine.modes["modern_targets"].DROP_SWITCHES["right_bank"]:
+        targets = self.machine.modes["modern_targets"]
+        lamps = director(self.machine)
+        # Unlit spinner = 250, lit Bandstand (L46) spinner = 1,000
+        lamps.clear("nickel")
+        self.machine.modes["modern"]._last_spin = self.machine.clock.get_time()
+        before = self.player.score
+        self.hit_and_release_switch("s_spinner_44")
+        self.advance_time_and_run(.05)
+        self.assertEqual(self.player.score - before, settings.SCORE_SPIN)
+        lamps.set("nickel", "l_xxx_46", FLASH)
+        before = self.player.score
+        self.hit_and_release_switch("s_spinner_44")
+        self.advance_time_and_run(.05)
+        self.assertEqual(self.player.score - before, settings.SCORE_SPIN_LIT)
+        # Drop target: 500 unlit, 5,000 cascade-lit, 1,000 after bank complete
+        targets.delay.remove("drops")
+        targets.drop_index = 1
+        before = self.player.score
+        self.hit_switch_and_run(targets.DROP_SWITCHES["top_bank"][1], .05)
+        self.assertEqual(self.player.score - before, settings.SCORE_DROP)
+        before = self.player.score
+        self.hit_switch_and_run(targets.DROP_SWITCHES["top_bank"][0], .05)
+        self.assertEqual(self.player.score - before, settings.SCORE_DROP_LIT)
+        targets.boosted_banks.add("top_bank")
+        before = self.player.score
+        self.hit_switch_and_run(targets.DROP_SWITCHES["top_bank"][2], .05)
+        self.assertEqual(self.player.score - before, settings.SCORE_DROP_BANK_LIT)
+
+    def test_completing_either_bank_qualifies_side_door_and_both_light_extra_ball(self):
+        self.start_modern()
+        targets = self.machine.modes["modern_targets"]
+        for switch in targets.DROP_SWITCHES["right_bank"]:
             self.hit_switch_and_run(switch, .05)
         self.advance_time_and_run(.1)
-        self.assertEqual(self.player.modern_ovation, 1)
-        self.assertEventCalledWith("modern_booths_full", ovation=2)
-        self.assertEventCalledWith("modern_overlay", title="EVERY BOOTH IS FULL!", subtitle="Standing Ovation ×2",
-                                   ms=2000, style="gold")
-        self.assertEventCalled("modern_voice")
+        self.assertEqual(self.player.modern_gate_ready, 1)
+        self.assertEqual(self.player.modern_extra_ball_lit, 0)
+        for switch in targets.DROP_SWITCHES["top_bank"]:
+            self.hit_switch_and_run(switch, .05)
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_extra_ball_lit, 1)
+
+    def test_side_door_save_arms_timed_kitchen_extra_ball(self):
+        self.start_modern()
+        self.mock_event("modern_outlane_extra_lit")
+        self.mock_event("modern_outlane_extra_expired")
+        player = self.player
+
+        player.modern_gate_open = 1
+        self.hit_and_release_switch("s_outlane_right_5")
+        self.assertEqual(player.modern_outlane_extra_ready, 1)
+        self.assertEventCalled("modern_outlane_extra_lit", 1)
+        self.advance_time_and_run(6)
+        self.assertEqual(player.modern_outlane_extra_ready, 1)
+        self.advance_time_and_run(2)
+        self.assertEqual(player.modern_outlane_extra_ready, 0)
+        self.assertEventCalled("modern_outlane_extra_expired", 1)
+
+        player.modern_gate_open = 1
+        self.hit_and_release_switch("s_outlane_right_5")
+        self.post_event("ball_hold_modern_firepit_held_ball")
+        self.advance_time_and_run(.1)
+        self.assertEqual(player.modern_outlane_extra_ready, 0)
+        self.assertEqual(player.extra_balls, 1)
+
+        player.modern_extra_ball_lit = 1
+        player.modern_gate_open = 1
+        self.hit_and_release_switch("s_outlane_right_5")
+        self.assertEqual(player.modern_outlane_extra_ready, 0)
 
     def test_lit_craters_stay_steady_while_holding_a_nickel(self):
         self.start_modern()
@@ -684,3 +743,33 @@ class TestModernBallFeatures(ModernTestCase):
             for line in lines:
                 self.assertTrue(catalogue.os.path.exists(catalogue.os.path.join(catalogue.ROOT, line["path"])),
                                 line["path"])
+
+    def test_coat_check_gate_qualifies_flashes_opens_and_saves(self):
+        from custom_code.modern.lamps import FLASH, OFF, director
+
+        self.start_modern()
+        self.mock_event("modern_gate_ready")
+        self.mock_event("modern_open_gate")
+        self.mock_event("modern_side_door_save")
+        self.mock_event("modern_close_gate")
+
+        self.post_event("drop_target_bank_right_bank_down", .1)
+        self.assertEqual(self.player.modern_gate_ready, 1)
+        self.assertEqual(self.player.modern_gate_open, 0)
+        self.assertEventCalled("modern_gate_ready", 1)
+        self.assertEqual(director(self.machine).state("l_xxx_43"), FLASH)
+
+        self.hit_and_release_switch("s_spot_target_36")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_gate_ready, 0)
+        self.assertEqual(self.player.modern_gate_open, 1)
+        self.assertEventCalled("modern_open_gate", 1)
+        self.assertEqual(director(self.machine).requests.get(("gate", "l_xxx_43"), OFF), OFF)
+        self.assertLightColor("l_side_door_monitor", "on")
+
+        self.hit_and_release_switch("s_outlane_right_5")
+        self.advance_time_and_run(.1)
+        self.assertEqual(self.player.modern_gate_open, 0)
+        self.assertEventCalled("modern_side_door_save", 1)
+        self.assertEventCalled("modern_close_gate", 1)
+        self.assertLightColor("l_side_door_monitor", "off")

@@ -46,16 +46,16 @@ pools:
     lines: ["Player four, you're on!", "Player four, take the floor!"]
   encore_x2:
     speaker: mc
-    lines: ["Encore! Double bonus!", "Encore! Bonus times two, and the Bouncer's at the door!"]
+    lines: ["Encore! Double Song Bonus!", "Encore! Song Bonus times two, and the Bouncer's at the door!"]
   encore_x3:
     speaker: mc
-    lines: ["Encore! Triple bonus!", "They want more! Bonus times three!"]
+    lines: ["Encore! Triple Song Bonus!", "They want more! Song Bonus times three!"]
   encore_x4:
     speaker: mc
-    lines: ["Another encore! Four times bonus!", "Bonus times four! The crowd won't let you leave!"]
+    lines: ["Another encore! Four times Song Bonus!", "Song Bonus times four! The crowd won't let you leave!"]
   encore_x5:
     speaker: mc
-    lines: ["Curtain call! Five times bonus!", "Bonus times five! That's a standing ovation!"]
+    lines: ["Curtain call! Five times Song Bonus!", "Song Bonus times five! Maximum Encore!"]
   bouncer_lit:
     speaker: doorman
     lines: ["The Bouncer's at the door. Left lane's covered.", "I got the left lane, friend. Go on and play."]
@@ -102,15 +102,15 @@ pools:
   bar_tab_lit:
     speaker: bartender
     lines:
-      - "Your tab's full, sugar! Settle up at the Bar!"
-      - "Honey, that tab is maxed! Come see me at the Bar!"
-      - "Bar tab's ready! Step on up, baby!"
+      - "Your Song Bonus is full, sugar! Collect it at the Bar!"
+      - "Honey, that Song Bonus is maxed! Come see me at the Bar!"
+      - "Song Bonus is ready! Step on up, baby!"
   bar_tab_collect:
     speaker: bartender
     lines:
-      - "Paid in full! Here's your bar tab, honey!"
-      - "Settle up, sugar! That tab pays out!"
-      - "Lord have mercy, look at that tab!"
+      - "Paid in full! Here's your Song Bonus, honey!"
+      - "Settle up, sugar! That Song Bonus pays out!"
+      - "Lord have mercy, look at that Song Bonus!"
   bar:
     speaker: bartender
     lines: ["Pull up a stool, sugar.", "What are you drinking, honey?", "Sit a spell, baby."]
@@ -120,32 +120,85 @@ pools:
   extra_ball:
     speaker: cook
     lines: ["Order up! One extra ball!", "Extra ball, hot off the stove!", "Here you go! Extra ball, now get!"]
+  outlane_extra_lit:
+    speaker: cook
+    lines:
+      - "Quick! Straight to the Kitchen for an extra ball!"
+      - "Right outlane lit the Kitchen! Don't touch nothing else, come get it!"
+  special_one_left:
+    speaker: bartender
+    lines:
+      - "One button left for the Special, sugar!"
+      - "Just one more button and Special's on the house, honey!"
+  special_lit:
+    speaker: bartender
+    lines:
+      - "All four buttons! Special's lit at the Bar, sugar!"
+      - "Special's on the house, honey! Come see me at the Bar!"
+  special_collect:
+    speaker: bartender
+    lines:
+      - "Special on the house! Fifty thousand and an extra ball, sugar!"
+      - "Look at that! Special at the Bar — extra ball and fifty grand!"
+  skill_ready:
+    speaker: mc
+    lines:
+      - "Drop the needle! Hit the lit drop target!"
+      - "Skill shot! Drop the needle on the lit target!"
+      - "Needle's up! Shoot that lit drop target!"
+  skill_shot:
+    speaker: mc
+    lines:
+      - "Bullseye! Right on the money, folks!"
+      - "What a plunge! Skill shot nailed!"
+  bandstand_hot:
+    speaker: bandleader
+    lines:
+      - "Bandstand's red hot! One thousand a spin, cats!"
+      - "Light up that Bandstand! A grand every spin!"
+  freeze:
+    speaker: mc
+    lines:
+      - "Hold it right there! Lights frozen!"
+      - "Freeze the lights and take your shot!"
   lock_lit:
     speaker: mc
     lines:
-      - "The Back Room's open! Shoot the jukebox, hit a lit button!"
-      - "Lock is lit! Send one to the Back Room!"
+      - "Lit button! Heading straight for the Back Room!"
+      - "Going to the Back Room, folks!"
   lock_1:
     speaker: mc
-    lines: ["Ball one's in the Back Room!", "One in the Back Room!"]
+    lines:
+      - "Ball one's in the Back Room!"
+      - "One in the Back Room!"
+      - {speaker: bartender, text: "First ball locked in the Back Room, sugar! Two more for a jam session!"}
+      - {speaker: bandleader, text: "Ball one is locked, cats! The band's warming up in the Back Room!"}
+      - {speaker: hostess, text: "One ball tucked away in the Back Room, darling! Keep 'em coming!"}
+      - {speaker: doorman, text: "Ball one checked into the Back Room. Two more and we open the doors!"}
   lock_2:
     speaker: mc
-    lines: ["Two in the Back Room! One more for the jam session!", "Ball two, locked! One more and we jam!"]
+    lines:
+      - "Two in the Back Room! One more for the jam session!"
+      - "Ball two, locked! One more and we jam!"
+      - {speaker: bartender, text: "Two balls locked, honey! One more lit button and it's multiball!"}
+      - {speaker: bandleader, text: "Ball two locked in! One more and everybody takes a solo!"}
+      - {speaker: cook, text: "Two in the Back Room! One more and this whole kitchen's gonna boil over!"}
+      - {speaker: coat_check, text: "That's ball two locked! Just one more lit button for jam session multiball!"}
   jam_session:
     speaker: mc
     lines:
-      - "Jam session! Three balls on the floor!"
-      - "Open the Back Room! It's a jam session!"
-      - {speaker: bandleader, text: "Everybody take a solo! Jam session!"}
+      - "Multiball! Jam session! Three balls on the floor!"
+      - "Open the Back Room! It's a jam session multiball!"
+      - {speaker: bandleader, text: "Everybody take a solo! Jam session multiball!"}
   jam_session_over:
     speaker: bandleader
     lines: ["That's the end of the jam, cats. Back to one ball.", "Jam's over. Keep it swinging!"]
   drain:
     speaker: mc
     lines:
-      - "Last call! Let's count that bonus!"
+      - "Last call! Let's count that Song Bonus!"
       - "Oh, that one got away. Count it up!"
-      - "That's the set! Let's see that bonus!"
+      - "That's the set! Let's see that Song Bonus!"
   game_over:
     speaker: mc
     lines:

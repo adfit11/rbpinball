@@ -9,14 +9,17 @@ var detail: Label
 
 
 func _ready() -> void:
-	Handbill.backdrop(self, Handbill.HALL_OF_FAME)
-	var area := Handbill.BOARD
-	title = Handbill.label(self, "INTO THE HALL OF FAME", Rect2(area.position.x, area.position.y + 20, area.size.x, 50), 34)
-	name_label = Handbill.label(self, "", Rect2(area.position.x, area.position.y + 90, area.size.x, 120), 110)
-	detail = Handbill.label(self, "", Rect2(area.position.x, area.position.y + 220, area.size.x, 40), 28, Handbill.TEAL)
-	var thanks := Handbill.label(self, "THANKS FOR PLAYING", Rect2(area.position.x, Handbill.BOARD_FOOTER_Y - 16,
-			area.size.x, 32), 22)
-	Handbill.footer_rules(self, thanks)
+	Handbill.backdrop(self, Handbill.GUEST_BOOK_AWARD)
+	var area := Handbill.AWARD_CARD
+	Handbill.panel(self, area)
+	title = Handbill.label(self, "WELCOME TO THE GUEST BOOK", Rect2(area.position.x, area.position.y + 8, area.size.x, 40),
+			26, Handbill.GOLD)
+	name_label = Handbill.label(self, "", Rect2(area.position.x, area.position.y + 48, area.size.x, 96), 80,
+			Handbill.CREAM)
+	detail = Handbill.label(self, "", Rect2(area.position.x, area.position.y + 148, area.size.x, 36), 26, Handbill.GOLD,
+			Handbill.GOTHIC)
+	Handbill.label(self, "THANKS FOR PLAYING", Rect2(area.position.x, area.position.y + 180, area.size.x, 30), 19,
+			Handbill.CREAM, Handbill.GOTHIC)
 	var pop := create_tween()
 	name_label.pivot_offset = name_label.size / 2
 	name_label.scale = Vector2(1.4, 1.4)

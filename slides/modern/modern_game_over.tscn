@@ -20,8 +20,7 @@ body = "The band is packing up and the lights are coming on.
 Thanks for coming to the juke joint!
 
 Press START to play again"
-final_scores = true
-body_size = 24
+body_size = 40
 
 [node name="FitToScreen" type="Node" parent="."]
 script = ExtResource("fit")

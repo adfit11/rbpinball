@@ -63,7 +63,7 @@ class ModernTestCase(MpfGameTestCase):
         self.post_event("modern_floor_nickel", .1)
         self.assertEqual(self.player.modern_nickel, 1)
 
-    def spin(self, turns=settings.SPIN_CONFIRM_PULSES):
+    def spin(self, turns=1):
         for _ in range(turns):
             self.hit_and_release_switch("s_spinner_44")
             self.advance_time_and_run(.05)

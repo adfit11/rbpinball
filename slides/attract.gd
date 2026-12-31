@@ -1,15 +1,17 @@
 extends MPFSlide
-## The Juke Joint handbill: choose a game and players on the poster; when idle, rotate the poster with each
-## game's Hall of Fame board.
+## The Juke Joint poster: choose a game and players on a whisper-thin strip at the bottom; when idle,
+## rotate the three poster arts and each game's Hall of Fame board.
 
 const Handbill := preload("res://slides/handbill/handbill.gd")
 const Playlist := preload("res://slides/playlist.gd")
 const PAGE_SECONDS := 8.0
 const FADE_SECONDS := 0.8
 const BOARDS := {"classic": "CLASSIC", "modern": "MODERN"}
-## The "1 TO 4 PLAYERS" band and the foot of the PRESS START block on the poster, in slide space.
-const CHOICE_BAND := Rect2(662, 521, 462, 40)
-const HELP_STRIP := Rect2(530, 667, 715, 26)
+## The mode strip: a soft navy scrim bleeding off the bottom edge, two small choice chips and one
+## instruction line — the art stays the hero.
+const SCRIM := Rect2(0, 560, 1280, 160)
+const CHIP := Rect2(424, 646, 200, 42)  # first chip; the second sits mirrored right of centre
+const HELP_STRIP := Rect2(240, 692, 800, 26)
 
 var playlist := Playlist.new("res://sounds/modern_music/attract", 5)
 var music: AudioStreamPlayer
@@ -24,9 +26,12 @@ var fade: Tween
 
 
 func _ready() -> void:
-	pages.append(_poster_page())
+	pages.append(_page(Handbill.POSTER))
+	pages.append(_page(Handbill.POSTER_B))
+	pages.append(_page(Handbill.POSTER_C))
 	for board in BOARDS:
 		pages.append(_hall_page(board))
+	_build_selection()
 	page_timer = Timer.new()
 	page_timer.wait_time = PAGE_SECONDS
 	page_timer.timeout.connect(_next_page)
@@ -77,60 +82,59 @@ func _page(texture: Texture2D) -> Control:
 	return root
 
 
-func _poster_page() -> Control:
-	var root := _page(Handbill.POSTER)
+func _build_selection() -> void:
+	## The mode strip rides over the poster pages but not the hall boards.
 	selection = Control.new()
 	selection.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	root.add_child(selection)
-	var paper := ColorRect.new()
-	paper.color = Color("#fbdcaa")
-	paper.position = CHOICE_BAND.position
-	paper.size = CHOICE_BAND.size
-	selection.add_child(paper)
-	var half := CHOICE_BAND.size.x / 2
+	add_child(selection)
+	# A gradient scrim bleeding off the bottom edge: just enough navy to read the strip by.
+	var scrim := TextureRect.new()
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 1.0])
+	grad.colors = PackedColorArray([Color("#0d1420", 0.0), Color("#0d1420", 0.92)])
+	var gtex := GradientTexture2D.new()
+	gtex.gradient = grad
+	gtex.fill = GradientTexture2D.FILL_LINEAR
+	gtex.fill_from = Vector2(0.5, 0.0)
+	gtex.fill_to = Vector2(0.5, 1.0)
+	scrim.texture = gtex
+	scrim.position = SCRIM.position
+	scrim.size = SCRIM.size
+	selection.add_child(scrim)
 	for i in 2:
-		var cell := Rect2(CHOICE_BAND.position + Vector2(half * i + 6, 2), Vector2(half - 12, CHOICE_BAND.size.y - 4))
+		var cell := Rect2(CHIP.position + Vector2(i * (CHIP.size.x + 32), 0), CHIP.size)
 		var chip := ColorRect.new()
-		chip.color = Handbill.INK
+		chip.color = Handbill.GOLD
 		chip.position = cell.position
 		chip.size = cell.size
 		selection.add_child(chip)
-		var choice := Handbill.label(selection, "", cell, 28)
+		var choice := Handbill.label(selection, "", cell, 24)
 		choice.set_meta("chip", chip)
 		choices.append(choice)
-	# Set the instructions into the block's inner rule, on a solid patch of the block's red.
-	var plate := ColorRect.new()
-	plate.color = Color("#71161b")
-	plate.position = HELP_STRIP.position + Vector2(20, -1)
-	plate.size = HELP_STRIP.size - Vector2(40, -2)
-	selection.add_child(plate)
-	help = Handbill.label(selection, "", HELP_STRIP, 19, Handbill.CREAM, Handbill.GOTHIC)
-	return root
+	help = Handbill.label(selection, "", HELP_STRIP, 19, Handbill.GOLD, Handbill.GOTHIC)
 
 
 func _hall_page(board: String) -> Control:
 	var root := _page(Handbill.HALL_OF_FAME)
 	var area := Handbill.BOARD
-	Handbill.label(root, BOARDS[board], Rect2(area.position.x, area.position.y + 4, area.size.x, 40), 30, Handbill.TEAL)
-	var rule := ColorRect.new()
-	rule.color = Handbill.INK
-	rule.position = Vector2(area.position.x + 40, area.position.y + 50)
-	rule.size = Vector2(area.size.x - 80, 3)
-	root.add_child(rule)
+	Handbill.label(root, BOARDS[board], Handbill.BOARD_TITLE, 34, Handbill.INK)
+	Handbill.panel(root, area)
 	var cells: Array = []
 	for i in 4:
-		var y := area.position.y + 62 + i * 56
-		var big := 40 if i == 0 else 34
+		var y := area.position.y + 8 + i * 48
+		var big := 34 if i == 0 else 30
 		cells.append([
-			Handbill.label(root, "", Rect2(area.position.x + 20, y, 230, 52), 20 if i == 0 else 18,
-					Handbill.INK if i == 0 else Handbill.TEAL, Handbill.GOTHIC, HORIZONTAL_ALIGNMENT_LEFT),
-			Handbill.label(root, "", Rect2(area.position.x + 250, y, 180, 52), big),
-			Handbill.label(root, "", Rect2(area.position.x + 430, y, 270, 52), big, Handbill.INK,
+			Handbill.label(root, "", Rect2(area.position.x + 16, y, 225, 44), 19 if i == 0 else 17,
+					Handbill.GOLD if i == 0 else Handbill.CREAM, Handbill.GOTHIC, HORIZONTAL_ALIGNMENT_LEFT),
+			Handbill.label(root, "", Rect2(area.position.x + 238, y, 175, 44), big,
+					Handbill.GOLD if i == 0 else Handbill.CREAM),
+			Handbill.label(root, "", Rect2(area.position.x + 420, y, 160, 44), big,
+					Handbill.GOLD if i == 0 else Handbill.CREAM,
 					Handbill.WOOD_TYPE, HORIZONTAL_ALIGNMENT_RIGHT),
 		])
 	rows[board] = cells
 	var footer := Handbill.label(root, "PRESS START", Rect2(area.position.x, Handbill.BOARD_FOOTER_Y - 16, area.size.x, 32),
-			22, Handbill.INK)
+			22, Handbill.CREAM)
 	Handbill.footer_rules(root, footer)
 	return root
 
@@ -153,22 +157,21 @@ func _render_selection() -> void:
 		var count := int(state.get("selection_players", 1))
 		_show_choice(choices[0], game, false)
 		_show_choice(choices[1], "1 PLAYER" if count == 1 else "%d PLAYERS" % count, true)
-		help.text = "GREEN BUTTON: 1 TO 4 PLAYERS   •   START: PLAY %s" % game
+		help.text = "RIGHT GREEN: 1 TO 4 PLAYERS   •   START: PLAY %s" % game
 	else:
 		_show_choice(choices[0], "CLASSIC", classic_selected)
 		_show_choice(choices[1], "MODERN", not classic_selected)
-		help.text = "GREEN BUTTON: SWITCH GAME   •   START: CHOOSE PLAYERS"
+		help.text = "RIGHT GREEN: SWITCH GAME   •   START: CHOOSE PLAYERS"
 
 
 func _show_choice(choice: Label, title: String, selected: bool) -> void:
 	choice.text = title
 	choice.get_meta("chip").visible = selected
-	choice.add_theme_color_override("font_color", Handbill.CREAM if selected else Handbill.TEAL)
+	choice.add_theme_color_override("font_color", Handbill.INK if selected else Handbill.CREAM)
 
 
 func _render_showcase() -> void:
 	var showcase: bool = MPF.game.machine_vars.get("attract_showcase", false)
-	selection.visible = not showcase
 	if showcase:
 		page_timer.start()
 	else:
@@ -190,6 +193,8 @@ func _show_page(index: int, animate: bool) -> void:
 			pages[i].modulate.a = 1.0
 	var shown := pages[index]
 	move_child(shown, -1)
+	move_child(selection, -1)  # the strip stays over the pages
+	selection.visible = index < pages.size() - BOARDS.size()  # but not over the hall boards
 	if not animate:
 		return
 	shown.modulate.a = 0.0

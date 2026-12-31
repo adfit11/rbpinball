@@ -32,18 +32,47 @@ class TestAmbientPatterns:
 
     def test_wander_and_multiball_cover_the_table(self):
         free = list(S.LAMP_XY)
-        for name, at_least in (("wander", 8), ("multiball", 30)):
+        for name, at_least in (("wander", 8), ("party", 35), ("build_up", 35), ("multiball", 30)):
             pattern = ambient.PATTERNS[name](rng=random.Random(1))
             seen = set()
             for _ in range(200):
                 seen |= pattern.advance(50, free, [])
             assert len(seen) >= at_least, name
 
+    def test_every_target_has_a_distinct_directional_path(self):
+        lamps = list(S.LAMP_XY)
+        targets = {
+            "bar": ({"l_xxx_47"}, S.LAMP_XY["l_xxx_47"]),
+            "kitchen": ({"l_xxx_45"}, S.LAMP_XY["l_xxx_45"]),
+            "bandstand": ({"l_xxx_46"}, S.LAMP_XY["l_xxx_46"]),
+            "coat_check": ({"l_xxx_43"}, S.LAMP_XY["l_xxx_43"]),
+            "booths": ({"l_xxx_29"}, S.LAMP_XY["l_xxx_29"]),
+            "jukebox": (set(S.CRATER_LAMPS),
+                        tuple(sum(S.LAMP_XY[l][i] for l in S.CRATER_LAMPS) / len(S.CRATER_LAMPS) for i in (0, 1))),
+            "bumpers": (set(), ambient.BUMPERS),
+        }
+        paths = {}
+        for name, (exclude, spot) in targets.items():
+            pool = [l for l in lamps if l not in exclude]
+            run = ambient.path(pool, ambient.FLIPPERS, spot)
+            assert len(run) >= 6, name
+            assert not (set(run) & exclude), name
+            paths[name] = tuple(run)
+        assert len(set(paths.values())) == len(paths)
+        assert paths["kitchen"] == ambient._lamps(33, 34, 35, 37, 39, 41)
+        assert paths["bandstand"] == ambient._lamps(33, 34, 36, 17, 18, 4, 6)
+        assert paths["booths"] == ambient._lamps(33, 34, 36, 38, 40, 42)
+        assert paths["coat_check"] == ambient._lamps(33, 34, 36, 5, 7, 31)
+        assert paths["jukebox"] == ambient._lamps(33, 34, 36, 38, 40, 29, 19)
+        assert paths["bar"] == ambient._lamps(33, 34, 36, 17, 18, 4, 6, 46, 44)
+
     def test_ripple_spreads_from_the_bumpers(self):
         pattern = ambient.Ripple()
         pattern.kick()
-        rings = [pattern.advance(60, list(S.LAMP_XY), []) for _ in range(8)]
-        assert any(rings) and pattern.rings
+        rings = [pattern.advance(60, list(S.LAMP_XY), []) for _ in range(12)]
+        seen = set().union(*rings)
+        assert seen and pattern.rings
+        assert set(S.SONG_LAMPS).issubset(seen)
 
 
 class TestAmbientLamps(ModernTestCase):
@@ -56,12 +85,12 @@ class TestAmbientLamps(ModernTestCase):
             seen |= lamps.ambient_lit
         return seen
 
-    def test_base_layer_runs_and_never_touches_location_or_requested_lamps(self):
+    def test_base_layer_runs_and_never_touches_flashing_or_shoot_again_lamps(self):
         self.start_modern()
         lamps = self.machine.modes["modern"].lamps
         seen = self.lit_lamps(6)
         self.assertTrue(seen)
-        self.assertFalse(seen & {loc[1] for loc in S.LOCATIONS.values()})
+        self.assertFalse({l for l in seen if lamps.state(l) == FLASH})
         self.assertNotIn(S.SHOOT_AGAIN_LAMP, seen)
         self.assertEqual(lamps.pattern_key, "base")
 
@@ -77,7 +106,7 @@ class TestAmbientLamps(ModernTestCase):
         self.lit_lamps(1)
         self.assertEqual(lamps.pattern_key, "song")
         self.assertIsInstance(lamps.pattern, ambient.Guide)
-        self.assertTrue(all(lamps.state(l) == OFF for l in lamps.ambient_lit))
+        self.assertTrue(all(lamps.state(l) != FLASH for l in lamps.ambient_lit))
         lamps.set_ambient("rent_party", "multiball")
         self.lit_lamps(.5)
         self.assertIsInstance(lamps.pattern, ambient.Multiball)
@@ -85,3 +114,26 @@ class TestAmbientLamps(ModernTestCase):
         jukebox.end_song()
         self.lit_lamps(.5)
         self.assertEqual(lamps.pattern_key, "base")
+
+    def test_liggins_ripple_owns_its_show_lamps_even_when_played(self):
+        self.start_modern()
+        lamps = self.machine.modes["modern"].lamps
+        for light in S.SONG_LAMPS[:5]:
+            lamps.set("jukebox", light)
+        lamps.set_ambient("song", "ripple")
+        ripple_lamps = set(S.SONG_LAMPS) | set(S.MULTIPLIER_LAMPS) | set(S.LOCK_LAMPS)
+        free = set(lamps.ambient_free("ripple"))
+        self.assertTrue(ripple_lamps.issubset(free))
+        self.lit_lamps(.2)
+        self.assertEqual(lamps.ambient_override, ripple_lamps)
+        lamps.clear_ambient("song")
+        self.lit_lamps(.2)
+        self.assertEqual(lamps.ambient_override, set())
+
+    def test_holding_nickel_directs_stream_only_to_jukebox(self):
+        self.start_modern()
+        lamps = self.machine.modes["modern"].lamps
+        lamps.set("gate", S.LOCATIONS["coat_check"][1], FLASH)
+        lamps.set("special", S.LOCATIONS["bar"][1], FLASH)
+        self.give_nickel()
+        self.assertEqual(lamps.ambient_targets(), [ambient.JUKEBOX_SPOT])

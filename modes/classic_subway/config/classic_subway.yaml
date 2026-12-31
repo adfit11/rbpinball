@@ -22,7 +22,7 @@ multiballs:
     ball_locks: bd_classic_subway_lock
     replace_balls_in_play: true
     shoot_again: 0
-    start_events: multiball_lock_classic_subway_lock_full
+    start_events: classic_jam_session_go  # after the build-up
 
 variable_player:
   mode_classic_subway_started:
@@ -54,3 +54,8 @@ variable_player:
     classic_multiball:
       int: 0
       action: set
+
+sound_player:
+  multiball_classic_subway_started:
+    jackpot:
+      bus: effects

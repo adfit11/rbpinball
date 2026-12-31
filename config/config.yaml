@@ -85,9 +85,15 @@ lisy:
   port: /dev/cu.usbmodem1101
   baud: 115200
 
-# Modern game over: machine level, after high-score entry, so it outlives the modern_display mode.
+# Game over: machine level, after high-score entry, so it outlives the display modes.
+# The LAST CALL slide is session-agnostic juke-joint branding shared by both games.
 slide_player:
   game_ended{machine.session_game == "modern"}:
+    modern_game_over:
+      action: play
+      expire: 5s
+      priority: 1000
+  game_ended{machine.session_game == "classic"}:
     modern_game_over:
       action: play
       expire: 5s

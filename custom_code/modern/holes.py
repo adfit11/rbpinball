@@ -30,6 +30,8 @@ class ModernHoles(Mode):
             self.add_mode_event_handler(f"balldevice_{device}_ball_eject_success", self._resync, hole=hole)
         self.add_mode_event_handler("modern_light_extra_ball", self._light_extra_ball)
         self.add_mode_event_handler("modern_light_special", self._light_special)
+        for event in ("modern_outlane_extra_lit", "modern_outlane_extra_expired"):
+            self.add_mode_event_handler(event, self._show)
         self._show()
 
     @property
@@ -47,20 +49,35 @@ class ModernHoles(Mode):
         self.machine.events.post("modern_ball_held", hole=hole)
         spoke = self._nickel_hunt_spoke()
         self.machine.modes["modern"].location_hit(hole)
-        song = song_mode_running(self.machine)  # a lit special waits for the song to end; an extra ball never waits
-        if hole == "kitchen" and self.player.modern_extra_ball_lit:
+        song = song_mode_running(self.machine)  # a lit extra ball or special waits for the song to end
+        if hole == "kitchen" and (self.player.modern_outlane_extra_ready
+                                or (self.player.modern_extra_ball_lit and not song)):
             self.player.modern_extra_ball_lit = 0
+            self.player.modern_outlane_extra_ready = 0
             self.player.modern_extra_balls_earned += 1
             self.machine.events.post("modern_award_extra_ball")
             self.machine.events.post("modern_callout", pool="mc_extra_ball")
             self.machine.events.post("modern_callout", pool="cook_extra_ball", queue=True)
             spoke = True
         if hole == "bar" and self.player.modern_special_state == 1 and not song:
-            self.player.modern_special_state = 2
+            sets = self.player.modern_sets_completed
+            base_special = settings.SCORE_SPECIAL + settings.SPECIAL_SET_STEP * sets
             self.machine.coils["c_Replay_Knock"].pulse()
-            points = award(self.machine, settings.SCORE_SPECIAL, "special")
-            self.machine.events.post("modern_special_awarded", points=points)
+            points = award(self.machine, base_special, "special")
+            self.player.modern_sets_completed += 1
+            self.player.modern_round_songs = 0
+            self.player.modern_special_state = 0
+            next_set = self.player.modern_sets_completed + 1
+            jukebox = self.machine.modes.get("modern_jukebox")
+            if jukebox and jukebox.active:
+                jukebox._show()
+            nickels = self.machine.modes.get("modern_nickels")
+            next_cost = nickels.cost() if (nickels and nickels.active) else (1 + self.player.modern_sets_completed)
+            self.machine.events.post("modern_set_completed", set_num=next_set, nickel_cost=next_cost)
+            self.machine.events.post("modern_special_awarded", points=points, set_num=next_set,
+                                     nickel_cost=next_cost)
             self.machine.events.post("modern_callout", pool="bartender_special")
+            self.machine.events.post("modern_callout", pool="mc_jukebox_price_up")
             spoke = True
         if not spoke:
             self.machine.events.post("modern_callout", pool=settings.LOCATIONS[hole][2] + "_held", queue=True)
@@ -96,7 +113,13 @@ class ModernHoles(Mode):
 
     def _light_extra_ball(self, **kwargs):
         player = self.player
-        if player.modern_extra_ball_lit or player.modern_extra_balls_earned >= settings.MAX_EXTRA_BALLS:
+        if player.modern_extra_ball_lit:
+            return
+        if player.modern_extra_balls_earned >= settings.MAX_EXTRA_BALLS:
+            points = award(self.machine, settings.SCORE_EXTRA_BALL_OVERFLOW, "extra_ball_overflow")
+            self.machine.events.post("modern_extra_ball_overflow", points=points)
+            self.machine.events.post("modern_overlay", title="EXTRA BALL BONUS!",
+                                     subtitle=f"Max Extra Balls reached  •  +{points:,}", ms=2200, style="gold")
             return
         player.modern_extra_ball_lit = 1
         self.machine.events.post("modern_extra_ball_lit")
@@ -110,10 +133,11 @@ class ModernHoles(Mode):
             self.machine.events.post("modern_callout", pool="mc_special_lit")
         self._show()
 
-    def _show(self):
+    def _show(self, **kwargs):
         lamps = self.lamps
         # The Kitchen shares this lamp: it flashes as a target, but stays solid while extra ball is lit.
-        lamps.set("extra_ball", settings.EXTRA_BALL_LAMP, SOLID if self.player.modern_extra_ball_lit else 0)
+        lit = SOLID if self.player.modern_extra_ball_lit else (FLASH if self.player.modern_outlane_extra_ready else 0)
+        lamps.set("extra_ball", settings.EXTRA_BALL_LAMP, lit)
         special = self.player.modern_special_state == 1
         lamps.set("special", settings.SPECIAL_LAMP, FLASH if special else 0)
         lamps.set("special", settings.LOCATIONS["bar"][1], FLASH if special else 0)

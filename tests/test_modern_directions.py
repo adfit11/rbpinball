@@ -97,20 +97,34 @@ class TestModernDirections(ModernTestCase):
     def test_only_the_mode_advances_during_a_song(self):
         self.start_modern()
         self.start_song()
-        party = self.machine.modes["modern_rent_party"]
-        party._bank("top_bank")
-        self.assertEqual(self.player.modern_lock_lit, 1)  # the top bank lights the lock even during a song
         targets = self.machine.modes["modern_targets"]
         ovation, start = self.player.modern_ovation, self.player.score
         for bank in ("top_bank", "right_bank"):
             targets._bank_down(bank)
         self.advance_time_and_run(1)
         self.assertEqual(self.player.modern_ovation, ovation)
-        self.assertEqual(self.player.modern_nickel, 0)
+        self.assertEqual(self.player.modern_extra_ball_lit, 0)
         self.assertFalse(targets.down_banks)
         self.assertGreater(self.player.score, start)  # targets still score
 
-    def test_extra_ball_collects_mid_song_but_special_waits(self):
+    def test_drop_cascade_runs_and_freezes_during_a_song(self):
+        self.start_modern()
+        self.start_song()
+        targets = self.machine.modes["modern_targets"]
+        index = targets.drop_index
+        self.advance_time_and_run(.6)
+        self.assertNotEqual(targets.drop_index, index)  # cascade kept running into the song
+        targets.drop_index = 1
+        self.hit_switch_and_run(targets.DROP_SWITCHES["top_bank"][0], .05)
+        self.assertEqual(self.player.modern_ovation, 1)
+        self.assertEqual(self.player.modern_ball_saver_ready, 1)
+        self.hit_and_release_switch("s_green_button_right_56")
+        self.advance_time_and_run(.1)
+        frozen = targets.drop_index
+        self.advance_time_and_run(1.5)
+        self.assertEqual(targets.drop_index, frozen)
+
+    def test_extra_ball_and_special_wait_for_the_song(self):
         self.start_modern()
         self.player.modern_extra_ball_lit = 1
         self.player.modern_special_state = 1
@@ -118,14 +132,13 @@ class TestModernDirections(ModernTestCase):
         self.player.modern_nickel = 1
         self.hit_location("kitchen")
         self.hit_location("bar")
-        self.assertEqual(self.player.modern_extra_ball_lit, 0)
-        self.assertEqual(self.player.modern_extra_balls_earned, 1)
-        self.assertEqual(self.player.extra_balls, 1)
+        self.assertEqual(self.player.modern_extra_ball_lit, 1)
         self.assertEqual(self.player.modern_special_state, 1)
         jukebox.end_song()
         self.advance_time_and_run(.1)
-        self.hit_location("bar")
-        self.assertEqual(self.player.modern_special_state, 2)
+        self.hit_location("kitchen")
+        self.assertEqual(self.player.modern_extra_ball_lit, 0)
+        self.assertEqual(self.player.modern_extra_balls_earned, 1)
 
     def test_extra_ball_is_announced(self):
         self.start_modern()

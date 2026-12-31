@@ -28,6 +28,9 @@ class ClassicSkillShot(Mode):
         if target is not self.machine.playfield:
             return
         self.running = True
+        player = self.machine.game.player if self.machine.game else None
+        if not (player and player.classic_multiball):
+            self.machine.events.post("classic_skill_shot_ready")
         self.delay.reset(ms=self.START_DELAY_MS, name="start", callback=self._start_motor)
 
     def _start_motor(self):
@@ -44,6 +47,7 @@ class ClassicSkillShot(Mode):
         if self.running:
             self.running = False
             self.motor_on = False
+            self.machine.events.post("classic_skill_shot_ended")
             self.delay.remove("start")
             self.delay.remove("timeout")
             self.motor.disable()

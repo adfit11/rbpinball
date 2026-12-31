@@ -338,18 +338,28 @@ class TestSubwayEjectorMpf(MpfGameTestCase):
         controller = self.machine.switch_controller
         lock = self.machine.switches["s_subway_lock_10"]
         kicker = self.machine.switches["s_subway_kicker_0"]
+        entrance = self.machine.switches["s_trough_1_40"]
         original = type(controller).is_active
-        state = {"lock": True, "kicker": False}
+        state = {"lock": True, "kicker": False, "entrance": False}
 
         def is_active(switch, *args, **kwargs):
             if switch is lock:
                 return state["lock"]
             if switch is kicker:
                 return state["kicker"]
+            if switch is entrance:
+                return state["entrance"]
             return original(controller, switch, *args, **kwargs)
 
         release_coil = self.machine.coils["c_subway_lock"]
         kicker_coil = self.machine.coils["c_subway_kicker"]
+        # All three balls are queued in the subway; each eject_success below
+        # books its arrival so the trough count tracks the physical picture.
+        trough = self.machine.ball_devices["bd_trough"]
+        trough.ball_count_handler._set_ball_count(0)
+        trough.ball_count_handler.counter._last_count = 0
+        self.release_switch_and_run("s_trough_1_40", .1)
+        self.release_switch_and_run("s_trough_2_30", .1)
         startup = SubwayStartupClear(self.machine)
         with patch.object(type(controller), "is_active", side_effect=is_active), \
                 patch.object(release_coil, "pulse", wraps=release_coil.pulse) as release, \
@@ -367,6 +377,9 @@ class TestSubwayEjectorMpf(MpfGameTestCase):
                 self.advance_time_and_run(5)
                 self.assertEqual(release.call_count, count)
                 self.post_event("balldevice_bd_outhole_ball_eject_success")
+                trough.ball_count_handler._set_ball_count(count)
+                trough.ball_count_handler.counter._last_count = count
+                state["entrance"] = count == 3  # a third ball parks on switch 40
             self.advance_time_and_run(1.2)
             self.assertEqual(startup.status, "done")
             self.assertEqual(release.call_count, 3)
@@ -415,6 +428,14 @@ class TestSubwayEjectorMpf(MpfGameTestCase):
             return original(controller, switch, *args, **kwargs)
 
         release_coil, kicker_coil = self.machine.coils["c_subway_lock"], self.machine.coils["c_subway_kicker"]
+        # One ball sits in the trough; the other two are in the subway — the
+        # first on the lock, the second queued behind it. (A full trough plus
+        # balls in the subway is impossible on a 3-ball machine.)
+        trough = self.machine.ball_devices["bd_trough"]
+        trough.ball_count_handler._set_ball_count(1)
+        trough.ball_count_handler.counter._last_count = 1
+        self.release_switch_and_run("s_trough_1_40", .1)
+        self.release_switch_and_run("s_trough_2_30", .1)
         startup = SubwayStartupClear(self.machine)
         with patch.object(type(controller), "is_active", side_effect=is_active), \
                 patch.object(release_coil, "pulse", wraps=release_coil.pulse) as release, \
@@ -451,6 +472,13 @@ class TestSubwayEjectorMpf(MpfGameTestCase):
             return original(controller, switch, *args, **kwargs)
 
         kicker_coil = self.machine.coils["c_subway_kicker"]
+        # Two balls sit in the trough; the third is the one resting on the
+        # lock. (A full trough plus a lock ball is impossible on a 3-ball
+        # machine and the audit would — correctly — see nothing missing.)
+        trough = self.machine.ball_devices["bd_trough"]
+        trough.ball_count_handler._set_ball_count(2)
+        trough.ball_count_handler.counter._last_count = 2
+        self.release_switch_and_run("s_trough_1_40", .1)
         startup = SubwayStartupClear(self.machine)
         with patch.object(type(controller), "is_active", side_effect=is_active), \
                 patch.object(kicker_coil, "pulse", wraps=kicker_coil.pulse) as kick:
@@ -468,18 +496,29 @@ class TestSubwayEjectorMpf(MpfGameTestCase):
         controller = self.machine.switch_controller
         lock = self.machine.switches["s_subway_lock_10"]
         kicker = self.machine.switches["s_subway_kicker_0"]
+        entrance = self.machine.switches["s_trough_1_40"]
         original = type(controller).is_active
-        state = {"lock": True, "kicker": False}
+        state = {"lock": True, "kicker": False, "entrance": False}
 
         def is_active(switch, *args, **kwargs):
             if switch is lock:
                 return state["lock"]
             if switch is kicker:
                 return state["kicker"]
+            if switch is entrance:
+                return state["entrance"]
             return original(controller, switch, *args, **kwargs)
 
         release_coil = self.machine.coils["c_subway_lock"]
         kicker_coil = self.machine.coils["c_subway_kicker"]
+        # One ball sits in the trough; the other two are queued in the subway.
+        # Each eject_success below books its ball's arrival so the trough
+        # count tracks the physical picture.
+        trough = self.machine.ball_devices["bd_trough"]
+        trough.ball_count_handler._set_ball_count(1)
+        trough.ball_count_handler.counter._last_count = 1
+        self.release_switch_and_run("s_trough_1_40", .1)
+        self.release_switch_and_run("s_trough_2_30", .1)
         startup = SubwayStartupClear(self.machine)
         with patch.object(type(controller), "is_active", side_effect=is_active), \
                 patch.object(release_coil, "pulse", wraps=release_coil.pulse) as release, \
@@ -498,6 +537,10 @@ class TestSubwayEjectorMpf(MpfGameTestCase):
                 self.advance_time_and_run(3)
                 self.assertEqual(release.call_count, 2 + count - 1)  # waits for the trough
                 self.post_event("balldevice_bd_outhole_ball_eject_success")
+                home = 1 + count
+                trough.ball_count_handler._set_ball_count(home)
+                trough.ball_count_handler.counter._last_count = home
+                state["entrance"] = home == 3  # a third ball parks on switch 40
                 self.advance_time_and_run(1.5)
             self.assertEqual(release.call_count, 3)
             self.assertEqual(kick.call_count, 2)
@@ -623,6 +666,11 @@ class TestSubwayEjectorMpf(MpfGameTestCase):
                 return state["kicker"]
             return original(controller, switch, *args, **kwargs)
 
+        # Two balls sit in the trough; the third is the one on the lock.
+        trough = self.machine.ball_devices["bd_trough"]
+        trough.ball_count_handler._set_ball_count(2)
+        trough.ball_count_handler.counter._last_count = 2
+        self.release_switch_and_run("s_trough_1_40", .1)
         startup = SubwayStartupClear(self.machine)
         coil = self.machine.coils["c_subway_lock"]
         with patch.object(type(controller), "is_active", side_effect=is_active), \
@@ -675,6 +723,60 @@ class TestSubwayEjectorMpf(MpfGameTestCase):
             self.advance_time_and_run(8)
             pulse.assert_called_once()
             self.assertEqual(trough.balls, 2)
+
+
+class TestSubwayStartupMonitor(MpfGameTestCase):
+    """mpf -x: coils fire but nothing moves, so the audit's sim must settle it."""
+
+    def get_machine_path(self):
+        return str(Path(__file__).resolve().parents[1])
+
+    def get_config_file(self):
+        return "config.yaml"
+
+    def get_platform(self):
+        return "virtual"
+
+    def _await_audit(self, seconds=80):
+        startup = self.machine.modes["attract"].subway_startup
+        for _ in range(int(seconds * 2)):
+            self.advance_time_and_run(.5)
+            if startup.status in ("done", "failed"):
+                break
+        return startup
+
+    def test_boot_audit_settles_with_balls_home(self):
+        startup = self._await_audit()
+        self.assertEqual(startup.status, "done")
+        self.assertEqual(self.machine.ball_devices["bd_trough"].balls, 3)
+        self.assertEqual(self.machine.ball_controller.num_balls_known, 3)
+
+    def test_game_end_audit_returns_balls_and_permits_second_game(self):
+        trough = self.machine.ball_devices["bd_trough"]
+        for _ in range(2):
+            startup = self._await_audit()
+            self.assertEqual(startup.status, "done")
+            self.hit_and_release_switch("s_start_47")
+            self.advance_time_and_run(.5)
+            self.hit_and_release_switch("s_start_47")
+            self.advance_time_and_run(.5)
+            self.hit_and_release_switch("s_start_47")  # skip the rules splash
+            for _ in range(40):
+                self.advance_time_and_run(.5)
+                if self.machine.game and self.machine.game.balls_in_play:
+                    break
+            self.assertTrue(self.machine.game and self.machine.game.balls_in_play)
+            self.machine.game.end_game()
+            for _ in range(80):
+                self.advance_time_and_run(.5)
+                if self.machine.game is None:
+                    break
+            self.assertIsNone(self.machine.game)
+        startup = self._await_audit()
+        self.assertEqual(startup.status, "done")
+        self.assertEqual(trough.balls, 3)
+        self.assertEqual(self.machine.ball_controller.num_balls_known, 3)
+        self.assertEqual(self.machine.playfield.balls, 0)
 
 
 class TestSubwayBootClosed(MpfGameTestCase):

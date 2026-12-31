@@ -1,60 +1,49 @@
 extends Control
-## The splash and last-call pages: the handbill frame with the house band, and a bill in the stage window.
+## The last-call page: the painted game-over scene with a navy bill card over the chairs.
 
-const SongStage := preload("res://slides/modern/song_stage.gd")
-const OX := Color("#5a1020")
-const INK := Color("#8c1c1a")
+const GAMEOVER := preload("res://images/screens/gameover.png")
+const NAVY := Color(0.05, 0.07, 0.11, 0.88)
+const GOLD := Color("#e2b256")
 const CREAM := Color("#f6e7c8")
-const AMBER := Color("#ffcf5a")
 
 @export var title := ""
 @export_multiline var body := ""
-@export var final_scores := false  # last call shows how everyone finished
 @export var body_size := 15
 
 
 func _ready() -> void:
-	var stage := SongStage.new()
-	add_child(stage)
-	stage.house(randi() % SongStage.BAND.size())
-	var scores := []
-	if final_scores and MPF.game:
-		for pl in MPF.game.players:
-			scores.append(int(pl.get("score", 0)))
-	stage.set_players(scores, 0, 0, [])
+	var bg := TextureRect.new()
+	bg.texture = GAMEOVER
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.stretch_mode = TextureRect.STRETCH_SCALE
+	bg.size = Vector2(1280, 720)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(bg)
 
 	var bill := PanelContainer.new()
 	var paper := StyleBoxFlat.new()
-	paper.bg_color = CREAM
-	paper.border_color = OX
-	paper.set_border_width_all(6)
+	paper.bg_color = NAVY
+	paper.border_color = GOLD
+	paper.set_border_width_all(2)
+	paper.content_margin_left = 40
+	paper.content_margin_right = 40
+	paper.content_margin_top = 24
+	paper.content_margin_bottom = 24
 	bill.add_theme_stylebox_override("panel", paper)
-	bill.position = SongStage.WINDOW.position
-	bill.size = SongStage.WINDOW.size
+	bill.size = Vector2(680, 330)
+	# Centred in the space between the LAST CALL headline (~y240) and the bottom edge.
+	bill.position = Vector2((1280 - bill.size.x) / 2, 315)
+	bill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bill)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 0)
+	box.add_theme_constant_override("separation", 16)
 	bill.add_child(box)
 
-	var band := PanelContainer.new()
-	var band_box := StyleBoxFlat.new()
-	band_box.bg_color = OX
-	band_box.content_margin_top = 4
-	band_box.content_margin_bottom = 8
-	band.add_theme_stylebox_override("panel", band_box)
-	box.add_child(band)
-	band.add_child(_label(title, 32, AMBER, preload("res://fonts/modern/Rye-Regular.ttf")))
-
-	var words := _label(body, body_size, INK, preload("res://fonts/modern/Oswald-Variable.ttf"))
+	var words := _label(body, body_size, CREAM, preload("res://fonts/modern/BebasNeue-Regular.ttf"))
 	words.autowrap_mode = TextServer.AUTOWRAP_WORD
-	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	words.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	var margin := MarginContainer.new()
-	for side in ["left", "right"]:
-		margin.add_theme_constant_override("margin_" + side, 22)
-	margin.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	margin.add_child(words)
-	box.add_child(margin)
+	words.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	box.add_child(words)
 
 
 func _label(text: String, size: int, color: Color, font: Font) -> Label:

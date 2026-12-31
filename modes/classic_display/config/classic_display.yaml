@@ -1,18 +1,30 @@
 #config_version=6
 
 mode:
-  start_events: ball_starting{machine.session_game == "classic"}
-  stop_events: ball_ended, game_will_end
+  start_events: game_started{machine.session_game == "classic"}
+  stop_events: game_ended
   stop_on_ball_end: false
   game_mode: false
   priority: 110
 
 slide_player:
-  mode_classic_display_started{player == 1 and ball == 1 and not is_extra_ball}:
+  mode_classic_display_started:
     classic:
-      tokens:
-        notice: Classic started
-  mode_classic_display_started{player != 1 or ball != 1 or is_extra_ball}:
-    classic:
-      tokens:
-        notice: Classic
+      action: play
+  classic_splash_show:
+    classic_splash:
+      action: play
+      priority: 200
+  classic_splash_hide:
+    classic_splash:
+      action: remove
+
+show_player:
+  classic_splash_show:
+    classic_splash_lightshow:
+      action: play
+      loops: -1
+      priority: 150
+  classic_splash_hide:
+    classic_splash_lightshow:
+      action: stop

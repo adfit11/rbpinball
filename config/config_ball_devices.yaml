@@ -3,6 +3,8 @@
 ball_devices:
   bd_outhole:
     ball_switches: s_trough_3_20
+    counter:
+      class: custom_code.volcano_outhole.VolcanoOutholeCounter
     # One switch can't count a pile of drained balls; a failed kick retries harder to push them all up.
     ejector:
       class: mpf.devices.ball_device.pulse_coil_ejector.PulseCoilEjector
@@ -34,12 +36,14 @@ ball_devices:
     eject_targets: playfield
     # No playfield switch may follow an eject; confirm soon so a quick return counts as a new entry.
     eject_timeouts: 3s
+    eject_all_events: game_will_end
 
   bd_classic_firepit:
     ball_switches: s_side_kicker_left_43
     eject_coil: c_side_kicker_left
     eject_targets: playfield
     eject_timeouts: 3s
+    eject_all_events: game_will_end
 
   bd_classic_subway_lock:
     counter:
@@ -53,7 +57,7 @@ ball_devices:
     eject_coil: c_subway_lock
     eject_targets: bd_classic_subway_kicker
     eject_timeouts: 2s
-    eject_all_events: tilt{machine.session_game == "classic"}, game_will_end{machine.session_game == "classic"}
+    eject_all_events: tilt{machine.session_game == "classic"}, game_will_end
 
   bd_classic_subway_kicker:
     ball_switches: s_subway_kicker_0
@@ -62,3 +66,4 @@ ball_devices:
     eject_coil: c_subway_kicker
     eject_targets: playfield
     eject_timeouts: 2s
+    eject_all_events: game_will_end

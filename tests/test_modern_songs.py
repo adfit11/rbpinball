@@ -7,7 +7,8 @@ from tests.modern_helpers import ModernTestCase
 class TestModernSongs(ModernTestCase):
 
     def start_slot(self, slot):
-        self.start_modern()
+        if not self.machine.game:
+            self.start_modern()
         self.player.modern_nickel = 1  # keep the nickel hunt quiet
         jukebox = self.machine.modes["modern_jukebox"]
         jukebox._start_song(jukebox.slots[slot - 1][1][0])
@@ -61,34 +62,13 @@ class TestModernSongs(ModernTestCase):
         self.assertIsNotNone(songs.rule)
         self.assertFalse(jukebox.clock_waiting)
 
-    def test_songs_are_not_introduced_but_a_round_prompt_plays(self):
-        self.start_modern()
-        self.player.modern_nickel = 1
+    def test_songs_are_not_introduced_but_mode_instructions_play(self):
         voices = []
         self.machine.events.add_handler("modern_voice", lambda **kwargs: voices.append(kwargs))
-        jukebox = self.machine.modes["modern_jukebox"]
-        jukebox.selector_open, jukebox.highlight = True, 0
-        jukebox._choose()  # the record is picked and its instructions go up
-        self.advance_time_and_run(.1)
-        self.assertTrue(voices[-1]["pool"] == "mc_mode_hurry_up" or voices[-1]["pool"].endswith("_prompt_hurry_up"))
-        self.advance_time_and_run(S.SONG_START_MS / 1000)
-        self.assertNotIn("mc_song_intro", [v["pool"] for v in voices])
-
-    def test_round_prompts_vary_between_characters(self):
-        from custom_code.modern.songs import SLOT_RULES
-        self.start_modern()
-        callouts = self.machine.modes["modern_callouts"]
-        for rule in SLOT_RULES.values():
-            prompts = [p for p in callouts.pools if p.endswith(f"_prompt_{rule.key}")]
-            self.assertGreaterEqual(len({p.split("_prompt_")[0] for p in prompts}), 2, rule.key)
-            heard = []
-            handler = self.machine.events.add_handler("modern_voice", lambda pool=None, **kwargs: heard.append(pool))
-            for _ in range(6):
-                self.post_event_with_params("modern_round_prompt", key=rule.key)
-                self.advance_time_and_run(.1)
-            self.machine.events.remove_handler_by_key(handler)
-            self.assertEqual(len(heard), 6)
-            self.assertTrue(all(a != b for a, b in zip(heard, heard[1:])), heard)
+        self.start_slot(1)
+        pools = [v["pool"] for v in voices]
+        self.assertNotIn("mc_song_intro", pools)
+        self.assertIn("mc_mode_hurry_up", pools)
 
     def test_every_slot_starts_its_rule(self):
         self.start_modern()
@@ -108,7 +88,7 @@ class TestModernSongs(ModernTestCase):
         self.hit_location(rule.target)
         self.assertEventCalled("modern_song_completed")
         self.assertIsNone(self.machine.modes["modern_jukebox"].song)
-        self.assertEqual(self.player.modern_songs_completed_ball, 1)
+        self.assertEqual(self.player.modern_bonus_songs, 1)
 
     def test_hurry_up_bottoms_out(self):
         self.start_slot(1)
@@ -140,17 +120,17 @@ class TestModernSongs(ModernTestCase):
         self.mock_event("modern_song_shot")
         self.hit_location("kitchen")
         self.assertEventCalled("modern_song_shot")
-        self.assertIn(("RUNG 1!", "75,000  •  Next 150,000"), [(o["title"], o["subtitle"]) for o in overlays])
-        self.assertEqual(rule.status(), "NEXT 150K AT THE KITCHEN")
+        self.assertIn(("RUNG 1!", "15,000  •  Next 30,000"), [(o["title"], o["subtitle"]) for o in overlays])
+        self.assertEqual(rule.status(), "NEXT 30K AT THE KITCHEN")
         self.assertEqual(rule.progress(), (1, 4))
 
-    def test_full_length_songs_are_capped_at_60_seconds(self):
+    def test_full_length_songs_are_capped_at_45_seconds(self):
         from unittest.mock import patch
         with patch("custom_code.modern.catalogue.mp3_length_ms", return_value=180_000):
             self.start_slot(2)
         jukebox = self.machine.modes["modern_jukebox"]
         self.assertLessEqual(jukebox.song_remaining(), S.ROUND_MS)
-        self.assertGreater(jukebox.song_remaining(), S.JACKPOT_ROUND_MS)
+        self.assertGreater(jukebox.song_remaining(), S.HURRY_MS)
         self.advance_time_and_run(S.ROUND_MS / 1000 + 1)
         self.assertIsNone(jukebox.song)
 
@@ -169,10 +149,19 @@ class TestModernSongs(ModernTestCase):
     def test_build_and_collect_pot(self):
         rule = self.start_slot(3)
         self.mock_event("modern_pot_spin")
-        self.spin()
-        self.assertEqual(rule.pot, S.POT_START * 4 + S.POT_STEP * 6)
-        self.assertEventCalledWith("modern_pot_spin", pot=rule.pot, gain=S.POT_START + 3 * S.POT_STEP)
+        for _ in range(3):
+            self.hit_and_release_switch("s_spinner_44")
+            self.advance_time_and_run(.05)
+        self.assertEqual(rule.pot, S.POT_START * 3 + S.POT_STEP * 3)
+        self.assertEventCalledWith("modern_pot_spin", pot=rule.pot, gain=S.POT_START + 2 * S.POT_STEP)
+        self.mock_event("modern_song_shot")
+        self.mock_event("modern_overlay")
+        expected = (rule.pot + S.POT_COLLECT_BONUS) * max(1, self.player.modern_song_multiplier)
         rule.on_location("bar")
+        self.advance_time_and_run(.05)
+        self.assertEventCalledWith("modern_song_shot", mode="build_and_collect")
+        self.assertEventCalledWith("modern_overlay", title=f"+{expected:,}", subtitle=f"BAR COLLECT (1/{S.POT_COLLECTS})",
+                                   ms=1500, style="gold")
         self.assertEqual(rule.pot, 0)
         self.assertEqual(rule.collects, 1)
 
@@ -229,8 +218,8 @@ class TestModernSongs(ModernTestCase):
     def test_jukebox_jackpot_status_shows_each_crater_value(self):
         rule = self.start_slot(5)
         rule.on_crater(4, False)
-        self.assertIn("1: 175K", rule.status())
-        self.assertIn("4: 325K", rule.status())
+        self.assertIn("1: 35K", rule.status())
+        self.assertIn("4: 65K", rule.status())
 
     def test_party_time_doubles_and_pays_last_dance(self):
         rule = self.start_slot(6)
@@ -255,9 +244,9 @@ class TestModernSongs(ModernTestCase):
         rule.on_location(rule.destination)
         self.assertTrue(rule.completed)
 
-    def test_request_night_all_five(self):
+    def test_request_night_any_four(self):
         rule = self.start_slot(8)
-        for loc in S.LOCATION_NAMES:
+        for loc in S.LOCATION_NAMES[:S.REQUESTS_TO_COMPLETE]:
             rule.on_location(loc)
         self.assertTrue(rule.completed)
 
@@ -266,7 +255,7 @@ class TestModernSongs(ModernTestCase):
         start = self.player.score
         self.hit_and_release_switch("s_bottom_bumpers_13")
         self.advance_time_and_run(.1)
-        self.assertEqual(self.player.score - start, 5000)
+        self.assertEqual(self.player.score - start, S.SCORE_SWITCH_HIGH * S.DANCE_FACTOR)
         for _ in range(S.DANCE_HITS - 1):
             rule.on_bumper()
         self.assertTrue(rule.completed)
@@ -309,11 +298,10 @@ class TestModernSongs(ModernTestCase):
         self.machine.events.add_handler("modern_callout", lambda pool=None, **kwargs: posted.append(pool))
         for slot, rule in SLOT_RULES.items():
             self.assertIn(f"mc_mode_{rule.key}", pools)
-            self.assertTrue(any(p.endswith(f"_prompt_{rule.key}") for p in pools))
             del posted[:]
             jukebox._start_song(jukebox.slots[slot - 1][1][0])
             self.advance_time_and_run(.2)
-            intro = ["mc_song_start"] + ([rule.intro_pool] if rule.intro_pool else [])
+            intro = ["mc_song_start", f"mc_mode_{rule.key}"] + ([rule.intro_pool] if rule.intro_pool else [])
             self.assertEqual([p for p in posted if p in intro], intro)
             self.assertTrue(all(p in pools for p in intro))
             jukebox.end_song()
@@ -336,13 +324,15 @@ class TestModernSongs(ModernTestCase):
 
     def test_ball_hold_pauses_the_hurry_up(self):
         rule = self.start_slot(1)
-        self.post_event("modern_song_paused", .1)
+        self.machine.events.post("modern_ball_held", hole="bar")
+        self.advance_time_and_run(.1)
         value = rule.value()
         self.advance_time_and_run(S.HURRY_MS / 1000 + 2)
         self.assertEqual(rule.value(), value)
         self.assertFalse(rule.completed)
         self.assertIsNotNone(self.machine.modes["modern_songs"].rule)
-        self.post_event("modern_song_resumed", .1)
+        self.machine.events.post("modern_ball_released", hole="bar")
+        self.advance_time_and_run(.1)
         self.advance_time_and_run(S.HURRY_MS / 1000 + 1)
         self.assertIsNone(self.machine.modes["modern_songs"].rule)
 
