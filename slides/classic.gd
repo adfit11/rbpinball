@@ -588,7 +588,7 @@ func _render() -> void:
 	elif not ball_active:
 		card_label.text = "SKILL SHOT"
 		card_title.text = "FREEZE & PLUNGE"
-		card_detail.text = "Tap Right Green to freeze lights for 5 s, then shoot the lit top drop!"
+		card_detail.text = "Tap Right Green to freeze lights for 6 s, then shoot the lit top drop!"
 	elif special_ready:
 		card_label.text = "SPECIAL LIT"
 		card_title.text = "SHOOT THE BAR"
@@ -756,7 +756,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 		"classic_bouncer_save":
 			_show_overlay("BOUNCER SAVE!", "Left outlane saved — back on the floor", 1700, TEAL)
 		"classic_side_door_save":
-			_show_overlay("SIDE DOOR SAVE!", "Returned to the shooter lane", 1700, TEAL)
+			_show_overlay("SIDE DOOR SAVE!", "Back to the shooter — Extra Ball lit at Kitchen for 10 s!", 2000, TEAL)
 		"classic_bar_tab_lit":
 			_show_overlay("SONG BONUS FULL!", "Shoot the Bar to collect full Song Bonus", 2000, BRASS)
 		"classic_bar_tab_collect":

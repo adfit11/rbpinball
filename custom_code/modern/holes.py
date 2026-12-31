@@ -22,6 +22,7 @@ class ModernHoles(Mode):
 
     def mode_start(self, **kwargs):
         self.hold_ms = {}
+        self._timed_extra_ball = False
         for hole, event in HOLES.items():
             self.add_mode_event_handler(event, self._captured, hole=hole)
         for device in DEVICES:
@@ -29,6 +30,7 @@ class ModernHoles(Mode):
         for hole, (_, device) in BALL_HOLDS.items():
             self.add_mode_event_handler(f"balldevice_{device}_ball_eject_success", self._resync, hole=hole)
         self.add_mode_event_handler("modern_light_extra_ball", self._light_extra_ball)
+        self.add_mode_event_handler("modern_side_door_save", self._light_side_door_extra_ball)
         self.add_mode_event_handler("modern_light_special", self._light_special)
         self._show()
 
@@ -50,6 +52,8 @@ class ModernHoles(Mode):
         song = song_mode_running(self.machine)  # a lit extra ball or special waits for the song to end
         if hole == "kitchen" and self.player.modern_extra_ball_lit and not song:
             self.player.modern_extra_ball_lit = 0
+            self._timed_extra_ball = False
+            self.delay.remove("side_door_extra_ball")
             self.player.modern_extra_balls_earned += 1
             self.machine.events.post("modern_award_extra_ball")
             self.machine.events.post("modern_callout", pool="mc_extra_ball")
@@ -110,6 +114,9 @@ class ModernHoles(Mode):
     def _light_extra_ball(self, **kwargs):
         player = self.player
         if player.modern_extra_ball_lit:
+            if self._timed_extra_ball:
+                self._timed_extra_ball = False
+                self.delay.remove("side_door_extra_ball")
             return
         if player.modern_extra_balls_earned >= settings.MAX_EXTRA_BALLS:
             points = award(self.machine, settings.SCORE_EXTRA_BALL_OVERFLOW, "extra_ball_overflow")
@@ -118,8 +125,31 @@ class ModernHoles(Mode):
                                      subtitle=f"Max Extra Balls reached  •  +{points:,}", ms=2200, style="gold")
             return
         player.modern_extra_ball_lit = 1
+        self._timed_extra_ball = False
         self.machine.events.post("modern_extra_ball_lit")
         self.machine.events.post("modern_callout", pool="mc_extra_ball_lit")
+        self._show()
+
+    def _light_side_door_extra_ball(self, **kwargs):
+        player = self.player
+        if player.modern_extra_ball_lit:
+            if self._timed_extra_ball:
+                self.delay.reset(ms=settings.SIDE_DOOR_EXTRA_BALL_MS, name="side_door_extra_ball",
+                                 callback=self._expire_side_door_extra_ball)
+            return
+        if player.modern_extra_balls_earned >= settings.MAX_EXTRA_BALLS:
+            return
+        player.modern_extra_ball_lit = 1
+        self._timed_extra_ball = True
+        self.delay.reset(ms=settings.SIDE_DOOR_EXTRA_BALL_MS, name="side_door_extra_ball",
+                         callback=self._expire_side_door_extra_ball)
+        self._show()
+
+    def _expire_side_door_extra_ball(self, **kwargs):
+        if not self._timed_extra_ball:
+            return
+        self._timed_extra_ball = False
+        self.player.modern_extra_ball_lit = 0
         self._show()
 
     def _light_special(self, **kwargs):
@@ -138,6 +168,8 @@ class ModernHoles(Mode):
         lamps.set("special", settings.LOCATIONS["bar"][1], FLASH if special else 0)
 
     def mode_stop(self, **kwargs):
+        self._timed_extra_ball = False
+        self.delay.remove("side_door_extra_ball")
         self.player.modern_extra_ball_lit = 0
         try:
             self.lamps.clear("extra_ball")

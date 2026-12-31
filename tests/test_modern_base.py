@@ -286,7 +286,7 @@ class TestModernJukebox(ModernTestCase):
         self.assertEventCalled("modern_lamps_frozen")
         frozen_drop = targets.drop_index
         frozen_crater = targets.crater_index
-        self.advance_time_and_run(4.5)
+        self.advance_time_and_run(5.5)
         self.assertEqual(targets.drop_index, frozen_drop)
         self.assertEqual(targets.crater_index, frozen_crater)
         self.advance_time_and_run(1.0)
@@ -743,3 +743,8 @@ class TestModernBallFeatures(ModernTestCase):
         self.assertEventCalled("modern_side_door_save", 1)
         self.assertEventCalled("modern_close_gate", 1)
         self.assertLightColor("l_side_door_monitor", "off")
+        self.assertEqual(self.player.modern_extra_ball_lit, 1)
+        self.advance_time_and_run(9.5)
+        self.assertEqual(self.player.modern_extra_ball_lit, 1)
+        self.advance_time_and_run(1.0)
+        self.assertEqual(self.player.modern_extra_ball_lit, 0)

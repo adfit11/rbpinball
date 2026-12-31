@@ -819,7 +819,7 @@ func _render_card(active: Dictionary) -> void:
 		label = "SKILL SHOT"
 		title = _accent("DROP THE NEEDLE")
 		line = "Hit the lit top drop  •  +25,000, Encore & Bouncer"
-		detail = "Tap Right Green to freeze the cascade (5 s)"
+		detail = "Tap Right Green to freeze the cascade (6 s)"
 	elif int(active.get("modern_nickel", 0)) > 0 and int(active.get("modern_locked_balls", 0)) >= 2:
 		label = "RENT PARTY READY"
 		title = "HIT THE " + _accent("JUKEBOX")
@@ -1631,7 +1631,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 		"modern_open_gate":
 			show_overlay("SIDE DOOR OPEN!", "Right outlane returns your ball to the plunger", 2200, TEAL)
 		"modern_side_door_save":
-			show_overlay("SIDE DOOR SAVE!", "Back to the plunger — shoot again!", 1800, TEAL)
+			show_overlay("SIDE DOOR SAVE!", "Back to the plunger — Extra Ball lit at Kitchen for 10 s!", 2000, TEAL)
 		"modern_extra_ball_lit":
 			show_overlay("EXTRA BALL IS LIT", "Shoot the Kitchen", 1500, TEAL, _extra_ball_lit)
 		"modern_pot_spin":
