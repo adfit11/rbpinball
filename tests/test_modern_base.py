@@ -53,6 +53,30 @@ class TestModernStack(ModernTestCase):
             self.advance_time_and_run(.05)
         self.assertEventCalled("modern_location_hit", 1)
 
+    def test_spinner_chatter_is_not_a_spin(self):
+        self.start_modern()
+        self.mock_event("modern_spin")
+        self.mock_event("modern_location_hit")
+        start = self.player.score
+        for _ in range(3):  # three lone rattles, each well apart, as a coil or the ball shakes the spinner
+            self.spin(turns=settings.SPIN_CONFIRM_PULSES - 1)
+            self.advance_time_and_run(1)
+        self.assertEventNotCalled("modern_spin")
+        self.assertEventNotCalled("modern_location_hit")
+        self.assertEqual(self.player.score, start)
+        self.spin(turns=10)
+        self.assertEventCalled("modern_spin", 10)
+        self.assertEventCalled("modern_location_hit", 1)
+
+
+    def test_a_spin_soon_after_the_last_is_the_same_bandstand_visit(self):
+        self.start_modern()
+        self.mock_event("modern_location_hit")
+        self.spin()
+        self.advance_time_and_run(settings.BANDSTAND_QUIET_MS / 1000 - .15)
+        self.spin()  # it starts inside the quiet window, though it is confirmed after it
+        self.assertEventCalled("modern_location_hit", 1)
+
 
 class TestModernNickels(ModernTestCase):
 
@@ -133,10 +157,22 @@ class TestModernNickels(ModernTestCase):
         self.start_modern()
         self.player.modern_nickel_step = 4
         self.player.modern_nickel_progress = 4
+        self.mock_event("modern_nickel_round")
+        pools = []
+        self.machine.events.add_handler("modern_voice", lambda pool, **kwargs: pools.append(pool))
         start = self.player.score
         self.hit_location(self.player.modern_nickel_target)
         self.assertEqual(self.player.modern_nickel_step, 0)
         self.assertEqual(self.player.modern_nickel_cycle, 1)
+        self.assertEventCalledWith("modern_nickel_round", multiplier=2)
+        lamps = director(self.machine)
+        for _, light, _ in settings.LOCATIONS.values():
+            self.assertEqual(lamps.state(light), FLASH)
+        self.advance_time_and_run(6)
+        for _, light, _ in settings.LOCATIONS.values():
+            self.assertEqual(lamps.state(light), OFF)  # the player holds the nickel, so nothing is directed
+        self.assertIn("mc_nickel_round", pools)
+        self.assertLess(pools.index(next(p for p in pools if p.endswith("_nickel"))), pools.index("mc_nickel_round"))
         self.assertGreaterEqual(self.player.score - start, settings.SCORE_NICKEL)
         self.player.modern_nickel = 0
         self.post_event("modern_nickel_spent", .1)
@@ -592,31 +628,59 @@ class TestModernBallFeatures(ModernTestCase):
         self.assertEventCalled("modern_drop_the_needle")
         self.assertFalse(targets.skill_window)
 
-    def test_kicking_target_is_a_plain_switch(self):
+    def _hunt_with_progress(self, progress):
         self.start_modern()
+        nickels = self.machine.modes["modern_nickels"]
+        self.player.modern_sets_completed = 3  # a 4-shot nickel (Set 4)
+        self.player.modern_nickel_cost = nickels.cost()
+        self.player.modern_nickel_progress = progress
+        nickels._show()
         self.mock_event("modern_location_hit")
+        self.mock_event("modern_nickel_lost")
+        self.mock_event("modern_voice")
+
+    def test_back_door_costs_the_shots_toward_the_next_nickel(self):
+        self._hunt_with_progress(2)
+        target = self.player.modern_nickel_target
         start = self.player.score
-        self.hit_and_release_switch("s_kicking_target_26")
+        self.hit_and_release_switch(settings.BACK_DOOR_SWITCH)
         self.advance_time_and_run(.1)
+        self.assertEventCalledWith("modern_nickel_lost", lost=2, cost=4)
+        self.assertEventCalled("modern_voice")
         self.assertEventNotCalled("modern_location_hit")
-        self.assertEqual(self.player.score - start, settings.SCORE_SWITCH_HIGH)
+        self.assertEqual(self.player.modern_nickel_progress, 0)
+        self.assertEqual(self.player.modern_nickel_target, target)
+        self.assertEqual(self.player.score, start)
+
+    def test_back_door_with_nothing_to_lose_is_quiet(self):
+        self._hunt_with_progress(0)
+        self.hit_and_release_switch(settings.BACK_DOOR_SWITCH)
+        self.advance_time_and_run(.1)
+        self.assertEventNotCalled("modern_nickel_lost")
+        self.assertEventNotCalled("modern_voice")
+
+    def test_back_door_does_nothing_during_a_song(self):
+        self._hunt_with_progress(2)
+        self.machine.modes["modern_nickels"]._suspend()
+        self.hit_and_release_switch(settings.BACK_DOOR_SWITCH)
+        self.advance_time_and_run(.1)
+        self.assertEventNotCalled("modern_nickel_lost")
+        self.assertEqual(self.player.modern_nickel_progress, 2)
 
     def test_playfield_anchored_drop_and_spinner_scoring(self):
         self.start_modern()
         targets = self.machine.modes["modern_targets"]
         lamps = director(self.machine)
-        # Unlit spinner = 250, lit Bandstand (L46) spinner = 1,000
+        # Unlit spinner = 250/turn, lit Bandstand (L46) spinner = 1,000/turn
         lamps.clear("nickel")
         self.machine.modes["modern"]._last_spin = self.machine.clock.get_time()
         before = self.player.score
-        self.hit_and_release_switch("s_spinner_44")
-        self.advance_time_and_run(.05)
-        self.assertEqual(self.player.score - before, settings.SCORE_SPIN)
+        self.spin(turns=settings.SPIN_CONFIRM_PULSES)
+        self.assertEqual(self.player.score - before, settings.SCORE_SPIN * settings.SPIN_CONFIRM_PULSES)
         lamps.set("nickel", "l_xxx_46", FLASH)
         before = self.player.score
-        self.hit_and_release_switch("s_spinner_44")
-        self.advance_time_and_run(.05)
-        self.assertEqual(self.player.score - before, settings.SCORE_SPIN_LIT)
+        self.spin(turns=settings.SPIN_CONFIRM_PULSES)
+        self.assertEqual(self.player.score - before, settings.SCORE_SPIN_LIT * settings.SPIN_CONFIRM_PULSES)
         # Drop target: 500 unlit, 5,000 cascade-lit, 1,000 after bank complete
         targets.delay.remove("drops")
         targets.drop_index = 1

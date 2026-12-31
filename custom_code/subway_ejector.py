@@ -16,7 +16,7 @@ class InterlockedSubwayEjector(PulseCoilEjector):
     Startup recovery and MPF eject requests share this interlock.
     """
 
-    __slots__ = ["guard", "_timer", "_reported_fault", "_retry_timer"]
+    __slots__ = ["guard", "_timer", "_reported_fault", "_retry_timer", "_shaken"]
 
     def __init__(self, config, ball_device, machine):
         super().__init__(config, ball_device, machine)
@@ -24,6 +24,7 @@ class InterlockedSubwayEjector(PulseCoilEjector):
         self._timer = None
         self._reported_fault = False
         self._retry_timer = None
+        self._shaken = False
         for state in (0, 1):
             machine.switch_controller.add_switch_handler(
                 "s_subway_kicker_0", self._observe, state=state)
@@ -48,6 +49,7 @@ class InterlockedSubwayEjector(PulseCoilEjector):
     def rearm(self):
         self.guard.rearm()
         self._reported_fault = False
+        self._shaken = False
 
     def _observe(self):
         now = self.machine.clock.get_time()
@@ -57,7 +59,8 @@ class InterlockedSubwayEjector(PulseCoilEjector):
             self._reported_fault = True
             self.ball_device.log.error("Subway release interlock: %s", self.guard.reason)
             self.machine.events.post("subway_release_interlock_failed", reason=self.guard.reason)
-            if self.guard.reason == MISSED_KICKER and self.machine.game and self._retry_timer is None:
+            if self.guard.reason == MISSED_KICKER and self._retry_timer is None and (
+                    self.machine.game or not self._lock_active()):
                 self._retry_timer = self.machine.clock.loop.call_later(RETRY_DELAY_S, self._retry_release)
         if self._timer is not None:
             self._timer.cancel()
@@ -87,14 +90,35 @@ class InterlockedSubwayEjector(PulseCoilEjector):
             self.ball_device.log.warning("Subway release blocked by kicker interlock")
             self.machine.events.post("subway_release_interlock_blocked", state=self.guard.state)
             return False
+        self._shaken = False
         self._observe()
         return True
 
+    def _lock_active(self):
+        return self.machine.switch_controller.is_active(self.machine.switches["s_subway_lock_10"])
+
     def _retry_release(self):
-        """A release that never reached the kicker left the ball in the lock mid-game: pulse again."""
+        """A release never reached the kicker. A ball that left the lock usually stops just short of the
+        kicker switch: one more release pulse shakes it on, and failing that the kicker fires blind.
+        A ball still in the lock (mid-game) is released again."""
         self._retry_timer = None
         kicker = self.machine.switch_controller.is_active(self.machine.switches["s_subway_kicker_0"])
-        if self.guard.state != "failed" or self.guard.reason != MISSED_KICKER or not self.machine.game or kicker:
+        if self.guard.state != "failed" or self.guard.reason != MISSED_KICKER or kicker:
+            return
+        if not self._lock_active():
+            if not self._shaken:
+                self._shaken = True
+                self._reported_fault = False
+                self.ball_device.log.warning("Subway release missed the kicker; pulsing again to shake the ball on")
+                self.machine.events.post("subway_release_shake")
+                self.guard.rearm()
+                self.guard.request(self.machine.clock.get_time(), False)
+                self.config["eject_coil"].pulse()
+                self._observe()
+            elif self.machine.ball_devices["bd_classic_subway_kicker"].ejector.blind_kick():
+                self.rearm()
+            return
+        if not self.machine.game:
             return
         self.ball_device.log.warning("Subway release missed the kicker; retrying the lock release")
         self.machine.events.post("subway_release_retry")

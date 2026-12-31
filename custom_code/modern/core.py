@@ -9,7 +9,7 @@ from custom_code.modern.scoring import award
 BASE_SWITCHES = {
     "s_top_bumpers_35": "bumper", "s_bottom_bumpers_13": "bumper", "s_10_points_15": "standup",
     "s_rollunder_25": "rollunder", "s_return_left_16": "left_return",
-    "s_outlane_left_6": "outlane", "s_outlane_right_5": "outlane", "s_kicking_target_26": "kicking",
+    "s_outlane_left_6": "outlane", "s_outlane_right_5": "outlane",
 }
 HIGH_SWITCHES = {"bumper", "rollunder", "kicking"}
 TASK_EVENTS = (
@@ -46,6 +46,8 @@ class ModernCore(Mode):
         self.green_owner = None
         self._green_down_at = None
         self._last_spin = -100
+        self._spin_pulses = []  # turns of a spin not yet confirmed as real
+        self._spin_at = -100  # the last confirmed turn
         self._set_tilt_warnings(settings.WARNINGS_TO_TILT)
 
         for switch, kind in BASE_SWITCHES.items():
@@ -53,6 +55,7 @@ class ModernCore(Mode):
         for switch, location in LOCATION_SWITCHES.items():
             self.add_mode_event_handler(switch + "_active", self._location_switch, location=location)
         self.add_mode_event_handler("s_spinner_44_active", self._spin)
+        self.add_mode_event_handler(settings.BACK_DOOR_SWITCH + "_active", self._back_door)
         self.add_mode_event_handler(settings.TAP_SWITCH + "_active", self._green_down)
         self.add_mode_event_handler(settings.TAP_SWITCH + "_inactive", self._green_up)
         select_switch = self.select_switch()
@@ -103,16 +106,31 @@ class ModernCore(Mode):
         award(self.machine, base, kind, factor)
         self.machine.events.post("modern_" + kind + "_hit")
 
+    def _back_door(self, **kwargs):
+        self.machine.events.post("modern_back_door")
+
     def _location_switch(self, location, **kwargs):
         self.location_hit(location)
 
     def _spin(self, **kwargs):
         now = self.machine.clock.get_time()
+        gap = settings.SPIN_GAP_MS / 1000
+        if now - self._spin_at > gap:
+            if self._spin_pulses and now - self._spin_pulses[-1] > gap:
+                self._spin_pulses.clear()  # a lone chatter, not a spin
+            self._spin_pulses.append(now)
+            if len(self._spin_pulses) < settings.SPIN_CONFIRM_PULSES:
+                return
+        turns = len(self._spin_pulses) or 1
+        started = self._spin_pulses[0] if self._spin_pulses else now
+        self._spin_pulses.clear()
+        self._spin_at = now
         bandstand_lamp = settings.LOCATIONS["bandstand"][1]
         spin_value = settings.SCORE_SPIN_LIT if self.lamps.state(bandstand_lamp) else settings.SCORE_SPIN
-        award(self.machine, spin_value, "spinner")
-        self.machine.events.post("modern_spin")
-        if now - self._last_spin >= settings.BANDSTAND_QUIET_MS / 1000:
+        for _ in range(turns):
+            award(self.machine, spin_value, "spinner")
+            self.machine.events.post("modern_spin")
+        if started - self._last_spin >= settings.BANDSTAND_QUIET_MS / 1000:
             self.location_hit("bandstand")
         self._last_spin = now
 

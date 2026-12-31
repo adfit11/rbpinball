@@ -18,6 +18,7 @@ class ModernNickels(Mode):
         self.player.modern_nickel_cost = self.cost()
         self.add_mode_event_handler("modern_location_hit", self._location_hit)
         self.add_mode_event_handler("modern_floor_nickel", self._floor_nickel)
+        self.add_mode_event_handler("modern_back_door", self._back_door)
         self.add_mode_event_handler("modern_nickel_spent", self._spent)
         self.add_mode_event_handler("modern_extra_ball_lit", self._extra_ball_lit)
         self.add_mode_event_handler("modern_set_completed", self._set_completed)
@@ -125,11 +126,33 @@ class ModernNickels(Mode):
         value = min(settings.SCORE_NICKEL_CAP, settings.SCORE_NICKEL * 2 ** self.player.modern_nickel_cycle)
         self.player.modern_nickel_progress = 0
         self.player.modern_nickel_step += 1
-        if self.player.modern_nickel_step >= len(settings.NICKEL_COSTS):
+        new_round = self.player.modern_nickel_step >= len(settings.NICKEL_COSTS)
+        if new_round:
             self.player.modern_nickel_step = 0
             self.player.modern_nickel_cycle += 1
         self.player.modern_nickel_cost = self.cost()
         self._give_nickel(value, location)
+        if new_round:
+            self._new_round()
+
+    def _new_round(self):
+        """Nickels cost one shot again and pay double: the MC says so and every club lamp flashes."""
+        self.machine.events.post("modern_callout", pool="mc_nickel_round", queue=True)
+        self.machine.events.post("modern_nickel_round", multiplier=2 ** self.player.modern_nickel_cycle)
+        for _, light, _ in settings.LOCATIONS.values():
+            self.lamps.set("nickel_round", light, FLASH)
+        self.delay.reset(ms=settings.NICKEL_ROUND_FLASH_MS, name="nickel_round",
+                         callback=lambda: self.lamps.clear("nickel_round"))
+
+    def _back_door(self, **kwargs):
+        """Big Otis turns the player away at the back door: the shots toward the next nickel are lost."""
+        lost = self.player.modern_nickel_progress
+        if not self.hunting() or not lost:
+            return
+        self.player.modern_nickel_progress = 0
+        self.machine.events.post("modern_callout", pool="doorman_back_door")
+        self.machine.events.post("modern_nickel_lost", lost=lost, cost=self.cost())
+        self._show()
 
     def _floor_nickel(self, **kwargs):
         if self.player.modern_nickel:
@@ -156,5 +179,6 @@ class ModernNickels(Mode):
         self.player.modern_nickel_target = ""
         try:
             self.lamps.clear("nickel")
+            self.lamps.clear("nickel_round")
         except KeyError:
             pass

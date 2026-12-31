@@ -11,6 +11,10 @@ LOCATIONS = {
 }
 LOCATION_NAMES = tuple(LOCATIONS)
 BANDSTAND_QUIET_MS = 1000
+# The spinner switch chatters when the ball or a coil shakes the playfield; a spin only counts once it
+# has turned this many times with no pause longer than SPIN_GAP_MS, then every turn of it counts.
+SPIN_CONFIRM_PULSES = 4
+SPIN_GAP_MS = 500
 
 # Base scoring (before the song multiplier)
 SCORE_SWITCH = 500            # standup, left return, outlanes
@@ -37,6 +41,7 @@ NICKEL_COSTS = (1, 1, 1, 1, 1)
 # Input
 SELECT_SWITCH = "s_green_button_right_56"
 TAP_SWITCH = "s_green_button_right_56"
+BACK_DOOR_SWITCH = "s_kicking_target_26"  # the one penalty: it costs the shots made toward the next nickel
 SELECT_HOLD_MS = 2000
 SONG_READ_MS = 8000  # instructions display time before the ball is released to the shooter and the round starts
 SONG_START_MS = 4000  # the artist's song starts this long after the pick, over the crackle
@@ -88,6 +93,7 @@ WARNINGS_TO_TILT = 2  # one warning, then tilt
 
 # Callouts
 QUIP_GAP_MS = 20_000
+NICKEL_ROUND_FLASH_MS = 3_000  # every club lamp flashes this long when the nickel round restarts at double value
 TARGET_REMINDER_MS = 12_000  # repeat the nickel target callout this often while hunting
 QUIP_CHANCE = 0.35
 QUIP_CHECK_MS = 5_000
