@@ -1,0 +1,85 @@
+"""Build docs/art/playfield/overlay_noir.psd — the combined playfield overlay:
+zone scene vignettes (docs/art/playfield/zone_*.png, the painted-noir style of
+final/backglass.png) feathered into the deep navy field, with every label layer
+on top. Zone-name labels are nudged clear of their scenes; scoring annotations
+keep their mapped positions.
+
+Canvas is the composite space: 4x the 749x1468 field mask space.
+Run: ~/tools/psd-venv/bin/python tools/build_overlay_psd.py
+"""
+
+import os
+import sys
+
+from PIL import Image
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from build_labels_psd import LABELS, render  # noqa: E402
+from build_scenes_psd import scene_tile, SCENES  # noqa: E402
+
+PLAYFIELD = os.path.join(ROOT, "docs", "art", "playfield")
+OUT = os.path.join(PLAYFIELD, "overlay_noir.psd")
+
+W, H = 2996, 5872
+SX, SY = W / 518.0, H / 1024.0
+NAVY = "#0d1424"
+
+# Zone-name labels moved to sit clear of their scene vignettes (map px centres).
+LABEL_MOVES = {
+    "BAR": (252, 140),        # over the counter inside the bar scene
+    "COAT CHECK": (283, 224), # just above the coat-check vignette
+    "KITCHEN": (95, 362),     # just above the kitchen vignette
+    "BOOTHS": (488, 342),     # higher up the right lane, above the vignette
+}
+
+from psd_tools import PSDImage  # noqa: E402
+from psd_tools.api.layers import PixelLayer  # noqa: E402
+
+
+def build():
+    psd = PSDImage.new(mode="RGB", size=(W, H))
+
+    # Topmost first: labels, then scenes, then the navy field.
+    for name, text, fpath, size, color, angle, mx, my, weight in LABELS:
+        mx, my = LABEL_MOVES.get(name, (mx, my))
+        tile = render(text, fpath, size, color, angle, weight)
+        psd.append(PixelLayer.frompil(tile, psd, name,
+                                      left=int(mx * SX - tile.width / 2),
+                                      top=int(my * SY - tile.height / 2)))
+
+    scenes = []
+    for name, art, box in SCENES:
+        tile, x, y = scene_tile(os.path.join(PLAYFIELD, art), box)
+        scenes.append((tile, x, y))
+        psd.append(PixelLayer.frompil(tile, psd, name, left=x, top=y))
+
+    psd.append(PixelLayer.frompil(Image.new("RGBA", (W, H), NAVY), psd, "navy field"))
+
+    ref_path = os.path.join(PLAYFIELD, "labels_reference.jpg")
+    ref = Image.open(ref_path).convert("RGBA").resize((W, H), Image.LANCZOS)
+    guide = PixelLayer.frompil(ref, psd, "guide - reference map (hidden)")
+    guide.visible = False
+    psd.append(guide)
+
+    psd.save(OUT)
+    print(f"wrote {OUT}")
+
+    # Manual composite preview: navy -> scenes -> labels -> ghosted map.
+    preview = Image.new("RGBA", (W, H), NAVY)
+    for tile, x, y in scenes:
+        preview.alpha_composite(tile, (x, y))
+    for name, text, fpath, size, color, angle, mx, my, weight in LABELS:
+        mx, my = LABEL_MOVES.get(name, (mx, my))
+        tile = render(text, fpath, size, color, angle, weight)
+        preview.alpha_composite(tile, (int(mx * SX - tile.width / 2),
+                                       int(my * SY - tile.height / 2)))
+    ghost = ref.copy()
+    ghost.putalpha(110)
+    preview.alpha_composite(ghost)
+    preview.resize((518, 1024), Image.LANCZOS).convert("RGB").save("/tmp/overlay_preview.png")
+    print("preview /tmp/overlay_preview.png")
+
+
+if __name__ == "__main__":
+    build()
