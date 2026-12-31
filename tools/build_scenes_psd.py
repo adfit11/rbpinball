@@ -70,6 +70,83 @@ SCENES = [
     ("scene back door", "scene_backdoor.png", (45, 695, 170, 795)),
 ]
 
+def sign_tile(path, map_w, pre_crop=(0, 0, 0, 0), angle=0):
+    """Cut-out art generated on flat navy: key out the background colour, crop
+    to the alpha bounds and scale to `map_w` map px wide. `pre_crop` trims
+    (left, top, right, bottom) fractions off the source first; `angle` rotates
+    the finished cut-out counter-clockwise (for aiming arrows at shots)."""
+    im = Image.open(path).convert("RGBA")
+    l, t, r, b = pre_crop
+    im = im.crop((int(im.width * l), int(im.height * t),
+                  int(im.width * (1 - r)), int(im.height * (1 - b))))
+    px = im.load()
+    corners = [px[3, 3], px[im.width - 4, 3], px[3, im.height - 4], px[im.width - 4, im.height - 4]]
+    bg = corners[0]
+    import numpy as np
+    a = np.asarray(im, dtype=np.float32)
+    dist = np.sqrt(((a[:, :, :3] - np.array(bg[:3], dtype=np.float32)) ** 2).sum(axis=2))
+    # soft key: fully transparent near bg colour, opaque past the knee
+    alpha = np.clip((dist - 25) / 45.0, 0, 1)
+    a[:, :, 3] = alpha * 255
+    im = Image.fromarray(a.astype(np.uint8))
+    bbox = im.getbbox()
+    if bbox:
+        im = im.crop(bbox)
+    w = int(map_w * SX)
+    im = im.resize((w, int(im.height * w / im.width)), Image.LANCZOS)
+    if angle:
+        im = im.rotate(angle, expand=True, resample=Image.BICUBIC)
+    return im
+
+
+# Bespoke zone signage (transparent cut-outs), placed near each zone.
+# (layer name, art, map-width, centre x,y on the 518x1024 map)
+SIGNS = [
+    ("scene jukebox", "scene_jukebox.png", 150, 432, 175),
+    ("logo juke joint", "sign_logo.png", 160, 180, 45),
+    ("sign bar", "sign_bar.png", 55, 305, 95, (0, 0, 0, 0.42)),
+    ("sign coat check", "sign_coatcheck.png", 55, 362, 280),
+    ("sign bandstand", "sign_bandstand.png", 60, 85, 252),
+    ("sign kitchen", "sign_kitchen.png", 50, 150, 370, (0, 0, 0, 0.38)),
+    ("sign booths", "sign_booths.png", 55, 445, 402),
+    ("sign side door", "sign_sidedoor.png", 55, 448, 552, (0, 0, 0, 0.35)),
+    ("sign bouncer", "sign_bouncer.png", 60, 105, 682),
+]
+
+# Extra dancers — transparent cut-outs (keyed like the signage) scattered in the
+# remaining open floor pockets.
+EXTRA_DANCERS = [
+    ("dancers 5", "dance_5.png", 80, 200, 530),
+    ("dancers 6", "dance_6.png", 85, 95, 700),
+    ("dancers 7", "dance_7.png", 80, 385, 745),
+    ("dancer solo 1", "dancer_1.png", 55, 100, 570),
+    ("dancer solo 2", "dancer_2.png", 55, 420, 600),
+    ("dancer solo 3", "dancer_3.png", 55, 280, 830),
+    ("dancer solo 4", "dancer_4.png", 55, 105, 835),
+]
+
+# Playfield arrows aimed at shots, plus small club props to scatter on the
+# vignettes. Same cut-out spec, 6th field = pre_crop, 7th = rotation degrees.
+ARROWS = [
+    ("arrow left orbit", "arrow_straight.png", 30, 60, 240, (0, 0, 0, 0), 80),
+    ("arrow bar lane", "arrow_straight.png", 30, 290, 180, (0, 0, 0, 0), 90),
+    ("arrow gate", "arrow_curved.png", 32, 235, 455, (0, 0, 0, 0), 45),
+    ("arrow right orbit", "arrow_chevron.png", 30, 480, 545, (0, 0, 0, 0), 90),
+    ("arrow kitchen", "arrow_curved.png", 30, 95, 590, (0, 0, 0, 0), 120),
+]
+
+PROPS = [
+    ("prop cocktail", "prop_cocktail.png", 28, 300, 120),
+    ("prop bottle", "prop_bottle.png", 22, 445, 480),
+    ("prop ashtray", "prop_ashtray.png", 26, 450, 500),
+    ("prop mic", "prop_mic.png", 30, 85, 330),
+    ("prop record", "prop_record.png", 28, 330, 820),
+    ("prop hat", "prop_hat.png", 30, 330, 320),
+    ("prop tickets", "prop_tickets.png", 26, 240, 330),
+    ("prop sax", "prop_sax.png", 28, 95, 360),
+    ("prop candle", "prop_candle.png", 22, 430, 540),
+]
+
 # Dancing couples on the open floor, flanking the centre lamp column.
 DANCERS = [
     ("dancers 1", "dance_1.png", (145, 605, 220, 700)),

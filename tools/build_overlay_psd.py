@@ -16,7 +16,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_labels_psd import LABELS, render  # noqa: E402
-from build_scenes_psd import scene_tile, SCENES, DANCERS  # noqa: E402
+from build_scenes_psd import scene_tile, sign_tile, SCENES, DANCERS, SIGNS, EXTRA_DANCERS, ARROWS, PROPS  # noqa: E402
 
 PLAYFIELD = os.path.join(ROOT, "docs", "art", "playfield")
 OUT = os.path.join(PLAYFIELD, "overlay_noir.psd")
@@ -50,6 +50,17 @@ def build():
                                       left=int(mx * SX - tile.width / 2),
                                       top=int(my * SY - tile.height / 2)))
 
+    # Signage sits above the vignettes, below the text labels.
+    signs = []
+    for spec in SIGNS + EXTRA_DANCERS + ARROWS + PROPS:
+        name, art, mw, cx, cy = spec[0], spec[1], spec[2], spec[3], spec[4]
+        pre = spec[5] if len(spec) > 5 else (0, 0, 0, 0)
+        angle = spec[6] if len(spec) > 6 else 0
+        tile = sign_tile(os.path.join(PLAYFIELD, art), mw, pre, angle)
+        x, y = int(cx * SX - tile.width / 2), int(cy * SY - tile.height / 2)
+        signs.append((tile, x, y))
+        psd.append(PixelLayer.frompil(tile, psd, name, left=x, top=y))
+
     scenes = []
     for spec in SCENES + DANCERS:
         name, art, box = spec[0], spec[1], spec[2]
@@ -69,9 +80,11 @@ def build():
     psd.save(OUT)
     print(f"wrote {OUT}")
 
-    # Manual composite preview: navy -> scenes -> labels -> ghosted map.
+    # Manual composite preview: navy -> scenes -> signs -> labels -> ghosted map.
     preview = Image.new("RGBA", (W, H), NAVY)
     for tile, x, y in scenes:
+        preview.alpha_composite(tile, (x, y))
+    for tile, x, y in signs:
         preview.alpha_composite(tile, (x, y))
     for name, text, fpath, size, color, angle, mx, my, weight in LABELS:
         mx, my = LABEL_MOVES.get(name, (mx, my))
