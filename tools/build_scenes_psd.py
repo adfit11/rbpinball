@@ -70,25 +70,51 @@ SCENES = [
     ("scene back door", "scene_backdoor.png", (45, 695, 170, 795)),
 ]
 
+def cutout(im, global_key=None):
+    """Crisp cut-out: flood-fill the background colour in from every edge point
+    so only the border-connected backdrop goes transparent (interior darks
+    survive), then tighten and lightly soften the edge. With `global_key` =
+    (r, g, b, dist), pixels within `dist` of that colour anywhere — including
+    enclosed pockets — are also removed (use for art lifted from a scene)."""
+    seeds = ([(x, 0) for x in range(0, im.width, 25)] +
+             [(x, im.height - 1) for x in range(0, im.width, 25)] +
+             [(0, y) for y in range(0, im.height, 25)] +
+             [(im.width - 1, y) for y in range(0, im.height, 25)])
+    px = im.load()
+    import numpy as np
+    bgc = np.array(px[2, 2][:3], dtype=np.float32)
+    for s in seeds:
+        # only flood where the seed is actually backdrop, so we never spill
+        # into foreground shapes touching the frame
+        if np.sqrt(((np.array(px[s[0], s[1]][:3], dtype=np.float32) - bgc) ** 2).sum()) < 60:
+            ImageDraw.floodfill(im, s, (0, 255, 0, 255), thresh=70)
+    a = np.array(im)
+    flooded = (a[:, :, 1] == 255) & (a[:, :, 0] == 0)
+    if global_key:
+        bg = np.array(global_key[:3], dtype=np.float32)
+        dist = np.sqrt(((a[:, :, :3].astype(np.float32) - bg) ** 2).sum(axis=2))
+        flooded |= dist < global_key[3]
+    alpha = np.where(flooded, 0, 255).astype(np.uint8)
+    a[:, :, 3] = alpha
+    im = Image.fromarray(a)
+    # morphological open: erase specks/stars, keep large shapes; then tighten
+    a3 = im.getchannel("A").filter(ImageFilter.MinFilter(9)).filter(ImageFilter.MaxFilter(9))
+    a3 = a3.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(0.8))
+    im.putalpha(a3)
+    return im
+
+
 def sign_tile(path, map_w, pre_crop=(0, 0, 0, 0), angle=0):
-    """Cut-out art generated on flat navy: key out the background colour, crop
-    to the alpha bounds and scale to `map_w` map px wide. `pre_crop` trims
-    (left, top, right, bottom) fractions off the source first; `angle` rotates
-    the finished cut-out counter-clockwise (for aiming arrows at shots)."""
+    """Cut-out art generated on flat navy: remove the border-connected
+    background, crop to the alpha bounds and scale to `map_w` map px wide.
+    `pre_crop` trims (left, top, right, bottom) fractions off the source first;
+    `angle` rotates the finished cut-out counter-clockwise."""
     im = Image.open(path).convert("RGBA")
     l, t, r, b = pre_crop
     im = im.crop((int(im.width * l), int(im.height * t),
                   int(im.width * (1 - r)), int(im.height * (1 - b))))
-    px = im.load()
-    corners = [px[3, 3], px[im.width - 4, 3], px[3, im.height - 4], px[im.width - 4, im.height - 4]]
-    bg = corners[0]
-    import numpy as np
-    a = np.asarray(im, dtype=np.float32)
-    dist = np.sqrt(((a[:, :, :3] - np.array(bg[:3], dtype=np.float32)) ** 2).sum(axis=2))
-    # soft key: fully transparent near bg colour, opaque past the knee
-    alpha = np.clip((dist - 25) / 45.0, 0, 1)
-    a[:, :, 3] = alpha * 255
-    im = Image.fromarray(a.astype(np.uint8))
+    if im.getchannel("A").getextrema()[0] > 16:  # no transparency yet
+        im = cutout(im)
     bbox = im.getbbox()
     if bbox:
         im = im.crop(bbox)
@@ -103,7 +129,7 @@ def sign_tile(path, map_w, pre_crop=(0, 0, 0, 0), angle=0):
 # (layer name, art, map-width, centre x,y on the 518x1024 map)
 SIGNS = [
     ("scene jukebox", "scene_jukebox.png", 150, 432, 175),
-    ("logo juke joint", "sign_logo.png", 160, 180, 45),
+    ("logo juke joint", "logo_backglass.png", 200, 185, 50),
     ("sign bar", "sign_bar.png", 55, 305, 95, (0, 0, 0, 0.42)),
     ("sign coat check", "sign_coatcheck.png", 55, 362, 280),
     ("sign bandstand", "sign_bandstand.png", 60, 85, 252),
