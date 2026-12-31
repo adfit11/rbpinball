@@ -31,12 +31,16 @@ NAVY = "#0d1424"  # the screens' deep midnight blue (slides/classic.gd)
 FEATHER = 0.16  # edge fade, as a share of the smaller tile dimension
 
 
-def scene_tile(path, box):
+def scene_tile(path, box, pre_crop=(0, 0, 0, 0)):
     """Zone art centre-cropped to the box's aspect, scaled to fill it, edges
-    feathered to transparent."""
+    feathered to transparent. `pre_crop` trims (left, top, right, bottom)
+    fractions off the source first, e.g. to remove baked-in signage."""
     x1, y1, x2, y2 = box
     tw, th = int((x2 - x1) * SX), int((y2 - y1) * SY)
     im = Image.open(path).convert("RGBA")
+    l, t, r, b = pre_crop
+    im = im.crop((int(im.width * l), int(im.height * t),
+                  int(im.width * (1 - r)), int(im.height * (1 - b))))
     target = tw / th
     if im.width / im.height > target:  # too wide: crop sides
         cw = int(im.height * target)
@@ -53,12 +57,25 @@ def scene_tile(path, box):
     return im, int(x1 * SX), int(y1 * SY)
 
 
-# (layer name, art, map-pixel box x1,y1,x2,y2 on the 518x1024 reference map)
+# (layer name, art, map-pixel box x1,y1,x2,y2 on the 518x1024 reference map,
+#  optional source pre-crop (l,t,r,b fractions) to drop baked-in signage)
+# All art is generated empty (no people) in the backglass painted-noir style.
 SCENES = [
-    ("scene bar", "zone_bar.png", (160, 35, 325, 160)),
-    ("scene coat check", "zone_coatcheck.png", (205, 265, 355, 335)),
-    ("scene kitchen", "zone_kitchen.png", (30, 380, 160, 525)),
-    ("scene booths", "zone_booths.png", (395, 415, 495, 555)),
+    ("scene bar", "scene_bar.png", (160, 35, 325, 160)),
+    ("scene coat check", "scene_coatcheck.png", (200, 270, 350, 335)),
+    ("scene bandstand", "scene_bandstand.png", (25, 245, 145, 385), (0, 0.16, 0, 0)),
+    ("scene kitchen", "scene_kitchen.png", (30, 395, 160, 520)),
+    ("scene booths", "scene_booths.png", (395, 415, 495, 555), (0, 0.18, 0, 0)),
+    ("scene side door", "scene_sidedoor.png", (400, 560, 490, 660)),
+    ("scene back door", "scene_backdoor.png", (45, 695, 170, 795)),
+]
+
+# Dancing couples on the open floor, flanking the centre lamp column.
+DANCERS = [
+    ("dancers 1", "dance_1.png", (145, 605, 220, 700)),
+    ("dancers 2", "dance_2.png", (258, 585, 332, 678), (0, 0, 0, 0.14)),
+    ("dancers 3", "dance_3.png", (140, 700, 222, 785)),
+    ("dancers 4", "dance_4.png", (252, 700, 330, 782)),
 ]
 
 

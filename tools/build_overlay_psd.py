@@ -16,7 +16,7 @@ from PIL import Image
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from build_labels_psd import LABELS, render  # noqa: E402
-from build_scenes_psd import scene_tile, SCENES  # noqa: E402
+from build_scenes_psd import scene_tile, SCENES, DANCERS  # noqa: E402
 
 PLAYFIELD = os.path.join(ROOT, "docs", "art", "playfield")
 OUT = os.path.join(PLAYFIELD, "overlay_noir.psd")
@@ -29,8 +29,10 @@ NAVY = "#0d1424"
 LABEL_MOVES = {
     "BAR": (252, 140),        # over the counter inside the bar scene
     "COAT CHECK": (283, 224), # just above the coat-check vignette
-    "KITCHEN": (95, 362),     # just above the kitchen vignette
+    "BANSTAND": (60, 228),    # up the left lane, above the bandstand vignette
+    "KITCHEN": (98, 370),     # between the bandstand and kitchen vignettes
     "BOOTHS": (488, 342),     # higher up the right lane, above the vignette
+    "SIDE DOOR": (452, 725),  # below the side-door vignette
 }
 
 from psd_tools import PSDImage  # noqa: E402
@@ -49,8 +51,10 @@ def build():
                                       top=int(my * SY - tile.height / 2)))
 
     scenes = []
-    for name, art, box in SCENES:
-        tile, x, y = scene_tile(os.path.join(PLAYFIELD, art), box)
+    for spec in SCENES + DANCERS:
+        name, art, box = spec[0], spec[1], spec[2]
+        pre = spec[3] if len(spec) > 3 else (0, 0, 0, 0)
+        tile, x, y = scene_tile(os.path.join(PLAYFIELD, art), box, pre)
         scenes.append((tile, x, y))
         psd.append(PixelLayer.frompil(tile, psd, name, left=x, top=y))
 
