@@ -47,9 +47,7 @@ class ModernCallouts(Mode):
         _, self.pools = load_script()
         self.last = {}
         self.last_spoken = self.machine.clock.get_time()
-        self.last_lock_hint = self.last_spoken
         self.add_mode_event_handler("modern_callout", self._callout)
-        self.add_mode_event_handler("modern_round_prompt", self._round_prompt)
         self.add_mode_event_handler("tilt_warning", self._callout, pool="mc_tilt_warning")
         self.add_mode_event_handler("tilt", self._callout, pool="mc_tilt")
         self.delay.reset(ms=settings.QUIP_CHECK_MS, name="quip", callback=self._quip)
@@ -69,16 +67,6 @@ class ModernCallouts(Mode):
         self.last_spoken = self.machine.clock.get_time()
         self.machine.events.post("modern_voice", pool=pool, file="res://" + line["path"],
                                  speaker=line["speaker"], text=line["text"], queue=queue)
-
-    def _round_prompt(self, key="", **kwargs):
-        """One shot prompt for the chosen round, from whichever character has something to say about it."""
-        pools = [p for p in self.pools if p == f"mc_mode_{key}" or p.endswith(f"_prompt_{key}")]
-        if not pools:
-            return
-        last = self.last.get(f"round_prompt_{key}")
-        pool = random.choice([p for p in pools if p != last] or pools)
-        self.last[f"round_prompt_{key}"] = pool
-        self._callout(pool, queue=True)
 
     def _quip(self):
         self.delay.reset(ms=settings.QUIP_CHECK_MS, name="quip", callback=self._quip)
@@ -101,17 +89,6 @@ class ModernCallouts(Mode):
                 if hint_pools:
                     self._callout(random.choice(hint_pools))
                     return
-            pool = random.choice([p for p in self.pools if p.startswith("regulars_") and "_prompt_" not in p] or [None])
+            pool = random.choice([p for p in self.pools if p.startswith("regulars_")] or [None])
             if pool:
                 self._callout(pool)
-
-    def _lock_hint_due(self):
-        """The lock is still to be lit, and nothing else (a song or Rent Party) owns the playfield."""
-        from custom_code.modern.jukebox import song_mode_running
-        player = self.machine.game.player
-        party = self.machine.modes["modern_rent_party"] if "modern_rent_party" in self.machine.modes else None
-        if not party or not party.active or party.multiball or party.building:
-            return False
-        if player.modern_lock_lit or party.locked_balls >= settings.LOCKS_FOR_MULTIBALL or song_mode_running(self.machine):
-            return False
-        return (self.machine.clock.get_time() - self.last_lock_hint) * 1000 >= settings.LOCK_HINT_GAP_MS

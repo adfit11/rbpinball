@@ -89,7 +89,7 @@ class TestClassicSkillShot(MpfGameTestCase):
         targets = self.machine.modes["classic_targets"]
         self.hit_and_release_switch("s_green_button_right_56")
         frozen = targets.drop_index, targets.crater_index
-        self.advance_time_and_run(5.9)
+        self.advance_time_and_run(4.9)
         self.assertFalse(self.motor_on())
         self.assertEqual(frozen, (targets.drop_index, targets.crater_index))
         self.advance_time_and_run(.3)

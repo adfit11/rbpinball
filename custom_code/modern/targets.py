@@ -19,8 +19,8 @@ from custom_code.modern.scoring import award
 
 SCAN_MS = 200
 RESUME_MS = 1000
-SKILL_SHOT_FREEZE_MS = 6000
-FREEZE_MS = 3000
+SKILL_SHOT_FREEZE_MS = 5000
+FREEZE_MS = 2000
 SKILL_IGNORED = {
     "s_flipper_left", "s_flipper_right", "s_green_button_right_56", "s_test_switch_7", "s_start_47",
     "s_tilt_46", "s_trough_1_40", "s_trough_2_30", "s_trough_3_20", "s_subway_kicker_0",

@@ -107,7 +107,7 @@ class TestModernDirections(ModernTestCase):
         self.assertFalse(targets.down_banks)
         self.assertGreater(self.player.score, start)  # targets still score
 
-    def test_extra_ball_collects_mid_song_but_special_waits(self):
+    def test_extra_ball_and_special_wait_for_the_song(self):
         self.start_modern()
         self.player.modern_extra_ball_lit = 1
         self.player.modern_special_state = 1
@@ -115,15 +115,13 @@ class TestModernDirections(ModernTestCase):
         self.player.modern_nickel = 1
         self.hit_location("kitchen")
         self.hit_location("bar")
-        self.assertEqual(self.player.modern_extra_ball_lit, 0)
-        self.assertEqual(self.player.modern_extra_balls_earned, 1)
-        self.assertEqual(self.player.extra_balls, 1)
+        self.assertEqual(self.player.modern_extra_ball_lit, 1)
         self.assertEqual(self.player.modern_special_state, 1)
         jukebox.end_song()
         self.advance_time_and_run(.1)
-        self.hit_location("bar")
-        self.assertEqual(self.player.modern_special_state, 0)
-        self.assertEqual(self.player.modern_sets_completed, 1)
+        self.hit_location("kitchen")
+        self.assertEqual(self.player.modern_extra_ball_lit, 0)
+        self.assertEqual(self.player.modern_extra_balls_earned, 1)
 
     def test_extra_ball_is_announced(self):
         self.start_modern()

@@ -23,8 +23,8 @@ class ClassicTargets(Mode):
     MULT_DURATIONS_MS = {2: 28000, 3: 11000, 4: 7000}
     MULT_2X_STEADY_MS = 11000
     MULT_FLASH_MS = 200
-    SKILL_SHOT_FREEZE_MS = 6000
-    ACTIVE_FREEZE_MS = 3000
+    SKILL_SHOT_FREEZE_MS = 5000
+    ACTIVE_FREEZE_MS = 2000
 
     def mode_start(self, **kwargs):
         self.drop_index = 1

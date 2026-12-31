@@ -13,7 +13,7 @@ Modern SHALL play voice callouts on a voice channel that is mixed over the music
 - **THEN** the music is lowered, the callout is heard clearly, and the music returns to its level when the callout ends
 
 ### Requirement: Trigger callouts at game events
-Modern SHALL play a callout from a matching pool at key game events, such as game start, ball start, a nickel earned, the nickel round restarting at a higher value, the jukebox opening, a song starting, completing or failing, a lock, Rent Party, a jackpot, Gate Crasher, Drop the Needle, an extra ball, the special, the song multiplier rising, a tilt warning, a tilt, and the ball's bonus. Every pool in the voice script SHALL have an event that plays it. Within a pool, lines SHALL be chosen at random, without repeating the last line played.
+Modern SHALL play a callout from a matching pool at key game events, such as game start, ball start, a nickel earned, the jukebox opening, a song starting, completing or failing, a lock, Rent Party, a jackpot, Gate Crasher, Drop the Needle, an extra ball, the special, the song multiplier rising, a tilt warning, a tilt, and the ball's bonus. Every pool in the voice script SHALL have an event that plays it. Within a pool, lines SHALL be chosen at random, without repeating the last line played.
 
 #### Scenario: A nickel is earned
 - **WHEN** the player earns a nickel
@@ -50,30 +50,12 @@ Every extra ball earned SHALL play an excited MC announcement, the jackpot sound
 - **WHEN** the ball enters the Kitchen with an extra ball lit
 - **THEN** the MC announces the extra ball and the "EXTRA BALL!" card shows
 
-### Requirement: Prompt the round's shot while its instructions are read
-When the player picks a record, Modern SHALL play one spoken shot prompt for that round while its instructions are on screen, e.g. "Shoot the kitchen!" for the Ladder or "You gotta hit that moving target!" for the Roving Shot. Every round SHALL have prompts from at least two characters plus the MC, and the same round SHALL NOT pick the same character's prompt twice in a row.
-
-#### Scenario: Ruth Brown's Ladder is picked
-- **WHEN** the player picks the Ladder round
-- **THEN** a character such as the cook calls for the Kitchen while the instructions are read
-
-### Requirement: Applaud a completed artist round
-When the player reaches an artist round's goal, Modern SHALL play a big round of applause on the effects bus. A round that ends on time, a drain, or a tilt SHALL NOT play the applause.
-
-#### Scenario: Wynonie Harris's third jackpot
-- **WHEN** the third Jukebox Jackpot completes the round
-- **THEN** the crowd applauds as the song fades out
-
 ### Requirement: Play random encouragement and quips
 During play with no other callout pending, Modern SHALL occasionally play a random encouragement or a witty quip suited to a 1940s rhythm-and-blues juke joint. Each SHALL follow a minimum quiet gap (draft 20 s) and a random chance, and SHALL never interrupt an event callout.
 
 #### Scenario: A quiet stretch of play
 - **WHEN** no callout has played for the quiet gap during normal play
 - **THEN** Modern may play a random quip from the club regulars' pool
-
-#### Scenario: The lock is not lit
-- **WHEN** Modern is quiet, no song or Rent Party is running, the lock is not lit, and fewer than 3 balls are locked
-- **THEN** the MC may urge the player to knock down the top bank to light the lock, at most once every 45 s, in place of a quip
 
 #### Scenario: An event during a quip
 - **WHEN** an event callout is triggered while a random quip is queued
@@ -101,7 +83,7 @@ Modern SHALL show a designed screen, not plain debug text, for each state: the r
 - **THEN** its own screen or overlay is shown in the juke-joint style
 
 ### Requirement: Keep the base HUD visible
-During play, the base HUD SHALL show the current player's score as the largest item on screen, with the player, ball, and other players' scores beneath it; one goal card that says what to do next; and a locks chip with the subway lock count and lock state. Voice callouts SHALL NOT be shown as on-screen captions or subtitles. The goal card SHALL show the nickel hunt, the chosen mode's intro, the running mode with its progress dots and time left, Rent Party, or the end-of-ball bonus. The songs played, the song multiplier, Standing Ovation, and the Bouncer ball saver SHALL be shown only by their playfield lamps, not on the HUD. Feature screens SHALL overlay it rather than hide it, except the selector, the splash, and the bonus.
+During play, the base HUD SHALL show the current player's score as the largest item on screen, with the player, ball, and other players' scores beneath it; one goal card that says what to do next; a locks chip with the subway lock count and lock state; and the voice caption. The goal card SHALL show the nickel hunt, the chosen mode's intro, the running mode with its progress dots and time left, Rent Party, or the end-of-ball bonus. The songs played, the song multiplier, Standing Ovation, and the Bouncer ball saver SHALL be shown only by their playfield lamps, not on the HUD. Feature screens SHALL overlay it rather than hide it, except the selector, the splash, and the bonus.
 
 #### Scenario: A mode is running
 - **WHEN** a song mode is active

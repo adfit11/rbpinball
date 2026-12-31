@@ -15,24 +15,48 @@ const VOICE_CUT_MS := 600  # lines posted together play one after another instea
 const LOCATIONS := ["Bar", "Kitchen", "Bandstand", "Coat Check", "Booths"]
 const SONG_FADE_S := 2.0  # a song fades out when its round ends instead of cutting off
 
-var title_font: Font = load("res://fonts/modern/Rye-Regular.ttf")  # wood type, as on the handbills
+var title_font: Font = load("res://fonts/modern/Limelight-Regular.ttf")
+var neon_font: Font = load("res://fonts/modern/Monoton-Regular.ttf")
 var body_font: Font = load("res://fonts/modern/Oswald-Variable.ttf")
 
 const NAMES := {"bar": "Bar", "kitchen": "Kitchen", "bandstand": "Bandstand", "coat_check": "Coat Check", "booths": "Booths"}
-var backdrop: ColorRect
-var card: PanelContainer  # the one goal card, a handbill in the stage window: the nickel hunt, Rent Party or the bonus
+const SPEAKER_COLORS := {
+	"MC": "#ffcf5a",
+	"THE MC": "#ffcf5a",
+	"BARTENDER": "#ff9e5a",
+	"EARL": "#ff9e5a",
+	"COOK": "#ff7b7b",
+	"MAMA RUTH": "#ff7b7b",
+	"BANDLEADER": "#78d6c6",
+	"REVEREND": "#78d6c6",
+	"HOSTESS": "#e599f7",
+	"MISS RUBY": "#e599f7",
+	"COAT CHECK": "#ffd480",
+	"HATTIE": "#ffd480",
+	"DOORMAN": "#9ec5fe",
+	"BIG OTIS": "#9ec5fe",
+}
+var score_label: Label  # the current player's score, as big as the screen allows
+var sub_line: RichTextLabel  # player, ball and the other players' scores
+var card: PanelContainer  # the one goal card: the nickel hunt, a mode, Rent Party or the bonus
 var card_bar: ProgressBar  # time left in the song, along the top of the card
 var card_label: Label
 var card_title: RichTextLabel
 var card_pips: Pips
 var card_line: Label
 var card_detail: Label
+var lock_chip: PanelContainer
+var lock_pips: Pips
+var lock_state: Label
 var records_bar: PanelContainer
 var records_title: Label
 var records_track: RecordTrack
 var records_count: Label
-var freeze_pill: PanelContainer
+var status_strip: Label
+var freeze_pill: Label
 var freeze_hide_ms := 0
+var caption: RichTextLabel
+var caption_plain := ""
 var skill_shot_ready := false
 var super_lit := false
 var song_live := false
@@ -59,6 +83,7 @@ var rent_next_label: Label
 var rent_super_panel: PanelContainer
 var rent_super_title: Label
 var rent_super_sub: Label
+var rent_caption_label: Label
 var bonus_text := ""
 var overlay_root: Control
 var selector: Control
@@ -78,7 +103,7 @@ var voice: AudioStreamPlayer
 var artist_video: VideoStreamPlayer  # muted performer loop behind the HUD while a song is live
 var artist_clips := PackedStringArray()
 var artist_clip_last := -1
-var voice_queue: Array = []  # voice files waiting for the current voice to finish
+var voice_queue: Array = []  # [caption, file] lines waiting for the current voice to finish
 var voice_started_ms := -VOICE_CUT_MS
 const Playlist := preload("res://slides/playlist.gd")
 var house_band := Playlist.new(Playlist.HOUSE_BAND_PREFIX, Playlist.HOUSE_BAND_COUNT)
@@ -118,16 +143,13 @@ const HURRY_RED := Color("#ff3b30")
 const HURRY_PANIC_MS := 5000.0
 const SongStage := preload("res://slides/modern/song_stage.gd")
 const MultiplayerStandings := preload("res://slides/multiplayer_standings.gd")
-const CARD_W := 560.0
-const CARD_X := 360.0
-const CARD_BOTTOM := 522.0  # the goal card stands at the foot of the stage window
 var stage: SongStage  # the artist-mode screen: handbill frame, device, instructions and the video window
 var standings: MultiplayerStandings
 var pending_video := ""  # the song's video waits until the stage's instructions are read
 
 const EVENTS := [
-	"modern_splash_show", "modern_splash_hide",
-	"modern_nickel_awarded", "modern_selector_opened", "modern_song_completed",
+	"modern_splash_show", "modern_splash_hide", "modern_nickel_directed", "modern_nickel_refused",
+	"modern_nickel_awarded", "modern_jukebox_no_nickel", "modern_selector_opened",
 	"modern_selector_highlight", "modern_artist_chosen", "modern_selector_closed", "modern_song_started",
 	"modern_song_ended", "modern_song_paused", "modern_song_resumed", "modern_voice",
 	"modern_select_progress", "modern_lamps_frozen", "modern_skill_shot_ready", "modern_ball_in_play", "modern_drop_the_needle", "modern_ball_saver_ready", "modern_ball_saved",
@@ -137,7 +159,7 @@ const EVENTS := [
 	"modern_overlay", "modern_mode_status", "modern_task", "ball_will_end", "modern_floor_nickel", "game_ending", "ball_started",
 	"modern_pot_spin", "modern_rent_party_build_up", "modern_rent_party_started", "modern_song_shot", "modern_jackpot", "modern_super_jackpot_lit", "modern_super_jackpot", "modern_rent_party_ended",
 	"modern_hurry_up_started", "modern_hurry_up_ended", "modern_hit_me_dial", "modern_song_clock_started",
-	"modern_song_intro", "modern_nickel_lost",
+	"modern_song_intro",
 ]
 
 
@@ -168,7 +190,7 @@ func _label(text: String, size: int, color: Color = CREAM, font: Font = null) ->
 	l.add_theme_font_override("font", font if font else body_font)
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8 if color.get_luminance() > 0.5 else 0.0))
+	l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.8))
 	l.add_theme_constant_override("shadow_offset_x", 2)
 	l.add_theme_constant_override("shadow_offset_y", 2)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -191,21 +213,6 @@ func _panel(color: Color, border: Color = GOLD) -> PanelContainer:
 	return p
 
 
-func _bill(border: Color = BURGUNDY, width: int = 4) -> PanelContainer:
-	## A cream handbill with a printed oxblood rule.
-	var p := PanelContainer.new()
-	var box := StyleBoxFlat.new()
-	box.bg_color = CREAM
-	box.border_color = border
-	box.set_border_width_all(width)
-	box.content_margin_left = 16
-	box.content_margin_right = 16
-	box.content_margin_top = 8
-	box.content_margin_bottom = 10
-	p.add_theme_stylebox_override("panel", box)
-	return p
-
-
 func _rich(size: int, font: Font = null) -> RichTextLabel:
 	var r := RichTextLabel.new()
 	r.bbcode_enabled = true
@@ -223,11 +230,10 @@ func _rich(size: int, font: Font = null) -> RichTextLabel:
 
 
 class Pips extends Control:
-	## Progress dots: filled for each step done, an empty ring for each to go.
+	## Progress dots: filled gold for each step done, an empty ring for each to go.
 	var done := 0
 	var total := 0
 	var radius := 16.0
-	var ink := Color("#ffcf5a")
 
 	func set_count(d: int, t: int) -> void:
 		done = d
@@ -240,21 +246,21 @@ class Pips extends Control:
 		for i in total:
 			var c := Vector2(radius + 4.0 + i * (radius * 2.0 + 12.0), size.y / 2.0)
 			if i < done:
-				draw_circle(c, radius + 4.0, Color(ink, 0.3))
-				draw_circle(c, radius, ink)
+				draw_circle(c, radius + 4.0, Color(1.0, 0.81, 0.35, 0.3))
+				draw_circle(c, radius, Color("#ffcf5a"))
 			else:
-				draw_arc(c, radius - 1.5, 0, TAU, 40, ink, 3.0)
+				draw_arc(c, radius - 1.5, 0, TAU, 40, Color("#ffcf5a"), 3.0)
 
 
 class RecordTrack extends Control:
 	## Ten miniature 45 RPM vinyl records representing records played of 10 (milestones at #5 and #10).
 	const TOTAL := 10
-	const RADIUS := 10.5
-	const GAP := 5.0
+	const RADIUS := 11.5
+	const GAP := 6.0
 	var played := 0
 
 	func _init() -> void:
-		custom_minimum_size = Vector2(TOTAL * (RADIUS * 2.0) + (TOTAL - 1) * GAP + 8.0, RADIUS * 2.0 + 6.0)
+		custom_minimum_size = Vector2(TOTAL * (RADIUS * 2.0) + (TOTAL - 1) * GAP + 8.0, RADIUS * 2.0 + 8.0)
 
 	func set_played(count: int) -> void:
 		var clamped := clampi(count, 0, TOTAL)
@@ -269,18 +275,18 @@ class RecordTrack extends Control:
 			var c := Vector2(RADIUS + 4.0 + i * step, cy)
 			var milestone := (i == 4 or i == 9)
 			if i < played:
-				draw_circle(c, RADIUS + 2.5, Color(1.0, 0.81, 0.35, 0.32))
+				draw_circle(c, RADIUS + 3.0, Color(1.0, 0.81, 0.35, 0.32))
 				draw_circle(c, RADIUS, Color("#ffcf5a"))
-				draw_arc(c, RADIUS - 2.8, 0.2, PI * 0.85, 16, Color(0.28, 0.14, 0.02, 0.45), 1.3)
-				draw_arc(c, RADIUS - 2.8, PI + 0.2, PI * 1.85, 16, Color(0.28, 0.14, 0.02, 0.45), 1.3)
-				draw_circle(c, 4.0, Color("#4a0e1b"))
-				draw_circle(c, 1.4, Color("#f6e7c8"))
+				draw_arc(c, RADIUS - 3.0, 0.2, PI * 0.85, 16, Color(0.28, 0.14, 0.02, 0.45), 1.4)
+				draw_arc(c, RADIUS - 3.0, PI + 0.2, PI * 1.85, 16, Color(0.28, 0.14, 0.02, 0.45), 1.4)
+				draw_circle(c, 4.4, Color("#4a0e1b"))
+				draw_circle(c, 1.5, Color("#f6e7c8"))
 			else:
 				draw_circle(c, RADIUS, Color(0.08, 0.06, 0.07, 0.92))
 				var rim := Color("#ffcf5a", 0.65) if milestone else Color("#f6e7c8", 0.28)
 				draw_arc(c, RADIUS - 0.8, 0, TAU, 32, rim, 1.8 if milestone else 1.2)
-				draw_circle(c, 3.8, Color(0.22, 0.13, 0.15, 0.85))
-				draw_circle(c, 1.3, Color(0.03, 0.02, 0.02, 0.95))
+				draw_circle(c, 4.2, Color(0.22, 0.13, 0.15, 0.85))
+				draw_circle(c, 1.4, Color(0.03, 0.02, 0.02, 0.95))
 
 
 func _place(node: Control, x: float, y: float, w: float, h: float) -> Control:
@@ -292,62 +298,77 @@ func _place(node: Control, x: float, y: float, w: float, h: float) -> Control:
 
 func _build() -> void:
 	size = Vector2(1280, 720)
-	backdrop = ColorRect.new()
-	backdrop.color = CREAM
-	_place(backdrop, 0, 0, 1280, 720)
+	var bg := TextureRect.new()
+	bg.texture = load("res://images/modern/club_background.jpg")
+	bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	bg.modulate = Color(0.55, 0.5, 0.5)
+	_place(bg, 0, 0, 1280, 720)
 
-	_new_artist_video(backdrop)
+	_new_artist_video(bg)
 
-	stage = SongStage.new()
-	add_child(stage)
+	score_label = _place(_label("", 150, GOLD, title_font), 0, 0, 1280, 170)
+	score_label.add_theme_color_override("font_outline_color", Color(GOLD, 0.22))
+	score_label.add_theme_constant_override("outline_size", 16)
+	score_label.add_theme_constant_override("shadow_offset_x", 3)
+	score_label.add_theme_constant_override("shadow_offset_y", 3)
+	sub_line = _place(_rich(30), 0, 176, 1280, 44)
 
-	card = _bill()
+	card = _panel(Color(BURGUNDY, 0.9))
+	card.custom_minimum_size = Vector2(800, 0)
 	var card_box := VBoxContainer.new()
-	card_box.add_theme_constant_override("separation", 2)
+	card_box.add_theme_constant_override("separation", 4)
 	card.add_child(card_box)
 	card_bar = ProgressBar.new()
 	card_bar.show_percentage = false
-	card_bar.custom_minimum_size = Vector2(0, 8)
+	card_bar.custom_minimum_size = Vector2(0, 10)
 	var fill := StyleBoxFlat.new()
-	fill.bg_color = BURGUNDY
+	fill.bg_color = GOLD
+	fill.set_corner_radius_all(5)
 	var back := StyleBoxFlat.new()
-	back.bg_color = Color(BURGUNDY, 0.15)
+	back.bg_color = Color(1, 1, 1, 0.15)
+	back.set_corner_radius_all(5)
 	card_bar.add_theme_stylebox_override("fill", fill)
 	card_bar.add_theme_stylebox_override("background", back)
 	card_box.add_child(card_bar)
-	card_label = _label("", 16, BURGUNDY)
+	card_label = _label("", 20, GOLD)
 	card_box.add_child(card_label)
-	card_title = _rich(44, title_font)
-	card_title.add_theme_color_override("default_color", BURGUNDY)
-	card_title.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
+	card_title = _rich(66, title_font)
 	card_box.add_child(card_title)
 	var line := HBoxContainer.new()
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
-	line.add_theme_constant_override("separation", 12)
+	line.add_theme_constant_override("separation", 14)
 	card_pips = Pips.new()
-	card_pips.radius = 12.0
-	card_pips.ink = BURGUNDY
 	line.add_child(card_pips)
-	card_line = _label("", 24, TEAL)
+	card_line = _label("", 30)
 	line.add_child(card_line)
 	card_box.add_child(line)
-	card_detail = _label("", 19, Color("#3b2414"))
+	card_detail = _label("", 24, Color("#d8ccb4"))
 	card_detail.autowrap_mode = TextServer.AUTOWRAP_WORD
 	card_box.add_child(card_detail)
-	_place(card, CARD_X, 0, CARD_W, 0)
+	_place(card, 240, 250, 800, 0)
+
+	lock_chip = _panel(Color(0.03, 0.02, 0.02, 0.82), Color(GOLD, 0.55))
+	var lock_box := HBoxContainer.new()
+	lock_box.add_theme_constant_override("separation", 14)
+	lock_chip.add_child(lock_box)
+	lock_box.add_child(_label("LOCKS", 30, GOLD))
+	lock_pips = Pips.new()
+	lock_pips.radius = 13.0
+	lock_box.add_child(lock_pips)
+	lock_state = _label("", 28)
+	lock_box.add_child(lock_state)
+	_place(lock_chip, 440, 530, 0, 0)
+
+	status_strip = _place(_label("", 20, GOLD), 40, 594, 1200, 34)
+	freeze_pill = _place(_label("LIGHTS FROZEN!", 22, GOLD, title_font), 440, 560, 400, 30)
+	freeze_pill.visible = false
+	caption = _place(_rich(26), 90, 640, 1100, 42)
+	caption.visible = false
 
 	select_ring = ProgressBar.new()
 	select_ring.show_percentage = false
 	select_ring.max_value = 1.0
-	var ring_fill := StyleBoxFlat.new()
-	ring_fill.bg_color = GOLD
-	var ring_back := StyleBoxFlat.new()
-	ring_back.bg_color = CREAM
-	ring_back.border_color = BURGUNDY
-	ring_back.set_border_width_all(2)
-	select_ring.add_theme_stylebox_override("fill", ring_fill)
-	select_ring.add_theme_stylebox_override("background", ring_back)
-	_place(select_ring, 395, 580, 490, 12)
+	_place(select_ring, 1040, 540, 220, 14)
 	select_ring.visible = false
 
 	spin_root = Control.new()
@@ -405,13 +426,10 @@ func _build() -> void:
 	dial_root.add_child(dial)
 	dial_root.visible = false
 
+	stage = SongStage.new()
+	add_child(stage)
 	_build_rent_party_screen()
 	_build_records_bar()
-
-	freeze_pill = _bill(BURGUNDY, 3)
-	freeze_pill.add_child(_label("LIGHTS FROZEN!", 20, BURGUNDY, title_font))
-	_place(freeze_pill, 500, 148, 280, 38)
-	freeze_pill.visible = false
 
 	overlay_root = Control.new()
 	_place(overlay_root, 0, 0, 1280, 720)
@@ -434,35 +452,34 @@ func _build() -> void:
 
 
 func _build_selector() -> void:
-	selector = _bill(BURGUNDY, 6)
+	selector = _panel(Color(BURGUNDY, 0.95))
 	selector.position = Vector2(140, 90)
 	selector.size = Vector2(1000, 540)
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
+	box.add_theme_constant_override("separation", 10)
 	selector.add_child(box)
-	box.add_child(_label("PICK A RECORD", 48, BURGUNDY, title_font))
-	box.add_child(_label("Ball locked! Tap Right Green to browse  •  Hold to pick  •  Ball releases after instructions", 19, TEAL))
+	box.add_child(_label("PICK A RECORD", 54, GOLD, title_font))
+	box.add_child(_label("Ball locked! Tap Right Green to browse  •  Hold to pick  •  Ball releases after instructions", 20, CREAM))
 	var grid := GridContainer.new()
 	grid.columns = 5
 	grid.add_theme_constant_override("h_separation", 12)
 	grid.add_theme_constant_override("v_separation", 12)
 	box.add_child(grid)
 	for i in range(10):
-		var cell := _bill()
+		var cell := _panel(Color(TEAL, 0.9), CREAM)
 		cell.custom_minimum_size = Vector2(178, 134)
-		var l := _label("", 24, CREAM)
+		var l := _label("", 24)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD
 		cell.add_child(l)
 		grid.add_child(cell)
 		selector_cells.append(cell)
-	selector_mode_label = _label("", 21, TEAL)
+	selector_mode_label = _label("", 22, GOLD)
 	selector_mode_label.autowrap_mode = TextServer.AUTOWRAP_WORD
 	box.add_child(selector_mode_label)
-	selector_timer = _label("", 23, BURGUNDY)
+	selector_timer = _label("", 24, CREAM)
 	box.add_child(selector_timer)
 	selector.visible = false
 	add_child(selector)
-	move_child(select_ring, -1)  # the hold-to-play bar fills on the selector
 
 
 func _build_rent_party_screen() -> void:
@@ -484,6 +501,7 @@ func _build_rent_party_screen() -> void:
 	root.add_theme_constant_override("separation", 14)
 	frame.add_child(root)
 
+	# Header: title + live score / multiball total
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 20)
 	root.add_child(header)
@@ -517,6 +535,7 @@ func _build_rent_party_screen() -> void:
 	rent_total_label = _label("0", 34, GOLD, title_font)
 	t_box.add_child(rent_total_label)
 
+	# Step 1: Hit the Jukebox 3 times for Jackpots
 	var step1 := _panel(Color(0.06, 0.22, 0.24, 0.95), CREAM)
 	root.add_child(step1)
 	var s1_box := VBoxContainer.new()
@@ -546,6 +565,7 @@ func _build_rent_party_screen() -> void:
 	rent_next_label = _label("Next Jukebox Jackpot: 75,000  (climbs +25,000 each hit)", 22, CREAM)
 	s1_box.add_child(rent_next_label)
 
+	# Step 2: Shoot the Bar for Super Jackpot
 	rent_super_panel = _panel(Color(0.06, 0.22, 0.24, 0.95), CREAM)
 	rent_super_panel.custom_minimum_size = Vector2(0, 148)
 	root.add_child(rent_super_panel)
@@ -558,28 +578,32 @@ func _build_rent_party_screen() -> void:
 	rent_super_sub = _label("Hit 3 Jukebox Jackpots to light the Bar for 300,000 points!", 24, CREAM)
 	s2_box.add_child(rent_super_sub)
 
+	rent_caption_label = _label("", 22, CREAM)
+	rent_caption_label.visible = false
+	root.add_child(rent_caption_label)
+
 	rent_screen.visible = false
 	add_child(rent_screen)
 
 
 func _build_records_bar() -> void:
 	## Constant 10-record vinyl progress tracker visible across base play, artist rounds, and Rent Party.
-	records_bar = _panel(Color(BURGUNDY, 0.94), Color(GOLD, 0.85))
+	records_bar = _panel(Color(0.05, 0.02, 0.03, 0.92), Color(GOLD, 0.75))
 	var box := records_bar.get_theme_stylebox("panel") as StyleBoxFlat
-	box.content_margin_top = 3
-	box.content_margin_bottom = 3
-	box.content_margin_left = 12
-	box.content_margin_right = 12
+	box.content_margin_top = 4
+	box.content_margin_bottom = 4
+	box.content_margin_left = 14
+	box.content_margin_right = 14
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 10)
 	records_bar.add_child(row)
-	records_title = _label("SET 1  •  RECORDS", 18, GOLD, title_font)
+	records_title = _label("SET 1  •  RECORDS", 20, GOLD, title_font)
 	row.add_child(records_title)
 	records_track = RecordTrack.new()
 	row.add_child(records_track)
-	records_count = _label("0/10", 18, CREAM, title_font)
-	records_count.custom_minimum_size = Vector2(52, 0)
+	records_count = _label("0/10", 20, CREAM, title_font)
+	records_count.custom_minimum_size = Vector2(56, 0)
 	row.add_child(records_count)
 	add_child(records_bar)
 
@@ -596,20 +620,20 @@ func _render_records_bar(active: Dictionary) -> void:
 	records_bar.visible = true
 	records_bar.reset_size()
 	var bar_w := records_bar.get_combined_minimum_size().x
-	if rent_live:
-		records_bar.position = Vector2((1280.0 - bar_w) / 2.0, 660.0)
+	if stage.visible:
+		records_bar.position = Vector2(1256.0 - bar_w, 663.0)
 	else:
-		records_bar.position = Vector2(1256.0 - bar_w, 666.0)
+		records_bar.position = Vector2((1280.0 - bar_w) / 2.0, 658.0)
 
 
 func _render_rent_party_screen(active: Dictionary, number: int) -> void:
 	if rent_screen == null:
 		return
-	var show_rent := rent_live and not stage.is_song
+	var show_rent := rent_live and not stage.visible
 	rent_screen.visible = show_rent
 	if not show_rent:
 		return
-	var mult := maxi(1, int(active.get("modern_song_multiplier", 1)))
+	var mult := int(active.get("modern_song_multiplier", 1))
 	var ball_num := int(active.get("ball", 1))
 	var score_val := int(active.get("score", 0))
 	rent_meta_label.text = "3 BALLS IN PLAY  •  PLAYER %d  •  BALL %d  •  JUKE %d×" % [number, ball_num, mult]
@@ -657,6 +681,7 @@ func _render_rent_party_screen(active: Dictionary, number: int) -> void:
 		rent_super_sub.text = "%d more Jukebox Jackpot%s to light the Bar for %s points!" % [
 			remaining, "" if remaining == 1 else "s", commas(rent_super_value * mult)]
 		rent_super_sub.add_theme_color_override("font_color", CREAM)
+	rent_caption_label.text = caption_plain
 
 
 # Rendering --------------------------------------------------------------
@@ -667,30 +692,96 @@ func _on_player_update(_variable: String, _value: Variant) -> void:
 func _render() -> void:
 	var active: Dictionary = MPF.game.player
 	var number := int(active.get("number", 1))
+	var big := 120 if song_live or rent_live else 150
+	score_label.text = commas(int(active.get("score", 0)))
+	var font_size := big
+	while font_size > 60 and title_font.get_string_size(score_label.text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x > 1200:
+		font_size -= 6
+	score_label.add_theme_font_size_override("font_size", font_size)
+	score_label.size.y = big + 20
+	var others := ""
+	for i in range(MPF.game.players.size()):
+		if i + 1 != number:
+			others += "     [color=#a89a86]P%d %s[/color]" % [i + 1, commas(int(MPF.game.players[i].get("score", 0)))]
+	sub_line.text = "[center]PLAYER %d  •  BALL %d%s[/center]" % [number, int(active.get("ball", 1)), others]
+	sub_line.position.y = big + 26
+	lock_pips.set_count(int(active.get("modern_locked_balls", 0)), 3)
+	var lit := int(active.get("modern_lock_lit", 0)) == 1
+	var stealable := 0
+	for i in range(MPF.game.players.size()):
+		if i + 1 != number:
+			stealable += int(MPF.game.players[i].get("modern_locked_balls", 0))
+	var locks := int(active.get("modern_locked_balls", 0))
+	if lit and stealable > 0:
+		lock_state.text = "LOCK LIT  •  STEAL %d!" % stealable
+	elif lit and locks >= 2:
+		lock_state.text = "RENT PARTY READY!"
+	elif lit and locks == 1:
+		lock_state.text = "LOCK 2 & SONG READY"
+	elif lit:
+		lock_state.text = "LOCK 1 & SONG READY"
+	elif stealable > 0:
+		lock_state.text = "Nickel to steal %d" % stealable
+	elif locks >= 2:
+		lock_state.text = "Next Nickel = RENT PARTY!"
+	elif locks == 1:
+		lock_state.text = "1 more song → Rent Party"
+	else:
+		lock_state.text = "2 songs → Rent Party"
+	lock_state.add_theme_color_override("font_color", GOLD if lit else CREAM)
+	lock_chip.visible = not rent_live and bonus_text == ""
+	lock_chip.modulate = Color(1, 1, 1, 0.35) if song_live else Color.WHITE  # locks don't advance during a song
+	_render_status_strip(active)
 	_render_card(active)
-	card.visible = not stage.is_song and not rent_live
-	var scores := []
-	for pl in MPF.game.players:
-		scores.append(int(pl.get("score", 0)))
-	if scores.is_empty():
-		scores.append(int(active.get("score", 0)))
-	var ovation := mini(5, 1 + int(active.get("modern_ovation", 0)) + int(active.get("modern_songs_completed_ball", 0)))
-	var lit := int(active.get("modern_lock_lit", 0)) == 1 and not song_live  # locks don't advance during a song
-	var locks := "%d OF 3" % int(active.get("modern_locked_balls", 0))
-	stage.set_players(scores, number, int(active.get("ball", 1)), [  # spare slots fill in this order
-		["LOCKS", locks + "  •  LIT" if lit else locks],
-		["NICKEL", "READY" if int(active.get("modern_nickel", 0)) > 0 else "NONE"],
-		["ENCORE", "×%d" % ovation]])
+	var staged := stage.visible or rent_live
+	for node in [score_label, sub_line, card, status_strip]:
+		node.visible = not staged
+	lock_chip.visible = lock_chip.visible and not staged
 	_render_rent_party_screen(active, number)
 	_render_records_bar(active)
+	if stage.visible:
+		var scores := []
+		for pl in MPF.game.players:
+			scores.append(int(pl.get("score", 0)))
+		var ovation := mini(5, 1 + int(active.get("modern_ovation", 0)) + int(active.get("modern_songs_completed_ball", 0)))
+		stage.set_players(scores, number, int(active.get("ball", 1)), [
+			["ENCORE", "×%d" % ovation],
+			["LOCKS", "%d OF 3" % int(active.get("modern_locked_balls", 0))],
+			["NICKEL", "READY" if int(active.get("modern_nickel", 0)) > 0 else "NONE"]])
 
 
 func _accent(text: String) -> String:
-	## The last word in teal ink, as on the handbills.
+	## The last word in gold, as on the jukebox signs.
 	var cut := text.rfind(" ")
 	if cut < 0:
-		return "[color=#0f4a4a]%s[/color]" % text
-	return "%s [color=#0f4a4a]%s[/color]" % [text.left(cut), text.substr(cut + 1)]
+		return "[color=#ffcf5a]%s[/color]" % text
+	return "%s [color=#ffcf5a]%s[/color]" % [text.left(cut), text.substr(cut + 1)]
+
+
+func _render_status_strip(active: Dictionary) -> void:
+	var set_num := int(active.get("modern_sets_completed", 0)) + 1
+	var songs_n := int(active.get("modern_round_songs", 0))
+	var parts: Array = []
+	if set_num == 1 and songs_n < 5:
+		parts.append("5 RECORDS → 2× JUKE")
+	elif songs_n < 10:
+		parts.append("10 RECORDS → SPECIAL @ BAR")
+	else:
+		parts.append("SPECIAL LIT @ BAR!")
+	var mult := maxi(1, int(active.get("modern_song_multiplier", 1)))
+	if mult > 1:
+		parts.append("JUKE %d×" % mult)
+	if int(active.get("modern_extra_ball_lit", 0)) > 0:
+		parts.append("EXTRA BALL @ KITCHEN")
+	if int(active.get("modern_special_state", 0)) == 1:
+		parts.append("SPECIAL @ BAR")
+	if int(active.get("modern_ball_saver_ready", 0)) > 0:
+		parts.append("BOUNCER READY")
+	if int(active.get("modern_gate_open", 0)) > 0:
+		parts.append("SIDE DOOR OPEN")
+	elif int(active.get("modern_gate_ready", 0)) > 0:
+		parts.append("SIDE DOOR @ COAT CHECK")
+	status_strip.text = "  •  ".join(parts)
 
 
 func _render_card(active: Dictionary) -> void:
@@ -728,54 +819,48 @@ func _render_card(active: Dictionary) -> void:
 		label = "SKILL SHOT"
 		title = _accent("DROP THE NEEDLE")
 		line = "Hit the lit top drop  •  +25,000, Encore & Bouncer"
-		detail = "Tap Right Green to freeze the cascade (6 s)"
+		detail = "Tap Right Green to freeze the cascade (5 s)"
 	elif int(active.get("modern_nickel", 0)) > 0 and int(active.get("modern_locked_balls", 0)) >= 2:
 		label = "RENT PARTY READY"
 		title = "HIT THE " + _accent("JUKEBOX")
-		line = "2 balls locked  •  Play the Juke for 3-ball Rent Party!"
+		line = "2 balls locked  •  Play the Juke to launch 3-ball Rent Party!"
 	elif int(active.get("modern_nickel", 0)) > 0:
 		var locked_n := int(active.get("modern_locked_balls", 0))
 		title = "PLAY THE " + _accent("JUKEBOX")
 		if locked_n == 1:
-			line = "Nickel ready  •  lock Ball 2 & pick an artist"
+			line = "Nickel ready  •  hit the Jukebox to lock Ball 2 & pick an artist"
 			detail = "Next Nickel after this launches 3-ball Rent Party Multiball!"
 		else:
-			line = "Nickel ready  •  lock Ball 1 & pick an artist"
-			detail = "2 artist rounds lock 2 balls  •  3rd Nickel launches Rent Party"
+			line = "Nickel ready  •  hit the Jukebox to lock Ball 1 & pick an artist"
+			detail = "2 artist rounds lock 2 balls  •  3rd Nickel launches Rent Party Multiball"
 	else:
 		var target := str(active.get("modern_nickel_target", ""))
 		var locked_n := int(active.get("modern_locked_balls", 0))
 		if target in NAMES:
 			title = "SHOOT THE " + _accent(str(NAMES[target]).to_upper())
-			var cycle := int(active.get("modern_nickel_cycle", 0))
-			line = "Nickel" if cycle == 0 else "Nickels ×%d" % (1 << cycle)
+			line = "Nickel"
 			done = int(active.get("modern_nickel_progress", 0))
 			goal = int(active.get("modern_nickel_cost", 1))
 		else:
 			title = "GET A " + _accent("NICKEL")
 			line = "Visit the club staff"
 		if locked_n >= 2:
-			detail = "2 balls locked  •  1 more Nickel + Jukebox for RENT PARTY!"
+			detail = "2 balls locked  •  1 more Nickel + hit the Jukebox for RENT PARTY MULTIBALL!"
 		elif locked_n == 1:
-			detail = "1 ball locked  •  1 more song, then next Nickel = Rent Party"
+			detail = "1 ball locked  •  1 more song, then your next Nickel starts Rent Party Multiball"
 		else:
-			detail = "2 songs lock 2 balls  •  3rd Nickel launches Rent Party Multiball"
+			detail = "2 songs lock 2 balls  •  3rd Nickel launches 3-ball Rent Party Multiball"
 	if not song_live:
 		card_label.text = label
 	card_title.text = "[center]%s[/center]" % title
-	var plain := RegEx.create_from_string("\\[[^\\]]*\\]").sub(title, "", true)
-	var title_size := 44
-	while title_size > 24 and title_font.get_string_size(plain, HORIZONTAL_ALIGNMENT_LEFT, -1, title_size).x > CARD_W - 40:
-		title_size -= 2
-	card_title.add_theme_font_size_override("normal_font_size", title_size)
+	card_title.add_theme_font_size_override("normal_font_size", 56 if song_live or rent_live else 66)
 	card_pips.set_count(done, goal if goal <= 6 else 0)  # long counts such as 25 dancers stay in the text
 	card_line.text = line
 	card_line.visible = line != ""
-	if detail == "" and not (song_live or rent_live) and int(active.get("modern_lock_lit", 0)) == 1 and MPF.game.players.size() > 3:
-		detail = "Lock is lit"  # four players leave no score-row slot for the locks
 	card_detail.text = detail
 	card_detail.visible = detail != ""
 	card_bar.visible = song_live
+	card.position.y = sub_line.position.y + 56
 
 
 func _extra_ball_lit() -> bool:
@@ -786,10 +871,11 @@ func _process(delta: float) -> void:
 	_spin_process(delta)
 	_hurry_process(delta)
 	_dial_process(delta)
-	if freeze_pill != null and freeze_pill.visible and Time.get_ticks_msec() >= freeze_hide_ms:
+	if freeze_pill.visible and Time.get_ticks_msec() >= freeze_hide_ms:
 		freeze_pill.visible = false
-	if stage.is_song:
+	if stage.visible:
 		stage.tick(delta)
+		stage.caption.text = ""
 		hurry_root.visible = false
 		stage.device.visible = not dial_root.visible
 		if stage.slot == 1 and hurry_secs.text != "":
@@ -802,8 +888,13 @@ func _process(delta: float) -> void:
 		card_bar.value = 100.0 * (1.0 - min(1.0, song_elapsed_ms / song_length_ms))
 		var left := int(ceil(max(0.0, song_length_ms - song_elapsed_ms) / 1000.0))
 		card_label.text = "%s  •  %s" % [song_artist.to_upper(), "PAUSED" if song_paused else ("%d:%02d LEFT" % [left / 60, left % 60])]
-	card.size = Vector2(CARD_W, 0)
-	card.position = Vector2(CARD_X, CARD_BOTTOM - card.size.y)
+	var side := hurry_root.visible or spin_root.visible or dial_root.visible  # mode widgets sit on the left
+	var w := 720.0 if side else 800.0
+	card.custom_minimum_size.x = w
+	card.size = Vector2(w, 0)
+	card.position.x = 320.0 if side else (1280.0 - w) / 2.0
+	lock_chip.size = Vector2.ZERO
+	lock_chip.position = Vector2((1280.0 - lock_chip.size.x) / 2.0, min(card.position.y + card.size.y + 24.0, 580.0))
 	if selector.visible:
 		var left: float = max(0.0, selector_deadline - Time.get_ticks_msec() / 1000.0)
 		selector_timer.text = "TAP GREEN TO MOVE  •  HOLD GREEN TO PLAY  •  %d" % ceil(left)
@@ -1082,31 +1173,22 @@ func _next_overlay() -> void:
 	if item[4].is_valid() and not item[4].call():
 		_next_overlay()
 		return
-	## A handbill: the headline in amber wood type on a band of the card's colour, the detail in ink below.
-	var card := _bill(BURGUNDY, 6)
+	var card := _panel(Color(item[3], 0.92))
 	var box := VBoxContainer.new()
-	box.add_theme_constant_override("separation", 8)
 	card.add_child(box)
-	var band := PanelContainer.new()
-	var band_box := StyleBoxFlat.new()
-	band_box.bg_color = item[3]
-	band_box.content_margin_top = 4
-	band_box.content_margin_bottom = 8
-	band.add_theme_stylebox_override("panel", band_box)
-	box.add_child(band)
-	var t := _label(item[0], 54, GOLD, title_font)
+	var t := _label(item[0], 64, GOLD, title_font)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD
-	t.custom_minimum_size = Vector2(660, 0)
-	band.add_child(t)
+	t.custom_minimum_size = Vector2(760, 0)
+	box.add_child(t)
 	if item[1]:
-		var s := _label(item[1], 26, BURGUNDY)
+		var s := _label(item[1], 30, CREAM)
 		s.autowrap_mode = TextServer.AUTOWRAP_WORD
-		s.custom_minimum_size = Vector2(660, 0)
+		s.custom_minimum_size = Vector2(760, 0)
 		box.add_child(s)
+	card.size = Vector2(820, 0)
 	overlay_root.add_child(card)
-	card.reset_size()
-	card.position = Vector2(640 - card.size.x / 2, 366 - card.size.y / 2)
-	card.pivot_offset = card.size / 2
+	card.position = Vector2(230, 230)
+	card.pivot_offset = Vector2(410, 100)
 	card.scale = Vector2(0.6, 0.6)
 	card.modulate.a = 0.0
 	var tw := create_tween()
@@ -1126,12 +1208,10 @@ func _show_selector(payload: Dictionary) -> void:
 	for i in range(selector_cells.size()):
 		var l: Label = selector_cells[i].get_child(0)
 		l.text = "%d\n%s" % [i + 1, names[i] if i < names.size() else ""]
-		selector_cells[i].modulate = Color(1, 1, 1, 0.35) if selector_played & (1 << i) else Color.WHITE  # played: faded ink
+		selector_cells[i].modulate = Color(0.4, 0.4, 0.4) if selector_played & (1 << i) else Color.WHITE
 	selector_deadline = Time.get_ticks_msec() / 1000.0 + float(payload.get("timeout_ms", 10000)) / 1000.0
 	_highlight(int(payload.get("highlight", 0)))
 	selector.visible = true
-	selector.size = Vector2(1000, 0)
-	selector.position = Vector2(140, 380 - selector.size.y / 2)
 	selector.scale = Vector2(0.8, 0.8)
 	selector.pivot_offset = selector.size / 2
 	create_tween().tween_property(selector, "scale", Vector2.ONE, 0.2).set_trans(Tween.TRANS_BACK)
@@ -1140,13 +1220,10 @@ func _show_selector(payload: Dictionary) -> void:
 func _highlight(index: int) -> void:
 	for i in range(selector_cells.size()):
 		var box: StyleBoxFlat = selector_cells[i].get_theme_stylebox("panel").duplicate()
-		box.border_color = BURGUNDY
-		box.set_border_width_all(7 if i == index else 2)
-		box.bg_color = GOLD if i == index else TEAL
+		box.border_color = GOLD if i == index else CREAM
+		box.set_border_width_all(8 if i == index else 2)
+		box.bg_color = Color(GOLD, 0.35) if i == index else Color(TEAL, 0.9)
 		selector_cells[i].add_theme_stylebox_override("panel", box)
-		var l: Label = selector_cells[i].get_child(0)
-		l.add_theme_color_override("font_color", BURGUNDY if i == index else CREAM)
-		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0 if i == index else 0.6))
 	var mode_desc := selector_modes[index] if index < selector_modes.size() else ""
 	var suffix := "  (ALREADY PLAYED)" if selector_played & (1 << index) else ""
 	selector_mode_label.text = ("MODE: %s%s" % [mode_desc, suffix]) if mode_desc != "" else ""
@@ -1210,22 +1287,6 @@ func _play_artist_pick() -> void:
 		music.stream = artist_pick_song
 		music.volume_db = 0.0
 		music.play()
-
-
-func _play_applause() -> void:
-	var stream := _load_audio("res://sounds/modern_sfx/applause.mp3")
-	if stream:
-		effects.stream = stream
-		effects.volume_db = 0.0
-		effects.play()
-
-
-func _play_back_door() -> void:
-	var stream := _load_audio("res://sounds/modern_sfx/back_door.mp3")
-	if stream:
-		effects.stream = stream
-		effects.volume_db = 0.0
-		effects.play()
 
 
 func _play_rent_party_build_up() -> void:
@@ -1314,7 +1375,7 @@ func _stage_video(on: bool) -> void:
 	if artist_video.get_parent() != parent:
 		artist_video.reparent(parent, false)
 		if not on:
-			move_child(artist_video, backdrop.get_index() + 1)
+			move_child(artist_video, score_label.get_index())
 	_fit_video()
 
 
@@ -1334,7 +1395,7 @@ func _end_stage_intro() -> void:
 
 
 func _close_stage() -> void:
-	if not stage.is_song:
+	if not stage.visible:
 		return
 	stage.close()
 	pending_video = ""
@@ -1428,11 +1489,20 @@ func _say(path: String) -> void:
 	_set_duck(true)
 
 
+func _set_caption(_text: String, _speaker: String = "") -> void:
+	caption_plain = ""
+	caption.text = ""
+	if rent_caption_label != null:
+		rent_caption_label.text = ""
+
+
 func _voice_done() -> void:
 	if voice_queue.is_empty():
 		_set_duck(false)
 		return
-	_say(str(voice_queue.pop_front()))
+	var next: Array = voice_queue.pop_front()
+	_set_caption(str(next[0]), str(next[2]) if next.size() > 2 else "")
+	_say(next[1])
 
 
 func _set_duck(on: bool) -> void:
@@ -1449,19 +1519,21 @@ func _on_event(payload: Dictionary = {}) -> void:
 			show_overlay("WELCOME TO THE JUKE JOINT",
 				"Hit the club staff for a NICKEL, then PLAY THE JUKEBOX. " +
 				"Songs 1 & 2 lock the ball and serve to the plunger; your 3rd Nickel launches RENT PARTY 3-BALL MULTIBALL!\nPress START to skip.", 5800, TEAL)
+		"modern_nickel_directed":
+			_set_caption("Shoot the %s  (%d / %d)" % [payload.get("location_name", ""), int(payload.get("progress", 0)), int(payload.get("cost", 1))])
+		"modern_nickel_refused":
+			_set_caption("Not here! Try %s" % payload.get("target", ""))
 		"modern_nickel_awarded":
 			var l_now := int(MPF.game.player.get("modern_locked_balls", 0))
 			var n_sub := "RENT PARTY READY! Hit the Jukebox for 3-ball Multiball!" if l_now >= 2 else ("Play the Juke to lock Ball %d & pick a song" % (l_now + 1))
 			show_overlay("NICKEL!", "+%s  •  %s" % [MPF.util.comma_sep(int(payload.get("points", 0))), n_sub], 1800, GOLD if l_now >= 2 else BRASS)
+			_set_caption("RENT PARTY READY — hit the Jukebox!" if l_now >= 2 else "Play the Jukebox!")
 		"modern_floor_nickel":
 			show_overlay("NICKEL ON THE FLOOR!", "", 1200)
-		"modern_nickel_lost":
-			_play_back_door()
-			flash_screen(RED, 1)
-			var lost := int(payload.get("lost", 0))
-			show_overlay("THE BACK DOOR!", "Big Otis turned you away  •  %d of %d nickel shot%s lost" % [
-				lost, int(payload.get("cost", 1)), "" if lost == 1 else "s"], 2200, RED)
+		"modern_jukebox_no_nickel":
+			_set_caption("The jukebox needs a nickel")
 		"modern_selector_opened":
+			_set_caption("")  # the nickel hunt's direction no longer applies
 			_show_selector(payload)
 			_play_artist_pick()
 		"modern_selector_highlight":
@@ -1486,10 +1558,10 @@ func _on_event(payload: Dictionary = {}) -> void:
 			song_clock_live = false
 			song_live = true
 			_play_song(str(payload.get("path", "")))
-			if stage.is_song and stage.intro.visible:
+			if stage.visible and stage.intro.visible:
 				pending_video = str(payload.get("path", ""))
 			else:
-				if not stage.is_song:
+				if not stage.visible:
 					show_overlay("NOW PLAYING", "%s — %s" % [payload.get("title", ""), song_artist], 1800, TEAL)
 				_play_artist_video(str(payload.get("path", "")))
 		"modern_song_clock_started":
@@ -1497,8 +1569,6 @@ func _on_event(payload: Dictionary = {}) -> void:
 			song_elapsed_ms = 0.0
 			song_clock_live = true
 			_end_stage_intro()
-		"modern_song_completed":
-			_play_applause()
 		"modern_song_intro":
 			_open_stage(payload)
 		"modern_song_ended":
@@ -1525,11 +1595,14 @@ func _on_event(payload: Dictionary = {}) -> void:
 			music.stream_paused = false
 			artist_video.paused = false
 		"modern_voice":
+			var speaker := str(payload.get("speaker", ""))
+			var line := "%s: \"%s\"" % [speaker, payload.get("text", "")]
 			var just_started := Time.get_ticks_msec() - voice_started_ms < VOICE_CUT_MS
 			if voice.playing and (payload.get("queue", false) or just_started):
-				voice_queue.append(str(payload.get("file", "")))
+				voice_queue.append([line, str(payload.get("file", "")), speaker])
 			else:
 				voice_queue.clear()
+				_set_caption(line, speaker)
 				_say(str(payload.get("file", "")))
 		"modern_lamps_frozen":
 			freeze_pill.visible = true
@@ -1558,7 +1631,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 		"modern_open_gate":
 			show_overlay("SIDE DOOR OPEN!", "Right outlane returns your ball to the plunger", 2200, TEAL)
 		"modern_side_door_save":
-			show_overlay("SIDE DOOR SAVE!", "Back to the plunger — Extra Ball lit at Kitchen for 10 s!", 2000, TEAL)
+			show_overlay("SIDE DOOR SAVE!", "Back to the plunger — shoot again!", 1800, TEAL)
 		"modern_extra_ball_lit":
 			show_overlay("EXTRA BALL IS LIT", "Shoot the Kitchen", 1500, TEAL, _extra_ball_lit)
 		"modern_pot_spin":
@@ -1638,8 +1711,6 @@ func _on_event(payload: Dictionary = {}) -> void:
 			song_live = false
 			_play_between_balls()
 		"ball_started":
-			if not stage.is_song:
-				stage.house(stage.turn + 1)  # the next set of the house band
 			bonus_text = ""
 			rent_live = false
 			bonus_lines.clear()
@@ -1694,7 +1765,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 			mode_status = str(payload.get("text", ""))
 			mode_done = int(payload.get("done", 0))
 			mode_goal = int(payload.get("goal", 0))
-			if stage.is_song:
+			if stage.visible:
 				stage.set_status(mode_status, mode_done, mode_goal)
 		"game_ending":
 			if MPF.game.players.size() <= 1:

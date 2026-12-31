@@ -176,7 +176,7 @@ class TestClassicSubway(MpfGameTestCase):
         for crater in range(1, 5):
             self.assertLightColor(f"l_xxx_{28 - crater}",
                                   "white" if crater >= 2 else "black")
-        self.advance_time_and_run(2.1)
+        self.advance_time_and_run(1.1)
         self.assertEqual(targets.crater_index, 1)
 
     def test_two_multiballs_on_same_ball(self):

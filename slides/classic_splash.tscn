@@ -63,7 +63,7 @@ WORK THE JUKEBOX: Buttons 2–4 start timed 2×–4× Volume (playfield multipli
 
 JAM SESSION MULTIBALL: Lock 3 balls on lit jukebox buttons in the Back Room for 3-ball Multiball!
 
-Tap Right Green to freeze the cascading lights (6 s on skill shot  •  3 s in play)"
+Tap Right Green to freeze the cascading lights (5 s on skill shot  •  2 s in play)"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 2

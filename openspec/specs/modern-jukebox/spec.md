@@ -17,7 +17,7 @@ While the player holds no nickel and no song or multiball is running, Modern SHA
 - **THEN** Modern counts one shot toward the nickel and flashes a different random location
 
 ### Requirement: Escalate the nickel cost
-The nickels a player earns by location shots SHALL cost 1, 2, 3, 4, and 5 successful shots in turn. After the fifth, the cost SHALL return to 1, and the nickel award points SHALL double each time the cycle restarts. When the cycle restarts, the MC SHALL announce it after the nickel line, all five club location lamps SHALL flash together for 3 s, and the goal card SHALL show the current nickel value multiplier, such as "Nickels ×2".
+The nickels a player earns by location shots SHALL cost 1, 2, 3, 4, and 5 successful shots in turn. After the fifth, the cost SHALL return to 1, and the nickel award points SHALL double each time the cycle restarts.
 
 #### Scenario: The first nickel
 - **WHEN** a player who has earned no nickel this game makes one successful location shot
@@ -25,7 +25,7 @@ The nickels a player earns by location shots SHALL cost 1, 2, 3, 4, and 5 succes
 
 #### Scenario: The cycle restarts
 - **WHEN** the player earns the nickel that cost 5 shots
-- **THEN** the next nickel costs 1 shot and its award points are double the first cycle's, the MC announces it, and the five club lamps flash together for 3 s
+- **THEN** the next nickel costs 1 shot and its award points are double the first cycle's
 
 ### Requirement: Refuse shots to the wrong location
 When the player hits a club location that is not the flashing one, Modern SHALL score its normal points and play a random refusal line in that location's voice. The line SHALL question the player without changing which location is lit. A refusal SHALL name no location other than the one hit and the flashing one; when the voice has no such line, the MC SHALL name the flashing location instead.
@@ -39,7 +39,7 @@ When the player hits a club location that is not the flashing one, Modern SHALL 
 - **THEN** the refusal does not send the player to the Kitchen, the Bandstand, or the Booths
 
 ### Requirement: Only the song mode advances during a song
-From the moment the selector opens until the song ends, shots SHALL still score their points and end-of-ball bonus counts, but SHALL NOT advance Standing Ovation, the floor nickel, or the nickel hunt. Completing the top bank still lights the lock. A lit extra ball SHALL still be collectable at the Kitchen during the song. A lit special SHALL stay lit and be collectable after the song.
+From the moment the selector opens until the song ends, shots SHALL still score their points and end-of-ball bonus counts, but SHALL NOT advance Standing Ovation, the floor nickel, or the nickel hunt. Completing the top bank still lights the lock. A lit extra ball or special SHALL stay lit and be collectable after the song.
 
 #### Scenario: Banks during a song
 - **WHEN** both drop banks are completed during a song
@@ -47,7 +47,7 @@ From the moment the selector opens until the song ends, shots SHALL still score 
 
 #### Scenario: A lit extra ball during Ruth Brown's Ladder
 - **WHEN** an extra ball is lit and the ball enters the Kitchen during the Ladder
-- **THEN** the rung counts and the extra ball is awarded
+- **THEN** the rung counts and the extra ball stays lit until the song ends
 
 ### Requirement: Only the current target is directed
 From the moment the selector opens until the song ends, Modern SHALL NOT flash, show, or speak nickel-hunt directions or refusals. Only the song mode's own instructions SHALL direct the player. The nickel hunt SHALL resume when the song ends.

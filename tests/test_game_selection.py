@@ -415,10 +415,6 @@ class TestGameSelection(MpfGameTestCase):
         self.assertEqual(gate.current_brightness, 1)
         self.hit_and_release_switch("s_outlane_right_5")
         self.assertEqual(gate.current_brightness, 0)
-        self.assertEqual(player.classic_outlane_extra_ready, 1)
-        self.advance_time_and_run(9.5)
-        self.assertEqual(player.classic_outlane_extra_ready, 1)
-        self.advance_time_and_run(1.0)
         self.assertEqual(player.classic_outlane_extra_ready, 0)
 
         self.post_event("classic_open_gate")
