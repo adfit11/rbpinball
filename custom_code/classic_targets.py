@@ -108,9 +108,11 @@ class ClassicTargets(Mode):
             self._schedule_scan("drops", 1000, self._advance_drops)
         elif plunge_bank:
             self.machine.events.post("classic_skill_shot_missed")
+        self.machine.events.post("classic_drop_hit", bank=bank, lit=lit)
 
     def _bank_down(self, bank, **kwargs):
         self.completed_banks.add(bank)
+        self.machine.events.post("classic_bank_down", bank=bank)
         other_bank = self.player.classic_completed_bank
         if other_bank and other_bank != bank:
             self.player.classic_completed_bank = ""
