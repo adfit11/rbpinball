@@ -33,9 +33,10 @@ For a new rule, use a game-owned MPF mode with a `modern_` or `classic_` name. S
 
 ### **Diagnostic test for coils**
 
-**navigate to this folder and start mpf diagnostics (in terminal)**
-cd /Users/adrian/Library/CloudStorage/Dropbox/Dev/rbpinball
-/Users/adrian/mpf/bin/mpf -c diagnostic_panel.yaml -b -t
+**activate the MPF environment, navigate to this folder and start mpf diagnostics (in terminal)**
+source ~/mpf/bin/activate
+cd ~/Dropbox/Dev/rbpinball
+mpf -c diagnostic_panel.yaml -b -t
 
 **then hit this page**
 http://127.0.0.1:8765/
