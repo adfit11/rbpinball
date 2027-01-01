@@ -14,3 +14,6 @@ data/audits*.yaml
 data/machine_vars.yaml
 data/*_high_scores.yaml
 data/coil-panel-results.json
+
+# MPF Monitor device layout (per-machine, rewrites on exit)
+monitor/monitor.yaml
