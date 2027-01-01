@@ -36,11 +36,22 @@ var title_font: Font = load("res://fonts/modern/Marcellus-Regular.ttf")
 var digit_font: Font = load("res://fonts/modern/Cinzel-Variable.ttf")
 var body_font: Font = load("res://fonts/modern/BebasNeue-Regular.ttf")
 
-const Playlist := preload("res://slides/playlist.gd")
 const MultiplayerStandings := preload("res://slides/multiplayer_standings.gd")
 const ArtistBill := preload("res://slides/artist_bill.gd")
+
+## Floor Show states: an act (record + looping clips), the record change
+## (crackle + jukebox video), an intermission (between balls, stage dark),
+## or the jam session (multiball song, clips keep looping).
+enum Stage { ACT, CHANGE, INTERMISSION, JAM }
+const RECORD_CHANGE_VIDEO := "res://videos/modern/juke.ogv"
+const RECORD_CRACKLE := "res://sounds/effects/record_crackle.mp3"
+const MULTIBALL_VIDEO := "res://videos/classic/multiball/multiball.ogv"
+
 var bill := ArtistBill.new()
-var house_band := Playlist.new(Playlist.HOUSE_BAND_PREFIX, Playlist.HOUSE_BAND_COUNT)
+var act: Dictionary = {}
+var act_clip_idx := -1
+var stage_state := Stage.ACT
+var deck: AudioStreamPlayer
 var standings: MultiplayerStandings
 var standings_final := false
 var music: AudioStreamPlayer
@@ -140,7 +151,11 @@ func _ready() -> void:
 	music.bus = "music"
 	music.volume_db = -8.0
 	add_child(music)
-	music.finished.connect(_play_house_band)
+	music.finished.connect(_on_music_finished)
+	deck = AudioStreamPlayer.new()
+	deck.bus = "music"
+	deck.volume_db = -10.0
+	add_child(deck)
 	build_up = AudioStreamPlayer.new()
 	build_up.bus = "effects"
 	add_child(build_up)
@@ -148,7 +163,7 @@ func _ready() -> void:
 	sfx = AudioStreamPlayer.new()
 	sfx.bus = "effects"
 	add_child(sfx)
-	_play_house_band()
+	_start_act()
 
 
 func _exit_tree() -> void:
@@ -170,16 +185,55 @@ func _fit() -> void:
 	position = (screen - DESIGN * factor) / 2.0
 
 
-func _play_house_band() -> void:
-	if between_balls or in_jam_session:
+func _on_music_finished() -> void:
+	## A record ending cues the record change; jam and intermission
+	## music never reaches here (both loop until stopped).
+	if stage_state == Stage.ACT:
+		_start_record_change()
+
+
+func _start_act() -> void:
+	act = bill.next_act()
+	if act.is_empty():
 		return
-	if build_up:
-		build_up.stop()
-	var stream := house_band.next_stream()
-	if stream:
+	stage_state = Stage.ACT
+	act_clip_idx = -1
+	if deck:
+		deck.stop()
+	var songs: PackedStringArray = act["songs"]
+	if not songs.is_empty():
+		var stream := load(songs[randi() % songs.size()]) as AudioStream
+		if stream is AudioStreamMP3:
+			stream.loop = false
 		music.stream = stream
 		music.volume_db = -8.0
 		music.play()
+	marquee_label.text = "TONIGHT — %s" % act["name"]
+	_advance_clip()
+
+
+func _start_record_change() -> void:
+	if not ResourceLoader.exists(RECORD_CHANGE_VIDEO):
+		_start_act()
+		return
+	stage_state = Stage.CHANGE
+	music.stop()
+	var crackle := load(RECORD_CRACKLE) as AudioStream
+	if crackle is AudioStreamMP3:
+		crackle.loop = false
+	if deck and crackle:
+		deck.stream = crackle
+		deck.play()
+	marquee_label.text = "CHANGING THE RECORD…"
+	_play_stage_clip(RECORD_CHANGE_VIDEO)
+
+
+func _advance_clip() -> void:
+	var clips: PackedStringArray = act.get("clips", PackedStringArray())
+	if clips.is_empty():
+		return
+	act_clip_idx = (act_clip_idx + 1) % clips.size()
+	_play_stage_clip(clips[act_clip_idx])
 
 
 func _play_sfx(path: String) -> void:
@@ -191,6 +245,8 @@ func _play_sfx(path: String) -> void:
 
 func _play_jam_session_build_up() -> void:
 	music.stop()
+	if deck:
+		deck.stop()
 	if build_up_sound == null:
 		build_up_sound = load("res://sounds/modern_sfx/rent_party_build_up.mp3")
 	if build_up_sound is AudioStreamMP3:
@@ -216,6 +272,8 @@ func _play_jam_session_music() -> void:
 	if jam_session_song is AudioStreamMP3:
 		jam_session_song.loop = true
 	music.stop()
+	stage_state = Stage.JAM
+	_play_stage_clip(MULTIBALL_VIDEO, true)
 	if jam_session_song:
 		music.stream = jam_session_song
 		music.volume_db = -4.0
@@ -225,6 +283,11 @@ func _play_jam_session_music() -> void:
 func _play_between_balls() -> void:
 	if build_up:
 		build_up.stop()
+	stage_state = Stage.INTERMISSION
+	if artist_video:
+		artist_video.stop()
+	if deck:
+		deck.stop()
 	if between_balls_song == null:
 		between_balls_song = load("res://sounds/modern_music/between_balls.mp3")
 	if between_balls_song is AudioStreamMP3:
@@ -500,34 +563,40 @@ func _build() -> void:
 	overlay_root = _place(Control.new(), 0, 220, 1280, 420)
 	overlay_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	_next_stage_clip()
+	_start_act()
 
 
-func _next_stage_clip() -> void:
+func _play_stage_clip(path: String, loop := false) -> void:
 	## Fresh player per stream: reusing one VideoStreamPlayer for a new
 	## Theora stream can hang Godot (the modern HUD learned this the hard way).
-	var nxt := bill.next()
-	if nxt.is_empty():
-		return
-	var stream := load(nxt["stream"]) as VideoStream
+	var stream := load(path) as VideoStream
 	if not stream:
 		return
 	if artist_video:
-		if artist_video.finished.is_connected(_next_stage_clip):
-			artist_video.finished.disconnect(_next_stage_clip)
+		if artist_video.finished.is_connected(_on_stage_clip_finished):
+			artist_video.finished.disconnect(_on_stage_clip_finished)
+		artist_video.stop()
+		artist_video.stream = null
 		artist_video.queue_free()
 	artist_video = VideoStreamPlayer.new()
 	artist_video.expand = true
-	artist_video.loop = false
+	artist_video.loop = loop
 	artist_video.volume_db = -80.0
 	artist_video.modulate = Color(0.9, 0.9, 0.9)
 	artist_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	artist_video.stream = stream
-	artist_video.finished.connect(_next_stage_clip, CONNECT_DEFERRED)
+	artist_video.finished.connect(_on_stage_clip_finished, CONNECT_DEFERRED)
 	video_window.add_child(artist_video)
 	artist_video.set_anchors_preset(Control.PRESET_FULL_RECT)
 	artist_video.play()
-	marquee_label.text = "TONIGHT — %s" % nxt["artist"]
+
+
+func _on_stage_clip_finished() -> void:
+	match stage_state:
+		Stage.CHANGE:
+			_start_act()
+		Stage.ACT, Stage.JAM:
+			_advance_clip()
 
 
 func _on_player_update(_variable: String, _value: Variant) -> void:
@@ -630,7 +699,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 			_reset_receipt()
 			if between_balls:
 				between_balls = false
-				_play_house_band()
+				_start_record_change()
 			_render()
 		"classic_next_ball_announce":
 			var pnum := int(payload.get("player", 1))
@@ -794,7 +863,7 @@ func _on_event(payload: Dictionary = {}) -> void:
 					build_up.stop()
 				_show_overlay("JAM SESSION OVER", "Back to single-ball play", 1600, BURGUNDY)
 				if not between_balls:
-					_play_house_band()
+					_start_record_change()
 		"tilt":
 			if build_up:
 				build_up.stop()
