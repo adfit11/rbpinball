@@ -19,13 +19,13 @@ PREEMPT_POOLS = {"jam_session", "special_lit", "special_collect", "extra_ball_li
 SEQUENCE_QUEUE_SECS = 15
 # Routine shots (Bar, Kitchen) only speak when the announcer has been quiet this long.
 ROUTINE_GAP_SECS = 6
-QUIP_CHECK_MS = 15000
-QUIP_GAP_SECS = 40
-QUIP_CHANCE = 0.35
+QUIP_CHECK_MS = 12000
+QUIP_GAP_SECS = 18
+QUIP_CHANCE = 0.5
 # The centre card rotates through every direction that is currently relevant.
 DIRECTION_TICK_MS = 6000
 # A rotated-in direction only gets a voice reminder when nobody has spoken for this long.
-DIRECTION_SPEAK_GAP_SECS = 25
+DIRECTION_SPEAK_GAP_SECS = 16
 NEXT_BALL_WAIT_MS = 2500
 MULTIPLAYER_SERVE_MS = 300
 FINAL_SCORES_WAIT_MS = 8000

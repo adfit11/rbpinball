@@ -1,6 +1,7 @@
 extends MPFSlide
-## Classic juke-joint handbill HUD: big active score, live next-shot guidance,
-## event overlays and voice captions.
+## Classic juke-joint handbill HUD: big active score, the Floor Show stage
+## playing the night's artist beside the guidance house board, event overlays.
+## Voice callouts are audible only — no captions anywhere.
 
 const DESIGN := Vector2(1280, 720)
 const GOLD := Color("#e8c568")
@@ -37,6 +38,8 @@ var body_font: Font = load("res://fonts/modern/BebasNeue-Regular.ttf")
 
 const Playlist := preload("res://slides/playlist.gd")
 const MultiplayerStandings := preload("res://slides/multiplayer_standings.gd")
+const ArtistBill := preload("res://slides/artist_bill.gd")
+var bill := ArtistBill.new()
 var house_band := Playlist.new(Playlist.HOUSE_BAND_PREFIX, Playlist.HOUSE_BAND_COUNT)
 var standings: MultiplayerStandings
 var standings_final := false
@@ -55,7 +58,6 @@ const EVENTS := [
 	"classic_next_ball_announce",
 	"classic_multiplayer_final_scores",
 	"classic_bonus_line",
-	"classic_voice",
 	"classic_direction",
 	"classic_volume_started",
 	"classic_volume_held",
@@ -84,17 +86,6 @@ const EVENTS := [
 	"tilt",
 ]
 
-const SPEAKER_COLORS := {
-	"mc": "#ffcf5a",
-	"bartender": "#ff8b6b",
-	"cook": "#ff5a4e",
-	"bandleader": "#6fd3ff",
-	"hostess": "#e59bff",
-	"coat_check": "#5eead4",
-	"doorman": "#a3e635",
-	"regulars": "#e8c87a",
-}
-
 var score_label: Label
 var sub_line: RichTextLabel
 var card: PanelContainer
@@ -103,8 +94,10 @@ var volume_fill: StyleBoxFlat
 var card_label: Label
 var card_title: Label
 var card_detail: Label
-var caption: RichTextLabel
-var caption_until := 0.0
+var mult_label: Label
+var video_window: Control
+var artist_video: VideoStreamPlayer
+var marquee_label: Label
 var overlay_root: Control
 var overlay_queue: Array = []
 var overlay_busy := false
@@ -159,6 +152,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if artist_video:
+		artist_video.stop()
 	if get_viewport() and get_viewport().size_changed.is_connected(_fit):
 		get_viewport().size_changed.disconnect(_fit)
 	if MPF.game.player_update.is_connected(_on_player_update):
@@ -266,10 +261,6 @@ func _process(delta: float) -> void:
 	else:
 		score_label.add_theme_color_override("font_color", GOLD)
 		score_label.scale = Vector2.ONE
-	if caption.text != "" and now_s > caption_until:
-		caption.text = ""
-
-
 func _label(text: String, font_size: int, color: Color = CREAM, font: Font = null) -> Label:
 	var l := Label.new()
 	l.text = text
@@ -362,11 +353,60 @@ func _build() -> void:
 
 	sub_line = _place(_rich(44), 954, 20, 300, 150)
 
-	# Central live guidance card
-	card = _panel(Color(NAVY, 0.92), GOLD, 26, 16)
+	# ---- The Floor Show: stage + house board as one centred unit ----
+	# Video interior is exactly 16:9 — every clip plays uncropped.
+	const IW := 700
+	const IH := 394
+	const FW := IW + 32
+	const FH := IH + 32
+	const BW := 380
+	const GAP := 18
+	var unit_w: float = FW + GAP + BW
+	var fx: float = (DESIGN.x - unit_w) / 2.0
+	# Centred in the space between the score strip (~140) and screen bottom.
+	var fy: float = 145 + (DESIGN.y - 145 - (FH + 26)) / 2.0 + 13
+	var ix := fx + 16
+	var iy := fy + 16
+	var bx := fx + FW + GAP
+
+	# Proscenium frame
+	var frame := _panel(BURGUNDY, GOLD, 16, 16)
+	frame.get_theme_stylebox("panel").set_border_width_all(3)
+	_place(frame, fx, fy, FW, FH)
+
+	# Video window inside the frame
+	video_window = Control.new()
+	video_window.clip_contents = true
+	_place(video_window, ix, iy, IW, IH)
+
+	# Marquee bulbs along the frame's top border
+	var bulb_style := StyleBoxFlat.new()
+	bulb_style.bg_color = Color("#ffe27a")
+	bulb_style.border_color = Color("#a07828")
+	bulb_style.set_border_width_all(1)
+	bulb_style.set_corner_radius_all(5)
+	var bx_bulb := fx + 16
+	while bx_bulb < fx + FW - 12:
+		var bulb := Panel.new()
+		bulb.add_theme_stylebox_override("panel", bulb_style)
+		_place(bulb, bx_bulb, fy - 6, 10, 10)
+		bx_bulb += 40
+
+	# Marquee tab mounted on the frame's top border
+	var marquee := _panel(BURGUNDY, GOLD, 18, 6)
+	marquee.get_theme_stylebox("panel").set_corner_radius_all(6)
+	var marq_w := 430
+	var marq_h := 48
+	_place(marquee, fx + FW / 2.0 - marq_w / 2.0, fy - 24, marq_w, marq_h)
+	marquee_label = _label("TONIGHT —", 28, GOLD)
+	marquee.add_child(marquee_label)
+	marquee_label.size = Vector2(marq_w - 36, marq_h - 12)
+
+	# House board: the live guidance panel
+	card = _panel(Color(NAVY, 0.94), GOLD, 22, 18)
 	var card_box := VBoxContainer.new()
 	card_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	card_box.add_theme_constant_override("separation", 10)
+	card_box.add_theme_constant_override("separation", 8)
 	card.add_child(card_box)
 
 	volume_bar = ProgressBar.new()
@@ -388,17 +428,27 @@ func _build() -> void:
 	card_label = _label("CLASSIC", 26, GOLD)
 	card_box.add_child(card_label)
 
-	card_title = _label("HIT LIT DROPS & BUTTONS", 64, CREAM, title_font)
+	card_title = _label("HIT LIT DROPS & BUTTONS", 50, CREAM, title_font)
+	card_title.autowrap_mode = TextServer.AUTOWRAP_WORD
 	card_box.add_child(card_title)
 
-	card_detail = _label("", 32, WARM)
+	var rule := ColorRect.new()
+	rule.color = BRASS
+	rule.custom_minimum_size = Vector2(0, 2)
+	card_box.add_child(rule)
+
+	card_detail = _label("", 28, WARM)
 	card_detail.autowrap_mode = TextServer.AUTOWRAP_WORD
 	card_box.add_child(card_detail)
-	_place(card, 150, 240, 980, 310)
 
-	# Voice caption bar (BBCode for character-colored speaker tag)
-	caption = _place(_rich(25), 50, 634, 1180, 48)
-	caption.visible = false
+	var spacer := Control.new()
+	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	card_box.add_child(spacer)
+
+	mult_label = _label("", 26, HOT)
+	mult_label.visible = false
+	card_box.add_child(mult_label)
+	_place(card, bx, fy, BW, FH)
 
 	# End-of-ball Bar Tab Receipt panel
 	receipt_panel = _panel(Color(0.14, 0.06, 0.07, 0.98), GOLD, 32, 22)
@@ -449,6 +499,35 @@ func _build() -> void:
 	# Overlay container (keeps score strip visible above y=220)
 	overlay_root = _place(Control.new(), 0, 220, 1280, 420)
 	overlay_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	_next_stage_clip()
+
+
+func _next_stage_clip() -> void:
+	## Fresh player per stream: reusing one VideoStreamPlayer for a new
+	## Theora stream can hang Godot (the modern HUD learned this the hard way).
+	var nxt := bill.next()
+	if nxt.is_empty():
+		return
+	var stream := load(nxt["stream"]) as VideoStream
+	if not stream:
+		return
+	if artist_video:
+		if artist_video.finished.is_connected(_next_stage_clip):
+			artist_video.finished.disconnect(_next_stage_clip)
+		artist_video.queue_free()
+	artist_video = VideoStreamPlayer.new()
+	artist_video.expand = true
+	artist_video.loop = false
+	artist_video.volume_db = -80.0
+	artist_video.modulate = Color(0.9, 0.9, 0.9)
+	artist_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	artist_video.stream = stream
+	artist_video.finished.connect(_next_stage_clip, CONNECT_DEFERRED)
+	video_window.add_child(artist_video)
+	artist_video.set_anchors_preset(Control.PRESET_FULL_RECT)
+	artist_video.play()
+	marquee_label.text = "TONIGHT — %s" % nxt["artist"]
 
 
 func _on_player_update(_variable: String, _value: Variant) -> void:
@@ -513,12 +592,14 @@ func _render() -> void:
 	# Urgent directions get an accent + bigger title.
 	var urgent := card_label.text != ""
 	var sb := card.get_theme_stylebox("panel") as StyleBoxFlat
-	sb.bg_color = Color(NAVY, 0.92)
+	sb.bg_color = Color(NAVY, 0.94)
 	sb.border_color = accent
-	var title_size := 70 if urgent else 56
+	var title_size := 50 if urgent else 42
 	if card_title.get_theme_font_size("font") != title_size:
 		card_title.add_theme_font_size_override("font_size", title_size)
 	card_title.add_theme_color_override("font_color", accent if urgent else CREAM)
+	mult_label.visible = pf_mult > 1 and not counting
+	mult_label.text = "MULTIPLIER ×%d" % pf_mult if pf_mult > 1 else ""
 
 
 func _reset_receipt() -> void:
@@ -616,8 +697,6 @@ func _on_event(payload: Dictionary = {}) -> void:
 				else:
 					receipt_total_row.visible = false
 			_render()
-		"classic_voice":
-			pass
 		"classic_direction":
 			direction_key = str(payload.get("key", ""))
 			direction_label = str(payload.get("label", ""))
