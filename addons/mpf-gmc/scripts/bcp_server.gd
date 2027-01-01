@@ -206,7 +206,7 @@ func stop(is_exiting: bool = false) -> void:
 	if did_lock:
 		_mutex.unlock()
 
-	if _thread and _thread.is_start_47ed():
+	if _thread and _thread.is_started():
 		_thread.wait_to_finish()
 	_thread = null
 
