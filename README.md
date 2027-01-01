@@ -1,15 +1,16 @@
 ### Running the game
 
-Open the project in Godot and press **F5** to run the main scene. Then open Terminal and go to the project folder.
+Open the project in Godot and press **F5** to run the main scene. Then open Terminal, activate the MPF environment and go to the project folder.
 
 ```sh
-cd "/Users/adrian/Library/CloudStorage/Dropbox/Dev/rbpinball"
+source ~/mpf/bin/activate
+cd ~/Dropbox/Dev/rbpinball
 ```
 
 #### USB cabinet
 
 ```sh
-/Users/adrian/mpf/bin/mpf -t
+mpf -t
 ```
 
 Wait for MPF to report a connection to LISY and make sure all three balls are in the trough. Use the right green button to switch games, then press Start to continue. Use the same green button to cycle from one to four players and back to one. Press Start again to begin.
@@ -17,7 +18,7 @@ Wait for MPF to report a connection to LISY and make sure all three balls are in
 #### Keyboard simulation
 
 ```sh
-/Users/adrian/mpf/bin/mpf -xt
+mpf -xt
 ```
 
 The `-x` flag forces virtual hardware and disables cabinet input. Godot shows the attract screen in both launch modes. On the keyboard, **comma** selects Classic and **period** selects Modern. **Enter** opens player selection. Use **comma** for fewer players and **period** for more, then press **Enter** again to start.
