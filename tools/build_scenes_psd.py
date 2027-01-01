@@ -68,6 +68,7 @@ SCENES = [
     ("scene booths", "scene_booths.png", (395, 415, 495, 555), (0, 0.18, 0, 0)),
     ("scene side door", "scene_sidedoor.png", (400, 560, 490, 660)),
     ("scene back door", "scene_backdoor.png", (45, 695, 170, 795)),
+    ("scene jukebox corner", "scene_jukecorner.png", (290, 780, 390, 865)),
 ]
 
 def cutout(im, global_key=None):
@@ -171,6 +172,7 @@ PROPS = [
     ("prop tickets", "prop_tickets.png", 26, 240, 330),
     ("prop sax", "prop_sax.png", 28, 95, 360),
     ("prop candle", "prop_candle.png", 22, 430, 540),
+    ("prop jukebox", "prop_jukebox.png", 40, 148, 295),
 ]
 
 # Dancing couples on the open floor, flanking the centre lamp column.
