@@ -25,6 +25,14 @@ The `-x` flag forces virtual hardware and disables cabinet input. Godot shows th
 
 In virtual play, **1** hits the left return, **8** and **9** hit the bumpers, **R** and **L** hit the outlanes, and **Q** hits a right drop target.
 
+#### MPF Monitor
+
+```sh
+mpf monitor
+```
+
+Opens a second window showing the playfield with live switch and lamp states. Clicking a switch fires it — a handy input path alongside the keyboard, and it keeps working even if the Godot window stalls. Launch it while `mpf` is already running; it reconnects automatically if MPF restarts.
+
 ### Adding rules to a game
 
 MPF's shared selector commits the game and roster before play. `modes/base/config/base.yaml` is the Modern entry point and starts the current scoring and feature modes. `modes/classic/config/classic.yaml` is the Classic entry point.
