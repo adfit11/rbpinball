@@ -1,3 +1,105 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:d7497d2c264a19cde1deffb0140b3ba08846b117e75940fdf76a9ec8ca958e4b
-size 2701
+events:
+  game_ended: 39
+  game_started: 215
+missing_switches:
+  s_10_points_15: 16
+  s_10_points_15_sling_left: 16
+  s_10_points_15_sling_right: 16
+  s_bottom_bumpers_13_right: 16
+  s_flipper_right: 28
+  s_kicking_target_26: 41
+  s_outhole: 17
+  s_outlane_left_6: 4
+  s_plunger_lane: 54
+  s_ramp_1_34: 5
+  s_ramp_2_24: 5
+  s_right_drop_1_1: 43
+  s_right_drop_2_11: 29
+  s_rollunder_25: 5
+  s_subway_lock_10: 43
+  s_subway_one_3: 43
+  s_test_switch_7: 68
+  s_tilt_46: 71
+  s_trough_2_30: 63
+  s_trough_left: 17
+player:
+  score:
+    average: 901551
+    top:
+    - 16098940
+    - 3777742
+    - 2491224
+    - 2264000
+    - 2165000
+    - 1640000
+    - 1431750
+    - 1106000
+    - 1062400
+    - 828050
+    total: 41
+shots:
+  bumper_bottom: 173
+  bumper_top: 113
+  classic_bottom_bumper: 36
+  classic_kicking_target: 8
+  classic_left_outlane: 18
+  classic_left_return: 26
+  classic_rollunder: 70
+  classic_spot: 29
+  classic_standing: 100
+  classic_top_bumper: 119
+  outlane_left: 4
+  outlane_right: 26
+  return_rollover_left: 24
+  right_drop_1: 153
+  right_drop_2: 17
+  right_drop_3: 16
+  right_drop_4: 14
+  right_drop_5: 16
+switches:
+  s_10_points_15: 831
+  s_10_points_15_sling_left: 2
+  s_10_points_15_sling_right: 4
+  s_bottom_bumpers_13: 259
+  s_bottom_bumpers_13_right: 7
+  s_flipper_left: 74
+  s_flipper_right: 19
+  s_green_button_right_56: 1104
+  s_hole_kicker_top_23: 488
+  s_kicking_target_26: 69
+  s_outhole: 0
+  s_outlane_left_6: 48
+  s_outlane_right_5: 77
+  s_plunger_lane: 0
+  s_ramp_1_34: 89
+  s_ramp_2_24: 132
+  s_ramp_3_14: 429
+  s_ramp_4_4: 551
+  s_return_left_16: 77
+  s_right_drop_1_1: 194
+  s_right_drop_2_11: 60
+  s_right_drop_3_21: 97
+  s_right_drop_4_31: 90
+  s_right_drop_5_41: 69
+  s_rollunder_25: 83
+  s_side_kicker_left_43: 533
+  s_spinner_44: 4414
+  s_spot_target_36: 302
+  s_start_47: 131
+  s_subway_kicker_0: 973
+  s_subway_lock_10: 993
+  s_subway_one_3: 7
+  s_test_switch_7: 1
+  s_tilt_46: 13
+  s_top_bumpers_35: 424
+  s_top_bumpers_35_centre: 62
+  s_top_drop_1_2: 91
+  s_top_drop_2_12: 130
+  s_top_drop_3_22: 142
+  s_top_drop_4_32: 175
+  s_top_drop_5_42: 165
+  s_trough_1_40: 620
+  s_trough_2_30: 340
+  s_trough_3_20: 573
+  s_trough_left: 0
+  s_trough_right: 1
