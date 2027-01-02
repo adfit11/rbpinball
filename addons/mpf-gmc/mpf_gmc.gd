@@ -95,6 +95,11 @@ func _ready():
 	# loop (including key input) freezes.
 	if self.get_config_value("gmc", "keep_screen_on", false):
 		DisplayServer.screen_set_keep_on(true)
+	# rbpinball: low-processor mode also stops the loop blocking in Metal
+	# nextDrawable when the window is occluded — the trigger keep_screen_on
+	# can't cover. Harmless on Windows/Linux.
+	if self.get_config_value("gmc", "low_processor_mode", false):
+		OS.low_processor_usage_mode = true
 	if self.config.has_section("keyboard"):
 		for key in self.config.get_section_keys("keyboard"):
 			keyboard[key.to_upper()] = self.get_config_value("keyboard", key)
