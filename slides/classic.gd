@@ -437,10 +437,9 @@ func _build() -> void:
 	frame.get_theme_stylebox("panel").set_border_width_all(3)
 	_place(frame, fx, fy, FW, FH)
 
-	# Video window inside the frame
-	video_window = Control.new()
-	video_window.clip_contents = true
-	_place(video_window, ix, iy, IW, IH)
+	# Video window inside the frame: like the modern HUD, the player is a
+	# direct child of the slide with an explicit rect — no clipping, no anchors.
+	video_window = _place(Control.new(), ix, iy, IW, IH)
 
 	# Marquee bulbs along the frame's top border
 	var bulb_style := StyleBoxFlat.new()
@@ -563,8 +562,6 @@ func _build() -> void:
 	overlay_root = _place(Control.new(), 0, 220, 1280, 420)
 	overlay_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	_start_act()
-
 
 func _play_stage_clip(path: String, loop := false) -> void:
 	## Fresh player per stream: reusing one VideoStreamPlayer for a new
@@ -586,8 +583,10 @@ func _play_stage_clip(path: String, loop := false) -> void:
 	artist_video.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	artist_video.stream = stream
 	artist_video.finished.connect(_on_stage_clip_finished, CONNECT_DEFERRED)
-	video_window.add_child(artist_video)
-	artist_video.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(artist_video)
+	move_child(artist_video, video_window.get_index() + 1)
+	artist_video.position = video_window.position
+	artist_video.size = video_window.size
 	artist_video.play()
 
 
