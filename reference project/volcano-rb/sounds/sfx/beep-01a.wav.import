@@ -1,0 +1,24 @@
+[remap]
+
+importer="wav"
+type="AudioStreamWAV"
+uid="uid://o20t46h85ftk"
+path="res://.godot/imported/beep-01a.wav-afa5843fdd9e3429c772a39dc179f846.sample"
+
+[deps]
+
+source_file="res://reference project/volcano-rb/sounds/sfx/beep-01a.wav"
+dest_files=["res://.godot/imported/beep-01a.wav-afa5843fdd9e3429c772a39dc179f846.sample"]
+
+[params]
+
+force/8_bit=false
+force/mono=false
+force/max_rate=false
+force/max_rate_hz=44100
+edit/trim=false
+edit/normalize=false
+edit/loop_mode=0
+edit/loop_begin=0
+edit/loop_end=-1
+compress/mode=2

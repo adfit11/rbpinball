@@ -24,9 +24,8 @@ class CabinetTestCase(MpfGameTestCase):
         self.hit_and_release_switch("s_start_47")
         self.hit_and_release_switch("s_start_47")
         self.advance_time_and_run(1)
-        if game == "modern":
-            self.hit_and_release_switch("s_start_47")
-            self.advance_time_and_run(2)
+        self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(2)
         self.assertGameIsRunning()
         self.machine.game.player.score = score
         self.machine.game.end_game()
@@ -47,9 +46,10 @@ class TestHighScores(CabinetTestCase):
     def test_boards_start_from_their_own_defaults(self):
         variables = self.machine.variables
         self.assertEqual(variables.get_machine_var("classic_score1_label"), "GRAND CHAMPION")
-        self.assertEqual(variables.get_machine_var("classic_score1_name"), "ADF")
+        self.assertEqual(variables.get_machine_var("classic_score1_name"), "---")
+        self.assertEqual(variables.get_machine_var("classic_score1_value"), 0)
         self.assertEqual(variables.get_machine_var("modern_score1_label"), "KING OF THE JOINT")
-        self.assertEqual(variables.get_machine_var("modern_score4_value"), 5000000)
+        self.assertEqual(variables.get_machine_var("modern_score4_value"), 0)
 
     def test_classic_green_tap_cycles_and_hold_chooses(self):
         self.play("classic", 999999)
@@ -65,8 +65,8 @@ class TestHighScores(CabinetTestCase):
         variables = self.machine.variables
         self.assertEqual(variables.get_machine_var("classic_score1_name"), "ZZZ")
         self.assertGreaterEqual(variables.get_machine_var("classic_score1_value"), 999999)
-        self.assertEqual(variables.get_machine_var("classic_score2_name"), "ADF")
-        self.assertEqual(variables.get_machine_var("modern_score1_name"), "LJ")
+        self.assertEqual(variables.get_machine_var("classic_score2_name"), "---")
+        self.assertEqual(variables.get_machine_var("modern_score1_name"), "---")
         self.assertModeRunning("attract")
 
     def test_modern_entry_keeps_its_own_board(self):
@@ -78,9 +78,9 @@ class TestHighScores(CabinetTestCase):
         self.assertEqual(actions, ["right", "select"])
         self.enter("BB")
         variables = self.machine.variables
-        self.assertEqual(variables.get_machine_var("modern_score3_name"), "BB")
-        self.assertEqual(variables.get_machine_var("modern_score4_name"), "BJT")
-        self.assertEqual(variables.get_machine_var("classic_score1_name"), "ADF")
+        self.assertEqual(variables.get_machine_var("modern_score1_name"), "BB")
+        self.assertEqual(variables.get_machine_var("modern_score2_name"), "---")
+        self.assertEqual(variables.get_machine_var("classic_score1_name"), "---")
 
     def test_modern_remapped_select_switch_chooses(self):
         self.machine.variables.set_machine_var("modern_select_switch", "s_flipper_left")
@@ -96,9 +96,12 @@ class TestHighScores(CabinetTestCase):
         self.hit_and_release_switch("s_start_47")
         self.hit_and_release_switch("s_start_47")
         self.advance_time_and_run(1)
-        self.machine.game.player.score = 10
-        self.machine.game.end_game()
+        self.hit_and_release_switch("s_start_47")
         self.advance_time_and_run(1)
+        self.machine.game.player.score = 0
+        self.machine.game.player.classic_bonus_units = 0
+        self.machine.game.end_game()
+        self.advance_time_and_run(8)
         self.assertModeNotRunning("classic_high_score")
         self.assertModeRunning("attract")
 

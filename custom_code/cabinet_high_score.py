@@ -1,5 +1,7 @@
 """High-score entry for either game, with the right green button as the letter selector."""
 
+import asyncio
+
 from mpf.modes.high_score.code.high_score import HighScore
 
 
@@ -43,6 +45,15 @@ class CabinetHighScore(HighScore):
 
     def select_switch(self):
         return self.TAP_SWITCH
+
+    async def _ask_player_for_initials(self, player, award_label, value, category_name):
+        try:
+            return await super()._ask_player_for_initials(player, award_label, value, category_name)
+        except asyncio.TimeoutError:
+            # Stock MPF drops the entry and skips the award display on timeout — nothing removes
+            # the entry slide, so it would linger over the attract rotation forever.
+            self.machine.events.post("high_score_entry_timeout")
+            raise
 
     def mode_start(self, **kwargs):
         super().mode_start(**kwargs)

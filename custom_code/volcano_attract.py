@@ -19,6 +19,7 @@ class VolcanoAttract(Attract):
         variables = self.machine.variables
         on_cabinet = bool(variables.get_machine_var("lisy_hardware"))
         self.start_pending = False
+        self._subway_wait_notified = False
         self._cabinet_input_ready_at = 0
         if on_cabinet:
             # LISY can replay queued button transitions as attract starts.
@@ -129,6 +130,9 @@ class VolcanoAttract(Attract):
             self._acknowledge_game(variables.get_machine_var("selection_game"))
             return
 
+        if self.subway_startup is not None and self.subway_startup.status == "failed":
+            # A failed audit is not terminal: each fresh press retries it once.
+            self.subway_startup.start()
         self.start_pending = True
         self._start_when_subway_ready()
 
@@ -146,10 +150,13 @@ class VolcanoAttract(Attract):
         if self.subway_startup is not None:
             status = self.subway_startup.status
             if status in ("running", "reconciling"):
-                self.machine.events.post("subway_startup_not_ready", status=status,
-                                         reason=self.subway_startup.reason)
+                if not self._subway_wait_notified:
+                    self._subway_wait_notified = True
+                    self.machine.events.post("subway_startup_not_ready", status=status,
+                                             reason=self.subway_startup.reason)
                 self.delay.reset(ms=100, name="wait_for_subway", callback=self._start_when_subway_ready)
                 return
+            self._subway_wait_notified = False
             if status != "done":
                 self.start_pending = False
                 self.machine.events.post("subway_startup_not_ready", status=status,

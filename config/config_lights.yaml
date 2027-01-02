@@ -88,6 +88,34 @@ lights:
   l_xxx_47:
     number: 47
 
+  # Monitor-only indicator for the left-outlane Bouncer ball saver (real hardware
+  # drives the 3 left-outlane bulbs directly from the latching relay c_classic_ball_saver).
+  l_bouncer_monitor:
+    number: 99
+    platform: virtual
+  # Monitor-only indicator for the right-outlane Side Door gate (real hardware
+  # drives the gate solenoid/lamp via digital_output classic_return_gate on L14).
+  l_side_door_monitor:
+    number: 98
+    platform: virtual
+  # Monitor-only virtual mirrors for the Booths drop-target lamps (real hardware
+  # wires L19-L23 in parallel to both Top and Booths drop banks).
+  l_xxx_19_right:
+    number: 119
+    platform: virtual
+  l_xxx_20_right:
+    number: 120
+    platform: virtual
+  l_xxx_21_right:
+    number: 121
+    platform: virtual
+  l_xxx_22_right:
+    number: 122
+    platform: virtual
+  l_xxx_23_right:
+    number: 123
+    platform: virtual
+
 
   
   # n/a lights:

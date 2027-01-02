@@ -5,3 +5,15 @@ logs/
 files/
 __pycache__/
 *.pyc
+
+# macOS Finder metadata
+.DS_Store
+
+# Machine-local MPF runtime state (written during play)
+data/audits*.yaml
+data/machine_vars.yaml
+data/*_high_scores.yaml
+data/coil-panel-results.json
+
+# MPF Monitor device layout (per-machine, rewrites on exit)
+monitor/monitor.yaml

@@ -125,3 +125,17 @@ switches:
     number: 46
     tags: tilt
 
+  # MONITOR-ONLY VIRTUAL MIRRORS (real hardware wires these switches in parallel)
+  s_top_bumpers_35_centre:
+    platform: virtual
+    number: sim_top_bumpers_35_centre
+  s_bottom_bumpers_13_right:
+    platform: virtual
+    number: sim_bottom_bumpers_13_right
+  s_10_points_15_sling_left:
+    platform: virtual
+    number: sim_10_points_15_sling_left
+  s_10_points_15_sling_right:
+    platform: virtual
+    number: sim_10_points_15_sling_right
+

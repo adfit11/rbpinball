@@ -12,8 +12,8 @@ digital_outputs:
   classic_return_gate:
     number: 14
     type: light
-    enable_events: classic_open_gate
-    disable_events: classic_close_gate, ball_will_end, tilt, slam_tilt, game_will_end
+    enable_events: classic_open_gate, modern_open_gate
+    disable_events: classic_close_gate, modern_close_gate, ball_will_end, tilt, slam_tilt, game_will_end
 
   # The skill shot motor relay runs only while lamp 12 is held on and L0 is on.
   skill_motor:

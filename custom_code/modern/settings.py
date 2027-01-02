@@ -13,27 +13,36 @@ LOCATION_NAMES = tuple(LOCATIONS)
 BANDSTAND_QUIET_MS = 1000
 
 # Base scoring (before the song multiplier)
-SCORE_SWITCH = 1_000          # bumpers, standup, rollunder, left return, outlanes
-SCORE_SPIN = 500
-SCORE_DROP = 5_000
-SCORE_BANK = 25_000
-SCORE_LOCATION = 10_000
-SCORE_NICKEL = 25_000
-SCORE_CRATER = 10_000
-SCORE_CRATER_LIT = 25_000
-SCORE_DROP_THE_NEEDLE = 50_000
-SCORE_SPECIAL = 1_000_000
+SCORE_SWITCH = 500            # standup, left return, outlanes
+SCORE_SWITCH_HIGH = 1_000     # bumpers, rollunder, kicking target
+SCORE_SPIN = 250              # Bandstand unlit
+SCORE_SPIN_LIT = 1_000        # Bandstand when L46 (1000 WHEN LIT) is lit
+SCORE_DROP = 500              # unlit drop target
+SCORE_DROP_BANK_LIT = 1_000   # drop target after its bank is completed (L28/L29)
+SCORE_DROP_LIT = 5_000        # cascade-lit drop target (L19-L23, 5000 WHEN LIT)
+SCORE_BANK = 10_000
+SCORE_LOCATION = 2_500
+SCORE_NICKEL = 10_000
+SCORE_NICKEL_CAP = 40_000
+SCORE_CRATER = 2_500
+SCORE_CRATER_LIT = 10_000
+SCORE_DROP_THE_NEEDLE = 25_000
+SCORE_SPECIAL = 500_000
+SPECIAL_SET_STEP = 250_000
+SCORE_EXTRA_BALL_OVERFLOW = 100_000
 
 # Nickels
-NICKEL_COSTS = (1, 2, 3, 4, 5)
+NICKEL_COSTS = (1, 1, 1, 1, 1)
 
 # Input
 SELECT_SWITCH = "s_green_button_right_56"
 TAP_SWITCH = "s_green_button_right_56"
 SELECT_HOLD_MS = 2000
-SONG_READ_MS = 8000  # the jukebox holds the ball (and the record crackles) while the instructions are read
+SONG_READ_MS = 8000  # instructions display time before the ball is released to the shooter and the round starts
 SONG_START_MS = 4000  # the artist's song starts this long after the pick, over the crackle
 KICKBACK_TIMEOUT_MS = 15_000  # a round clock waiting for the subway kicker starts anyway after this
+PLUNGE_REMINDER_FIRST_MS = 5_000  # verbal reminder if the player hasn't plunged yet after the round starts
+PLUNGE_REMINDER_MS = 6_000  # repeat interval for "shoot the ball" reminders
 SELECT_PROGRESS_MS = 100
 
 # Lamps
@@ -47,8 +56,9 @@ DROP_LAMPS = tuple(f"l_xxx_{n}" for n in range(19, 24))  # wired in parallel to 
 SKILL_BANK = "top_bank"  # the bank the skill-shot cascade lights
 BOOTHS_LAMP = "booths"  # virtual: the lamp director maps it to L29 and the standing right-bank drop lamps
 BOOTHS_BANK = "right_bank"
-BANK_LAMPS = {"right_bank": "l_xxx_29"}  # the top bank's L28 is the lock lamp
-LOCK_LAMP = "l_xxx_28"  # below the top bank: steady while the lock is lit, flashing while a song or Rent Party holds it
+BANK_LAMPS = {"top_bank": "l_xxx_28", "right_bank": "l_xxx_29"}
+LOCK_LAMPS = ("l_xxx_17", "l_xxx_18")  # LOCK 1, LOCK 2: flashing = qualified, steady = locked, both flashing = Rent Party
+LOCK_LAMP = "l_xxx_17"  # primary lock lamp alias for legacy callers
 SHOOT_AGAIN_LAMP = "l_xxx_03"  # L1 is the stock tilt relay, not a lamp
 SPECIAL_LAMP = "l_xxx_44"
 EXTRA_BALL_LAMP = "l_xxx_45"
@@ -66,10 +76,10 @@ MAX_EXTRA_BALLS = 2
 HOLE_HOLD_MS = 1000
 
 # Bonus
-BONUS_BUMPER = 100
-BONUS_LOCATION = 2_500
+BONUS_BUMPER = 250
+BONUS_LOCATION = 1_500
 BONUS_DROP = 1_000
-BONUS_SONG = 25_000
+BONUS_SONG = 10_000
 MAX_OVATION = 5
 
 # Tilt
@@ -80,34 +90,38 @@ QUIP_GAP_MS = 20_000
 TARGET_REMINDER_MS = 12_000  # repeat the nickel target callout this often while hunting
 QUIP_CHANCE = 0.35
 QUIP_CHECK_MS = 5_000
+LOCK_HINT_GAP_MS = 45_000  # the MC nudges toward the top bank at most this often, in place of a quip
 GAME_START_CALLOUT_MS = 1_000  # the welcome waits for the new game's HUD to be listening
 
 # Splash
 
-# Song modes (before the song multiplier)
-SONG_COMPLETION_AWARD = 250_000
-HURRY_START, HURRY_END, HURRY_MS = 1_000_000, 100_000, 20_000
-LADDER_RUNGS = (75_000, 150_000, 225_000, 300_000)
+# Song modes (before the song multiplier) — balanced ~100K-200K per completed song
+SONG_COMPLETION_AWARD = 50_000
+SONG_COMPLETION_SET_STEP = 25_000
+HURRY_START, HURRY_END, HURRY_MS = 150_000, 25_000, 30_000
+LADDER_RUNGS = (15_000, 30_000, 45_000, 60_000)
 LADDER_HOLD_MS = 2_000  # long enough for the rung screen and callout
-POT_START, POT_STEP, POT_COLLECT_BONUS, POT_COLLECTS = 5_000, 1_250, 50_000, 3
-ROVE_MS, ROVE_VALUE, ROVE_HITS, ROVE_FREEZE_MS = 6_000, 250_000, 3, 6_000
-JACKPOT_VALUES, JACKPOT_STEP, JACKPOTS_TO_COMPLETE = (150_000, 200_000, 250_000, 300_000), 25_000, 3
-ROUND_MS = 60_000  # every song mode stops here, however long the song file is
+POT_START, POT_STEP, POT_COLLECT_BONUS, POT_COLLECTS = 2_500, 500, 15_000, 2
+ROVE_MS, ROVE_VALUE, ROVE_HITS, ROVE_FREEZE_MS = 6_000, 45_000, 3, 6_000
+JACKPOT_VALUES, JACKPOT_STEP, JACKPOTS_TO_COMPLETE = (30_000, 40_000, 50_000, 60_000), 5_000, 3
+ROUND_MS = 45_000  # every song mode stops here, however long the song file is
 JACKPOT_ROUND_MS = 45_000
-PARTY_FACTOR, LAST_DANCE_AWARD = 2, 600_000
-ORDER_PICKUP, ORDER_START, ORDER_END, ORDER_MS = 75_000, 900_000, 100_000, 20_000
-REQUEST_VALUES, FINAL_REQUEST_AWARD = (50_000, 75_000, 100_000, 125_000, 150_000), 250_000
-DANCE_FACTOR, DANCE_HITS, PACKED_FLOOR_AWARD = 5, 25, 550_000
-DIAL_STEP_MS, DIAL_AUTO_STOP_MS, HIT_ME_VALUE, HIT_ME_HITS = 250, 5_000, 250_000, 3
+PARTY_FACTOR, LAST_DANCE_AWARD = 2, 100_000
+ORDER_PICKUP, ORDER_START, ORDER_END, ORDER_MS = 15_000, 135_000, 25_000, 20_000
+REQUEST_VALUES, REQUESTS_TO_COMPLETE, FINAL_REQUEST_AWARD = (15_000, 20_000, 25_000, 30_000), 4, 50_000
+DANCE_FACTOR, DANCE_HITS, PACKED_FLOOR_AWARD = 3, 20, 75_000
+DIAL_STEP_MS, DIAL_AUTO_STOP_MS, HIT_ME_VALUE, HIT_ME_HITS = 250, 5_000, 60_000, 2
 
 # Rent Party multiball (Gate Crasher)
 LOCK_BANK = "top_bank"  # completing it lights the lock for one ball
 LOCKS_FOR_MULTIBALL = 3
 RENT_PARTY_BUILD_UP_MS = 8_000  # the riser and announcement before the locked balls are released
-SCORE_LOCK_LIT = 25_000
-SCORE_BALL_LOCKED = 50_000
-JACKPOT_BASE, JACKPOT_INCREMENT, JACKPOTS_FOR_SUPER = 250_000, 50_000, 3
-SUPER_JACKPOT = 1_000_000
+SCORE_LOCK_LIT = 10_000
+SCORE_BALL_LOCKED = 25_000
+JACKPOT_BASE, JACKPOT_INCREMENT, JACKPOTS_FOR_SUPER = 75_000, 25_000, 3
+JACKPOT_SET_STEP = 25_000
+SUPER_JACKPOT = 300_000
+SUPER_JACKPOT_SET_STEP = 100_000
 
 # Ambient lamp patterns: a background layer on lamps no feature is using (custom_code/modern/ambient.py).
 AMBIENT_ENABLED = True

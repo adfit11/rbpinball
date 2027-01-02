@@ -18,21 +18,24 @@ high_score:
       - HIGH SCORE 3
   defaults:
     score:
-      - ADF: 425000
-      - RUTH: 310000
-      - LOUIS: 248000
-      - ETTA: 196000
+      - "---": 0
+      - "---": 0
+      - "---": 0
+      - "---": 0
 
 slide_player:
   high_score_enter_initials:
     high_score_entry:
       action: play
       tokens:
-        title: NEW HIGH SCORE
+        title: SIGN THE GUEST BOOK
   high_score_award_display:
     high_score_award:
       action: play
       tokens:
-        title: INTO THE HALL OF FAME
+        title: WELCOME TO THE GUEST BOOK
+    high_score_entry:
+      action: remove
+  high_score_entry_timeout:
     high_score_entry:
       action: remove

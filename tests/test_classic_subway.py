@@ -24,6 +24,8 @@ class TestClassicSubway(MpfGameTestCase):
             self.hit_and_release_switch("s_flipper_right")
         self.hit_and_release_switch("s_start_47")
         self.advance_time_and_run(1)
+        self.hit_and_release_switch("s_start_47")
+        self.advance_time_and_run(1)
         self.hit_and_release_switch("s_10_points_15")
         # Crater contact right after the serve's trough eject is ignored.
         self.advance_time_and_run(1.5)
@@ -91,7 +93,7 @@ class TestClassicSubway(MpfGameTestCase):
             if crater == 4:
                 self.hit_switch_and_run("s_subway_lock_10", .1)
             self.advance_time_and_run(4.7)
-        self.advance_time_and_run(10)
+        self.advance_time_and_run(12)
         self.assertEventCalled("multiball_classic_subway_started", 1)
         self.assertBallsInPlay(3)
 
@@ -189,7 +191,7 @@ class TestClassicSubway(MpfGameTestCase):
                 self.assertEqual(self.machine.game.player.classic_locks, count)
                 self.assertBallsInPlay(1)
             self.capture()
-            self.advance_time_and_run(10)
+            self.advance_time_and_run(15)
             self.assertEventCalled("multiball_classic_subway_started", starts)
             self.assertEqual(lock.balls, 0)
             self.assertBallsInPlay(3)

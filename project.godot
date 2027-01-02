@@ -21,9 +21,9 @@ MPF="*res://addons/mpf-gmc/mpf_gmc.gd"
 
 [debug]
 
-file_logging/enable_file_logging.debug=true
 file_logging/enable_file_logging.pc=false
 file_logging/max_log_files=2
+file_logging/enable_file_logging.debug=true
 
 [display]
 
@@ -36,4 +36,4 @@ enabled=PackedStringArray("res://addons/mpf-gmc/plugin.cfg")
 
 [rendering]
 
-renderer/rendering_method="mobile"
+renderer/rendering_method="gl_compatibility"

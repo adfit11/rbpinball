@@ -26,6 +26,7 @@ class TestGameRelay(MpfGameTestCase):
         self.hit_and_release_switch('s_start_47')
         self.start_game(start_switch='s_start_47')
         self.assertModeNotRunning('attract_lights')
+        self.hit_and_release_switch('s_start_47')  # dismiss the Modern rules splash, releasing ball_starting
         self.advance_time_and_run(2)
         self.assertEqual(relay.current_brightness, 1)
         self.post_event('ball_will_end', 0.1)
@@ -69,6 +70,11 @@ class TestGameRelay(MpfGameTestCase):
             if ball != 3:
                 self.release_switch_and_run('s_trough_1_40', .1)
             self.advance_time_and_run(8)
+        # Bonus counting plus guest-book initials can hold game_ending for ~70 s.
+        for _ in range(800):
+            if self.machine.game is None:
+                break
+            self.advance_time_and_run(.1)
         self.assertGameIsNotRunning()
         self.assertEqual(relay.current_brightness, 0)
 
@@ -165,10 +171,10 @@ class TestGameRelay(MpfGameTestCase):
         entrance = 's_trough_1_40'
         self.hit_switch_and_run(entrance, 1)
         self.hit_and_release_switch('s_start_47')
-        self.mock_event('ball_drain')
-        self.mock_event('balldevice_bd_trough_ejecting_ball')
         self.hit_and_release_switch('s_start_47')
         self.advance_time_and_run(.5)
+        self.mock_event('ball_drain')
+        self.mock_event('balldevice_bd_trough_ejecting_ball')
         self.hit_and_release_switch('s_start_47')  # skip the Modern rules splash
         self.advance_time_and_run(.04)
 
@@ -184,9 +190,40 @@ class TestGameRelay(MpfGameTestCase):
 
         self.hit_and_release_switch('s_return_left_16')
         self.mock_event('balldevice_bd_outhole_ball_eject_success')
-        self.hit_switch_and_run('s_trough_3_20', 1)
+        # A drained ball sits on the switch until the counter counts it and the
+        # coil kicks it out; during serve-settle that wait outlasts the window.
+        self.hit_switch_and_run('s_trough_3_20', 4)
         self.release_switch_and_run('s_trough_3_20', .1)
-        self.hit_switch_and_run(entrance, 6)  # Modern counts its bonus first
+        self.hit_switch_and_run(entrance, .05)
+        self.release_switch_and_run(entrance, .05)
+        for _ in range(200):  # the bonus count (~3 s lead-in + lines + tail) ends the ball
+            if self.machine.game.player.ball == 2:
+                break
+            self.advance_time_and_run(.1)
         self.assertEventCalled('balldevice_bd_outhole_ball_eject_success', 1)
         self.assertBallNumber(2)
+
+    def test_cabinet_outhole_ignores_jiggle_during_serve_settle(self):
+        self.machine.variables.set_machine_var('lisy_hardware', 'LISY80')
+        entrance = 's_trough_1_40'
+        self.hit_switch_and_run(entrance, 1)
+        self.hit_and_release_switch('s_start_47')
+        self.hit_and_release_switch('s_start_47')
+        self.advance_time_and_run(.5)
+        self.hit_and_release_switch('s_start_47')  # skip the Modern rules splash
+        self.advance_time_and_run(.04)
+
+        # The serve rattles the pile onto s_trough_3_20 for a second — a real
+        # ball would stay until the coil kicks it, so a quick release is jiggle.
+        self.release_switch_and_run(entrance, .012)
+        self.hit_switch_and_run(entrance, 1)
+        self.release_switch_and_run(entrance, .08)
+        self.hit_switch_and_run(entrance, .6)
+        self.release_switch_and_run(entrance, .6)
+        self.mock_event('ball_drain')
+        self.hit_switch_and_run('s_trough_3_20', 1)
+        self.release_switch_and_run('s_trough_3_20', .1)
+        self.advance_time_and_run(6)
+        self.assertEventNotCalled('ball_drain')
+        self.assertBallNumber(1)
 

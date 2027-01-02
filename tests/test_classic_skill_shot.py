@@ -21,6 +21,9 @@ class TestClassicSkillShot(MpfGameTestCase):
         self.hit_and_release_switch("s_flipper_left" if game == "classic" else "s_flipper_right")
         self.hit_and_release_switch("s_start_47")
         self.hit_and_release_switch("s_start_47")
+        if game == "classic":
+            self.advance_time_and_run(.1)
+            self.hit_and_release_switch("s_start_47")
         self.advance_time_and_run(1)
         self.assertEqual(self.machine.variables.get_machine_var("session_game"), game)
 
@@ -86,9 +89,11 @@ class TestClassicSkillShot(MpfGameTestCase):
         targets = self.machine.modes["classic_targets"]
         self.hit_and_release_switch("s_green_button_right_56")
         frozen = targets.drop_index, targets.crater_index
-        self.advance_time_and_run(1)
+        self.advance_time_and_run(4.9)
         self.assertFalse(self.motor_on())
         self.assertEqual(frozen, (targets.drop_index, targets.crater_index))
+        self.advance_time_and_run(.3)
+        self.assertNotEqual(frozen, (targets.drop_index, targets.crater_index))
 
     def test_timeout_stops_motor(self):
         self.start_game()
@@ -112,10 +117,10 @@ class TestClassicSkillShot(MpfGameTestCase):
         self.start_game()
         self.assertTrue(self.motor_on())
         self.drain_one_ball()
-        self.advance_time_and_run(.8)
+        self.advance_time_and_run(5.8)
         self.assertBallNumber(2)
         self.assertFalse(self.motor_on())
-        self.advance_time_and_run(2)
+        self.advance_time_and_run(3.5)
         self.assertTrue(self.motor_on())
 
     def test_lock_replacements_run_motor_and_multiball_release_does_not(self):
@@ -130,7 +135,7 @@ class TestClassicSkillShot(MpfGameTestCase):
             self.assertFalse(self.motor_on())
         self.mock_event("multiball_classic_subway_started")
         self.capture()
-        self.advance_time_and_run(10)
+        self.advance_time_and_run(12)
         self.assertEventCalled("multiball_classic_subway_started", 1)
         self.assertBallsInPlay(3)
         self.assertFalse(self.motor_on())
@@ -170,8 +175,13 @@ class TestClassicSkillShot(MpfGameTestCase):
         self.assertEqual(player.score, 5000)
         self.assertEqual(player.classic_bonus_multiplier, 2)
         self.assertEqual(player.classic_ball_save_ready, 1)
-        for lamp in ("l_xxx_04", "l_xxx_05", "l_xxx_06"):
-            self.assertLightColor(lamp, "white")
+        self.assertLightColor("l_bouncer_monitor", "white")
+        self.assertLightColor("l_xxx_04", "white")
+        for lamp in ("l_xxx_05", "l_xxx_06", "l_xxx_07"):
+            self.assertLightColor(lamp, "black")
+        self.hit_and_release_switch("s_outlane_left_6")
+        self.advance_time_and_run(.1)
+        self.assertLightColor("l_bouncer_monitor", "black")
 
     def test_frozen_lit_drop_awards_ball_save(self):
         self.assert_lit_drop_award(freeze=True)
@@ -184,7 +194,7 @@ class TestClassicSkillShot(MpfGameTestCase):
         targets = self.machine.modes["classic_targets"]
         self.hit_switch_and_run("s_top_drop_2_12", .1)
         self.drain_one_ball()
-        self.advance_time_and_run(3)
+        self.advance_time_and_run(5)
         player = self.machine.game.player
         score = player.score
         targets.drop_index = 1

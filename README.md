@@ -1,15 +1,16 @@
 ### Running the game
 
-Open the project in Godot and press **F5** to run the main scene. Then open Terminal and go to the project folder.
+Open the project in Godot and press **F5** to run the main scene. Then open Terminal, activate the MPF environment and go to the project folder.
 
 ```sh
-cd "/Users/adrian/Library/CloudStorage/Dropbox/Dev/rbpinball"
+source ~/mpf/bin/activate
+cd ~/Dropbox/Dev/rbpinball
 ```
 
 #### USB cabinet
 
 ```sh
-/Users/adrian/mpf/bin/mpf -t
+mpf -t
 ```
 
 Wait for MPF to report a connection to LISY and make sure all three balls are in the trough. Use the right green button to switch games, then press Start to continue. Use the same green button to cycle from one to four players and back to one. Press Start again to begin.
@@ -17,12 +18,20 @@ Wait for MPF to report a connection to LISY and make sure all three balls are in
 #### Keyboard simulation
 
 ```sh
-/Users/adrian/mpf/bin/mpf -xt
+mpf -xt
 ```
 
 The `-x` flag forces virtual hardware and disables cabinet input. Godot shows the attract screen in both launch modes. On the keyboard, **comma** selects Classic and **period** selects Modern. **Enter** opens player selection. Use **comma** for fewer players and **period** for more, then press **Enter** again to start.
 
 In virtual play, **1** hits the left return, **8** and **9** hit the bumpers, **R** and **L** hit the outlanes, and **Q** hits a right drop target.
+
+#### MPF Monitor
+
+```sh
+mpf monitor
+```
+
+Opens a second window showing the playfield with live switch and lamp states. Clicking a switch fires it — a handy input path alongside the keyboard, and it keeps working even if the Godot window stalls. Launch it while `mpf` is already running; it reconnects automatically if MPF restarts.
 
 ### Adding rules to a game
 
@@ -32,9 +41,10 @@ For a new rule, use a game-owned MPF mode with a `modern_` or `classic_` name. S
 
 ### **Diagnostic test for coils**
 
-**navigate to this folder and start mpf diagnostics (in terminal)**
-cd /Users/adrian/Library/CloudStorage/Dropbox/Dev/rbpinball
-/Users/adrian/mpf/bin/mpf -c diagnostic_panel.yaml -b -t
+**activate the MPF environment, navigate to this folder and start mpf diagnostics (in terminal)**
+source ~/mpf/bin/activate
+cd ~/Dropbox/Dev/rbpinball
+mpf -c diagnostic_panel.yaml -b -t
 
 **then hit this page**
 http://127.0.0.1:8765/

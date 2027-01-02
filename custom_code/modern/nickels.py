@@ -20,6 +20,7 @@ class ModernNickels(Mode):
         self.add_mode_event_handler("modern_floor_nickel", self._floor_nickel)
         self.add_mode_event_handler("modern_nickel_spent", self._spent)
         self.add_mode_event_handler("modern_extra_ball_lit", self._extra_ball_lit)
+        self.add_mode_event_handler("modern_set_completed", self._set_completed)
         for event in ("modern_song_started", "multiball_modern_rent_party_started"):
             self.add_mode_event_handler(event, self._suspend)
         for event in ("modern_song_ended", "modern_rent_party_ended"):
@@ -38,9 +39,17 @@ class ModernNickels(Mode):
         return director(self.machine)
 
     def cost(self):
-        return settings.NICKEL_COSTS[self.player.modern_nickel_step % len(settings.NICKEL_COSTS)]
+        base = settings.NICKEL_COSTS[self.player.modern_nickel_step % len(settings.NICKEL_COSTS)]
+        return base + self.player.modern_sets_completed
+
+    def _set_completed(self, **kwargs):
+        self.player.modern_nickel_cost = self.cost()
+        self._show()
 
     def hunting(self):
+        party = self.machine.modes["modern_rent_party"]
+        if party.active and (party.multiball or party.building or party.launching):
+            return False
         return not self.suspended and not song_mode_running(self.machine) and not self.player.modern_nickel
 
     def _suspend(self, **kwargs):
@@ -49,18 +58,20 @@ class ModernNickels(Mode):
 
     def _resume(self, **kwargs):
         self.suspended = max(0, self.suspended - 1)
-        self._show()
+        if self.hunting() and not self.player.modern_nickel_target:
+            self._direct()
+        else:
+            self._show()
 
     def _direct(self, exclude=""):
-        if self.player.modern_nickel:
+        if self.player.modern_nickel or not self.hunting():
             self.player.modern_nickel_target = ""
         else:
             # The Kitchen shares L45 with Extra Ball, so it is never the target while extra ball is lit.
             blocked = {exclude, "kitchen" if self.player.modern_extra_ball_lit else ""}
             choices = [l for l in settings.LOCATION_NAMES if l not in blocked]
             self.player.modern_nickel_target = random.choice(choices)
-            if self.hunting():
-                self._announce_target()
+            self._announce_target()
         self._show()
 
     def _announce_target(self):
@@ -111,7 +122,7 @@ class ModernNickels(Mode):
         if self.player.modern_nickel_progress < self.cost():
             self._direct(exclude=location)
             return
-        value = settings.SCORE_NICKEL * 2 ** self.player.modern_nickel_cycle
+        value = min(settings.SCORE_NICKEL_CAP, settings.SCORE_NICKEL * 2 ** self.player.modern_nickel_cycle)
         self.player.modern_nickel_progress = 0
         self.player.modern_nickel_step += 1
         if self.player.modern_nickel_step >= len(settings.NICKEL_COSTS):

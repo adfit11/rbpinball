@@ -22,7 +22,9 @@ def current_task(machine):
     modes = machine.modes
     party = modes["modern_rent_party"]
     if party.active and party.multiball:
-        return "RENT PARTY!", "Hit lit buttons for jackpots. Three jackpots light the SUPER JACKPOT at the Bar."
+        return "RENT PARTY!", "Hit the Jukebox for jackpots. Three jackpots light the SUPER JACKPOT at the Bar."
+    if party.active and (party.building or party.launching):
+        return "RENT PARTY!", "3rd ball locked — get ready for RENT PARTY 3-BALL MULTIBALL!"
     jukebox = modes["modern_jukebox"]
     if jukebox.active and jukebox.selector_open:
         return "PICK A SONG", "Tap green to move to the next artist. Hold green to play it."
@@ -35,15 +37,20 @@ def current_task(machine):
     if rule:
         return f"SONG MODE: {rule.title}", f"{rule.goal} Finish before the record ends."
     title, detail = _nickel_task(player)
-    if player.modern_lock_lit:
-        title += " + LOCK IS LIT"
-        detail += " Lock is lit: a lit button locks a ball for Rent Party."
+    if player.modern_nickel and player.modern_locked_balls >= 2:
+        return "RENT PARTY READY!", "You've got a nickel and 2 balls locked — hit the Jukebox for 3-ball multiball!"
+    if player.modern_nickel and player.modern_locked_balls == 1:
+        return "PLAY THE JUKEBOX", "Nickel ready! Hit the Jukebox to lock Ball 2 & pick a song (next nickel starts Rent Party)."
+    if player.modern_nickel:
+        return "PLAY THE JUKEBOX", "Nickel ready! Hit the Jukebox to lock Ball 1 & pick a song (2 songs → Rent Party)."
+    if player.modern_locked_balls >= 2 and player.modern_nickel_target:
+        return title, detail + " 2 balls locked — 1 more nickel starts Rent Party Multiball!"
     return title, detail
 
 
 def _nickel_task(player):
     if player.modern_nickel:
-        return "PLAY THE JUKEBOX", "You've got a nickel! Shoot the jukebox and hit a lit button to pick a song."
+        return "PLAY THE JUKEBOX", "You've got a nickel! Play the Juke to lock a ball and pick a song."
     target = player.modern_nickel_target
     if not target:
         return "GET A NICKEL", "Visit the club staff and ask them for a nickel."

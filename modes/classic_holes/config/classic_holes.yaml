@@ -23,12 +23,18 @@ extra_balls:
     award_events: classic_award_firepit_extra
   classic_outlane_extra:
     award_events: classic_award_outlane_extra
+  classic_special_extra:
+    award_events: classic_award_special
 
 light_player:
   player_classic_bonus_units{value == 19}:
     l_xxx_47: on
   player_classic_bonus_units{value < 19}:
     l_xxx_47: off
+  player_classic_special_ready{value == 1}:
+    l_xxx_44: on
+  player_classic_special_ready{value == 0}:
+    l_xxx_44: off
   player_classic_extra_ball_ready{value == 1}:
     l_xxx_45: on
   player_classic_extra_ball_ready{value == 0 and current_player.classic_outlane_extra_ready == 0}:

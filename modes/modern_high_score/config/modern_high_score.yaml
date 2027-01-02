@@ -18,10 +18,10 @@ high_score:
       - HIGH SCORE 3
   defaults:
     score:
-      - LJ: 20000000
-      - RB: 15000000
-      - BJT: 10000000
-      - EJ: 5000000
+      - "---": 0
+      - "---": 0
+      - "---": 0
+      - "---": 0
 
 slide_player:
   high_score_enter_initials:
@@ -34,5 +34,8 @@ slide_player:
       action: play
       tokens:
         title: WELCOME TO THE GUEST BOOK
+    high_score_entry:
+      action: remove
+  high_score_entry_timeout:
     high_score_entry:
       action: remove

@@ -53,3 +53,56 @@ variable_player:
     classic_bonus_units: 1
   classic_left_return_hit{current_player.classic_bonus_units < 19}:
     classic_bonus_units: 1
+
+light_player:
+  mode_classic_started{current_player.extra_balls > 0}:
+    l_xxx_03: on
+  player_extra_balls{value > 0}:
+    l_xxx_03: on
+  player_extra_balls{value == 0}:
+    l_xxx_03: off
+
+sound_player:
+  classic_top_bumper_hit:
+    bumper_effect:
+      bus: effects
+  classic_bottom_bumper_hit:
+    bumper_effect:
+      bus: effects
+  classic_drop_hit:
+    right_drops_effect:
+      bus: effects
+  classic_bank_down:
+    right_drops_effect:
+      bus: effects
+  classic_encore_step:
+    right_drops_effect:
+      bus: effects
+  classic_open_gate:
+    right_drops_effect:
+      bus: effects
+  classic_bouncer_save:
+    outlane:
+      bus: effects
+  classic_side_door_save:
+    outlane:
+      bus: effects
+  classic_bar_tab_collect:
+    cash_register_effect:
+      bus: effects
+  classic_skill_shot_ready:
+    record_crackle:
+      bus: effects
+      loops: -1
+  classic_skill_shot_ended:
+    record_crackle:
+      action: stop
+  ball_will_end:
+    record_crackle:
+      action: stop
+  classic_skill_shot_hit:
+    jackpot:
+      bus: effects
+  classic_award_special:
+    jackpot:
+      bus: effects
