@@ -68,9 +68,18 @@ func _process(_delta: float) -> void:
 		else:
 			self.log.log("Client connected from %s:%s", [_client.get_connected_host(), _client.get_connected_port()])
 			self.status = ServerStatus.CONNECTED
-			# No need to run _process() while we have an active client connection
-			set_process(false)
 		status_changed.emit(self.status)
+	elif _client and _thread and not _thread.is_started():
+		# The poll thread died (e.g. a parse error) while the socket is still
+		# open — MPF sees a live connection but nothing is ever read. Respawn it.
+		self.log.error("BCP poll thread died; restarting it")
+		_mutex = Mutex.new()
+		_thread.wait_to_finish()
+		var err = _thread.start(self._thread_poll, Thread.PRIORITY_LOW)
+		if err != OK:
+			self.log.error("Error respawning BCP poll thread: %s", error_string(err))
+			self.status = ServerStatus.ERROR
+			status_changed.emit(self.status)
 
 ## Handle connection validation before public on_connect method
 func _on_connect(payload: Dictionary) -> void:
@@ -280,6 +289,7 @@ func _thread_poll(_userdata=null) -> void:
 	# TBD: What is the optimal polling rate for the BCP client?
 	var _start = Time.get_ticks_msec()
 	var delay = 1000.0 /poll_fps
+	var receive_buffer := ""
 	while _client:
 		# If the mutex is locked, the system is shutting down
 		if not _mutex.try_lock():
@@ -303,7 +313,12 @@ func _thread_poll(_userdata=null) -> void:
 			OS.delay_msec(delay)
 			continue
 
-		var messages := _client.get_string(bytes).split("\n")
+		# Accumulate incoming bytes and only parse complete lines, so a message
+		# fragmented across TCP reads is never passed to the parser half-formed.
+		receive_buffer += _client.get_string(bytes)
+		var messages := receive_buffer.split("\n")
+		receive_buffer = messages[messages.size() - 1]
+		messages.resize(messages.size() - 1)
 		for message_raw in messages:
 			if message_raw.is_empty():
 				continue

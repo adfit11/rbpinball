@@ -16,6 +16,10 @@ static func parse(message: String) -> Dictionary:
 	else:
 		cmd = message
 	if cmd == "trigger":
+		if not result.has("name"):
+			result.error = "Trigger message has no name: %s" % message
+			result.cmd = cmd
+			return result
 		# This creates a standard signal "mpf_timer" so any
 		# timer event doesn't need an individual signal
 		if result.name.substr(0,6) == "timer_":
@@ -33,7 +37,7 @@ static func string_to_obj(message: String, _cmd: String) -> Dictionary:
 	if message.substr(0, 5) == "json=":
 		var json = JSON.parse_string(message.substr(5))
 		if json == null:
-			result.error = "Error %s parsing trigger: %s" % [json.error, message]
+			result.error = "Error parsing trigger json: %s" % message
 			return result
 		else:
 			return json
@@ -42,6 +46,9 @@ static func string_to_obj(message: String, _cmd: String) -> Dictionary:
 	for chunk in chunks:
 		# This algorithm looks verbose but it's the fastest. I tested.
 		var pair = chunk.split("=")
+		if pair.size() < 2:
+			push_warning("Skipping malformed BCP chunk '%s' in message %s" % [chunk, message])
+			continue
 		var raw_value: String = pair[1]
 		if ":" in raw_value:
 			var type_hint = raw_value.get_slice(":", 0)
