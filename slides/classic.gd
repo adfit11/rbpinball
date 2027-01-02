@@ -787,10 +787,8 @@ func _on_event(payload: Dictionary = {}) -> void:
 			volume_bar.visible = false
 			_render()
 		"classic_skill_shot_hit":
-			_play_sfx("res://sounds/modern_sfx/applause.mp3")
 			_show_overlay("SKILL SHOT!", "Lit top drop nailed  •  +5,000", 1800, BRASS)
 		"classic_skill_shot_missed":
-			_play_sfx("res://sounds/effects/sad_trombone.wav")
 			_show_overlay("SO CLOSE!", "That wasn't the lit drop", 1600, WARM)
 		"classic_encore_step":
 			var emult := int(payload.get("multiplier", 2))

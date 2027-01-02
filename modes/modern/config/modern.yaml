@@ -34,6 +34,11 @@ sound_player:
   modern_drop_the_needle:
     jackpot:
       bus: effects
+    crowd_cheering:
+      bus: effects
+  modern_skill_shot_missed:
+    crowd_disappointed:
+      bus: effects
   modern_bank_completed:
     right_drops_effect:
       bus: effects

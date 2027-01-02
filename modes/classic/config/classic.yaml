@@ -103,6 +103,11 @@ sound_player:
   classic_skill_shot_hit:
     jackpot:
       bus: effects
+    crowd_cheering:
+      bus: effects
+  classic_skill_shot_missed:
+    crowd_disappointed:
+      bus: effects
   classic_award_special:
     jackpot:
       bus: effects

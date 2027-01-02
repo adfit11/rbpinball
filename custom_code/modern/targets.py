@@ -183,6 +183,8 @@ class ModernTargets(Mode):
         elif lit:
             self.player.modern_ovation = min(settings.MAX_OVATION - 1, self.player.modern_ovation + 1)
             self.machine.events.post("modern_ball_saver_qualified")
+        elif self.skill_window:
+            self.machine.events.post("modern_skill_shot_missed")
         self.skill_window = False
         self._playfield_hit()
         self._show_lamps()

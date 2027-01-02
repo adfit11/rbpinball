@@ -1237,7 +1237,7 @@ func _play_rent_party_build_up() -> void:
 func _play_applause() -> void:
 	## A round of applause on the marquee collects — one-shot over the music.
 	if applause_sound == null:
-		applause_sound = _load_audio("res://sounds/modern_sfx/applause.mp3")
+		applause_sound = _load_audio("res://sounds/effects/crowd_cheering.mp3")
 	if applause_sound:
 		effects.stream = applause_sound
 		effects.volume_db = 0.0
